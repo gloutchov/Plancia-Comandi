@@ -122,7 +122,8 @@ export function Sidebar({
                   </span>
                 </div>
                 <div className="session-meta">
-                  {shellLabel(locale, session.labelKey)}
+                  {session.mode === 'isolated' ? t('sessionIsolated') : shellLabel(locale, session.labelKey)}
+                  {session.mode === 'project-write' ? <span className="reason">{t('sessionProjectWrite')}</span> : null}
                   {showReasons ? <span className="reason">{reason}</span> : null}
                 </div>
               </div>

@@ -2,7 +2,7 @@
 
 ## Italiano
 
-**Milestone in corso.** [M44 — Isolamento delle sessioni di progetto](#m44--isolamento-delle-sessioni-di-progetto) aggiunge una scelta per ogni nuova sessione tra terminale standard, scrittura limitata al progetto e ambiente isolato.
+**Milestone in corso.** [M44 — Isolamento delle sessioni di progetto](#m44--isolamento-delle-sessioni-di-progetto) aggiunge su macOS Apple Silicon una scelta per ogni nuova sessione tra terminale standard, scrittura limitata al progetto e ambiente isolato. Il supporto Windows x64 è pianificato in [M45](#m45--isolamento-delle-sessioni-di-progetto-su-windows).
 
 **Intervento applicativo completato — 26 novembre 2026.** Il commit approvato `c2537da020a67408e620a32944d0487e2a1c3267` è stato integrato con fast-forward su `main`. Il tag annotato `v0.3.20` e la release stabile sono pubblicati e verificati. Il branch applicativo è stato rimosso in locale e su GitHub. Questo consuntivo su `patch/0.3.20-release-docs` aggiorna la documentazione della 0.3.20. Dettagli in 1.8 e 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -44,6 +44,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [2.1 Milestone di sicurezza pianificate](#21-milestone-di-sicurezza-pianificate)
 - [2.2 Piano esecutivo: correzioni funzionali prima](#22-piano-esecutivo-correzioni-funzionali-prima)
   - [M44 — Isolamento delle sessioni di progetto](#m44--isolamento-delle-sessioni-di-progetto)
+  - [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows)
 - [2.3 Proposte e parti residue](#23-proposte-e-parti-residue)
 - [2.4 Baseline Vesta del 13 novembre 2026](#24-baseline-vesta-del-13-novembre-2026)
 - [2.5 Regola unica sulle release, 14 novembre 2026](#25-regola-unica-sulle-release-14-novembre-2026)
@@ -375,7 +376,7 @@ Questa patch usa `patch/0.3.1-security-roadmap`, da main `d954c2eaee23276d5c5bad
 
 Riordino richiesto da Glauco il 18 novembre 2026 dopo i test della 0.3.8 su Windows e macOS. M18 conserva numero, branch previsto e ambito perché completa C27. Seguono i tre nuovi difetti e gli altri problemi d’uso; configurazione, packaging e manutenzione del repository passano in fondo. Le voci concluse e i loro tag non cambiano. Le altre attività aperte assumono M28–M43, senza riutilizzare numeri di checkpoint storici.
 
-**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → M44 in corso.
+**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → M44 in corso → M45 pianificata.
 
 **Decisione del 21 novembre 2026.** Su richiesta di Glauco, M39 (già M16/PC-07) è rimossa dal piano esecutivo: la configurazione di sicurezza e manutenzione sarà ripensata insieme per tutti i suoi repository, con uno standard comune. L'esigenza resta valida, ma non viene aperta una nuova proposta o milestone locale. Nessuna impostazione GitHub viene modificata; non sono previsti branch o checkpoint C39. Le altre milestone conservano il proprio numero. La successiva richiesta di Glauco nella stessa sessione accorpa M40–M43 e le anticipa a M32 sul branch attuale: M40 segue C33, M32 segue il futuro checkpoint C40.
 
@@ -393,7 +394,8 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | 7 | C32, già M32 — Polling dei processi figli su Windows | M15 | PC-06 | `v0.3.14` |
 | 8 | C36, già M36 — Conferma dell’incolla e del trascinamento multilinea | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, già M37 unificata — Limiti configurabili e installazione macOS (M38 assorbita) | M20/M24 | PC-14/PC-18 | `v0.3.16` pubblicata |
-| 10 | [M44 — Isolamento delle sessioni di progetto](#m44--isolamento-delle-sessioni-di-progetto) | Nuova | Richiesta del progettista | `v0.4.0` proposta |
+| 10 | [M44 — Isolamento delle sessioni di progetto](#m44--isolamento-delle-sessioni-di-progetto) | Nuova | macOS ARM64 | `v0.4.0` proposta |
+| 11 | [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows) | Da M44 | Windows x64 | Incremento minore proposto |
 
 | Campo | C18, già M18 — DevTools e demo solo fuori dal pacchetto |
 | --- | --- |
@@ -574,10 +576,10 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 
 | Campo | Pianificazione |
 | --- | --- |
-| Numero e obiettivo | M44 — Scegliere in **Nuova sessione** quali file può leggere o modificare il terminale. Il profilo vale per i comandi digitati, per quelli eseguiti dagli agenti e per i processi figli. |
+| Numero e obiettivo | M44 — Scegliere in **Nuova sessione**, su macOS ARM64, quali file può leggere o modificare il terminale. Il profilo vale per i comandi digitati, per quelli eseguiti dagli agenti e per i processi figli. |
 | Dipendenza e branch previsto | `milestone/44-project-session-isolation` da `main` allineato a GitHub, dopo verifica di `milestone/C37`. Base di pianificazione 0.3.20. |
 | Checkpoint e versione previsti | `milestone/C44`. Incremento minore `+0.1.0` e release `v0.4.0` proposti, da confermare secondo le regole HOME. |
-| Stato | In corso. Confermata la scrittura diretta nel progetto, con copia indipendente facoltativa al suo interno. Verificato il flusso Git locale in due prototipi su macOS ARM64. [Verifiche e checklist M44](#441-checklist-m44). |
+| Stato | In corso su macOS ARM64. Verificato il flusso Git locale in due prototipi e approvato l'uso del volume APFS dedicato per le sessioni protette. Verificata in una PTY una copia sintetica su un volume APFS dedicato. [Verifiche e checklist M44](#441-checklist-m44). |
 
 | Modalità | Comportamento previsto |
 | --- | --- |
@@ -587,13 +589,28 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 
 **Attività principali.** Valutare un launcher nativo per la scrittura limitata e un container o una macchina virtuale per l'ambiente isolato. Verificare avvio interattivo, compatibilità PTY, strumenti disponibili, prerequisiti e pulizia alla chiusura prima di scegliere le dipendenze. Integrare il selettore IT/EN nel flusso esistente; validare modalità e cartella effettiva nel main e applicare i limiti prima di avviare la shell. Mostrare la modalità nella sessione. Se la piattaforma o il runtime non possono applicarla, spiegare il motivo e lasciare chiusa la sessione.
 
-**Flusso Git.** I profili protetti scrivono nella cartella scelta. In un repository con metadati locali alla cartella, `git switch -c`, `git add`, `git commit` e `git switch main` operano normalmente e rispettano i controlli Git sulle modifiche non committate. Un worktree con metadati esterni richiede una copia indipendente per poter modificare i riferimenti restando nel confine. L'utente può scegliere di creare una copia in una nuova sottocartella del progetto, con file e metadati Git propri. Se la copia deriva da un clone locale, include i commit e i riferimenti clonati. La sessione della copia ha come confine la nuova sottocartella.
+**Cartella di lavoro.** Su decisione del progettista del 28 novembre 2026, una sessione protetta scrive direttamente nel progetto quando occupa la radice di un volume APFS dedicato. Per una cartella ordinaria è richiesta una copia indipendente su un volume APFS dedicato. La copia resta disponibile al termine della sessione e il progetto originale non viene sincronizzato automaticamente.
 
-**Criteri di accettazione.** Nei due profili protetti i comandi possono scrivere nel progetto e il sistema rifiuta modifiche fuori dal perimetro, anche dopo un cambio di directory, tramite link simbolici o junction e da processi figli. I file esterni devono restare intatti anche se condividono un hard link con il progetto. In **Scrittura limitata al progetto** la lettura esterna consentita funziona. In **Ambiente isolato** la lettura di un file personale esterno è negata, la home è indipendente e la rete è disattivata all'avvio. **Standard** conserva il comportamento attuale. L'obiettivo iniziale comprende Windows x64 e macOS ARM64. Esporre una modalità solo sulle piattaforme dove è verificata e sottoporre eventuali riduzioni di copertura all'approvazione del progettista. Dichiarare Linux o macOS Intel solo dopo prove dedicate.
+**Flusso Git.** In un repository con metadati locali alla cartella, `git switch -c`, `git add`, `git commit` e `git switch main` operano normalmente e rispettano i controlli Git sulle modifiche non committate. Un worktree con metadati esterni richiede una copia indipendente per poter modificare i riferimenti restando nel confine. La copia ha file e metadati Git propri. Se la copia deriva da un clone locale, include i commit e i riferimenti clonati. La sessione della copia ha come confine il nuovo volume.
 
-**Test richiesti.** Test automatici di validazione IPC, selezione modalità, avvio fallito, compatibilità con richieste precedenti e chiusura dei processi. Verifiche native con file e credenziali fittizi, percorsi con spazi, tentativi di lettura e di creazione, modifica, rinomina e cancellazione dentro e fuori dal progetto, link simbolici, junction, hard link preesistenti e nuovi, cambio directory, processi figli e rete. Su Git verificare branch, commit, ritorno a `main`, protezione delle modifiche in conflitto, metadati esterni e copia indipendente. Suite, build e verifica di UI IT/EN in entrambi i temi. Smoke dei pacchetti reali fuori dal checkout e verifica dei checksum per le piattaforme distribuite.
+**Criteri di accettazione.** Nei due profili protetti i comandi possono scrivere nel progetto e il sistema rifiuta modifiche fuori dal perimetro, anche dopo un cambio di directory, tramite link simbolici e da processi figli. I file esterni devono restare intatti anche se condividono un hard link con il progetto. In **Scrittura limitata al progetto** la lettura esterna consentita funziona. In **Ambiente isolato** la lettura di un file personale esterno è negata, la home è indipendente e la rete è disattivata all'avvio. **Standard** conserva il comportamento attuale. I nuovi profili sono disponibili solo su macOS ARM64 dopo le verifiche native. La sessione Standard resta disponibile sulle altre piattaforme supportate. Windows x64 passa a M45 su decisione del progettista, poiché l'ambiente Windows per le prove non è disponibile. Dichiarare Linux o macOS Intel solo dopo prove dedicate.
+
+**Test richiesti.** Test automatici di validazione IPC, selezione modalità, avvio fallito, compatibilità con richieste precedenti e chiusura dei processi. Verifiche native macOS ARM64 con file e credenziali fittizi, percorsi con spazi, tentativi di lettura e di creazione, modifica, rinomina e cancellazione dentro e fuori dal progetto, link simbolici, hard link preesistenti e nuovi, cambio directory, processi figli e rete. Su Git verificare branch, commit, ritorno a `main`, protezione delle modifiche in conflitto, metadati esterni e copia indipendente. Suite, build e verifica di UI IT/EN in entrambi i temi. Smoke dei pacchetti macOS reali fuori dal checkout e verifica dei checksum.
 
 **Documentazione.** Aggiornare README, manuali IT/EN e quick start con la scelta, gli strumenti disponibili, i prerequisiti e gli errori. Aggiornare `SECURITY_MODEL.md`, `MAP.md` e `AGENTS.md` con i confini verificati, i limiti, i componenti e le regole operative effettive. Registrare risultati e limiti in `PLAN.md` seguendo la checklist di chiusura.
+
+##### M45 — Isolamento delle sessioni di progetto su Windows
+
+| Campo | Pianificazione |
+| --- | --- |
+| Numero e obiettivo | M45 — Estendere **Scrittura limitata al progetto** e **Ambiente isolato** a Windows x64. |
+| Dipendenza e branch previsto | Checkpoint remoto `milestone/C44` verificato e ambiente Windows x64 disponibile. Branch `milestone/45-windows-session-isolation` da `main` verificato. |
+| Checkpoint e versione previsti | `milestone/C45`. Incremento minore `+0.1.0` e release proposti; versione da confermare all'avvio. |
+| Attività | Valutare separatamente il launcher nativo e il runtime isolato; integrarli con il flusso M44 e con ConPTY. Definire i prerequisiti e mostrare un errore quando non si può avviare il profilo selezionato. |
+| Criteri di accettazione | Applicare i confini di lettura, scrittura e rete di M44 su Windows x64, anche per i processi figli. Conservare il flusso Git, la copia indipendente e il funzionamento della sessione Standard. |
+| Test richiesti | Verifiche native Windows con progetto Git e file esterni sintetici, PowerShell, ConPTY, junction, link simbolici e hard link preesistenti e nuovi. Verificare integrazione e chiusura, errori di avvio, installer e portabile, checksum e regressioni del codice condiviso. |
+| Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa, regole operative e piano. |
+| Stato | Pianificata, da avviare dopo C44 con una richiesta separata. |
 
 #### 2.3 Proposte e parti residue
 
@@ -666,7 +683,7 @@ Il 14 novembre 2026, ore 10:54 (Europe/Rome), Glauco ha confermato l'eccezione: 
 ### 3. Convenzioni delle milestone
 
 - `P<n>`: proposta facoltativa, non eseguibile senza decisione esplicita del progettista.
-- `M<n>`: milestone pianificata su branch dedicato da `main`, dopo verifica del checkpoint precedente e richiesta di avvio separata. Ordine: C29 chiusa, C31 chiusa, poi C33 chiusa → C40 chiusa → C32 chiusa → C36 chiusa → C37 unificata chiusa e pubblicata, M38 assorbita (M41–M43 assorbite in C40; M39 rimossa; M34/M35 assorbite in C33; M30 in C29) come in 2.2, dopo C28 chiusa. M44 segue C37. C18, già M18, conserva il numero 18 per continuità con C27. Voci concluse e tag storici non cambiano; le vecchie eccezioni di ordine restano cronologia.
+- `M<n>`: milestone pianificata su branch dedicato da `main`, dopo verifica del checkpoint precedente e richiesta di avvio separata. Ordine: C29 chiusa, C31 chiusa, poi C33 chiusa → C40 chiusa → C32 chiusa → C36 chiusa → C37 unificata chiusa e pubblicata, M38 assorbita (M41–M43 assorbite in C40; M39 rimossa; M34/M35 assorbite in C33; M30 in C29) come in 2.2, dopo C28 chiusa. M44 segue C37; M45 segue il checkpoint C44. C18, già M18, conserva il numero 18 per continuità con C27. Voci concluse e tag storici non cambiano; le vecchie eccezioni di ordine restano cronologia.
 - `C<n>`: lavoro approvato dal progettista, con lo stesso numero della relativa `M`; pubblicazione e chiusura operativa possono essere ancora pendenti.
 
 Le numerazioni `P` e `M` sono indipendenti. Ogni futura `M` deve specificare obiettivo funzionale, branch, checkpoint `milestone/C<n>`, incremento di versione, attività, criteri di accettazione, test, documenti e stato. Non iniziare la milestone successiva finché `main` e il checkpoint della precedente non sono verificati sul remoto.
@@ -1267,15 +1284,27 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - Docker Desktop con Alpine 3.23 su Linux ARM64 ha avviato una PTY con la sola cartella di prova montata, home e temporanei privati e rete impostata a `none`. La scrittura nel progetto è persistita. Le prove con link simbolici assoluti e relativi verso l'esterno sono state respinte. Non risultavano rotte IPv4 o IPv6 verso l'esterno. La sentinella esterna è rimasta integra ed è stata verificata la rimozione del container di prova.
 - La scrittura di un file già condiviso mediante hard link ha cambiato la sentinella esterna sia con i due launcher di scrittura sia con il montaggio Docker. La prova Docker con una copia indipendente ha consentito la scrittura e preservato la sentinella.
 - Il progettista ha scelto la scrittura diretta con copia indipendente facoltativa in una sottocartella. `node scripts/probe-m44-git.mjs` verifica con Seatbelt la creazione di un branch, il commit, il ritorno a `main`, il rifiuto di sovrascrivere una modifica in conflitto e il blocco della scrittura di metadati in un worktree con `.git` esterno. Seatbelt ha respinto la creazione di un hard link a un file esterno. La scansione del prototipo ha distinto gli hard link interamente interni da un link verso l'esterno e ha verificato la copia Git indipendente. La scansione va convalidata insieme alle protezioni applicate durante la sessione prima dell'integrazione.
-- Una PTY Docker su macOS ARM64 con Git 2.52.1 e rete disattivata ha eseguito branch, commit e ritorno a `main` preservando il commit sul branch e la modifica in conflitto fino al commit. Verificati sul Mac lo stato finale del repository montato e la rimozione del container. Windows x64 e l'integrazione con la PTY di Plancia devono ancora essere verificati.
+- Una PTY Docker su macOS ARM64 con Git 2.52.1 e rete disattivata ha eseguito branch, commit e ritorno a `main` preservando il commit sul branch e la modifica in conflitto fino al commit. Verificati sul Mac lo stato finale del repository montato e la rimozione del container. L'integrazione con la PTY di Plancia resta da verificare; le prove Windows x64 passano a M45.
+
+**Ripresa su macOS ARM64.** `node scripts/probe-m44-git.mjs` è riuscito con Seatbelt nativo. In una prova separata con `node-pty`, la shell protetta ha letto il file esterno sintetico e il suo processo figlio non ha potuto creare il relativo hard link. Se un processo host esterno alla sessione ha aggiunto il collegamento dopo l'avvio, la scrittura dalla shell ha modificato il file esterno. Una copia indipendente semplice ha preservato il file esterno nel caso senza aggiunta concorrente. Su un volume APFS dedicato, il filesystem ha rifiutato il collegamento tra i due volumi e la PTY ha scritto nella copia lasciando intatto il file esterno. Verificata la chiusura della PTY e smontato il volume di prova. La prova APFS riguarda Seatbelt e `node-pty`. Il progettista ha confermato la scrittura diretta alla radice di un volume APFS dedicato e la copia su un volume dedicato per le cartelle ordinarie.
+
+- `node scripts/probe-m44-git.mjs --apfs` crea un'immagine APFS sintetica, clona il repository di prova senza hard link, verifica il rifiuto di un hard link tra volumi e committa tramite Seatbelt. Dopo smontaggio e nuova apertura verifica branch, commit, contenuto della copia e integrità dei file originali. Verifiche riuscite su macOS ARM64.
+- Docker Desktop con Alpine 3.23 locale, rete disattivata e un solo bind mount del volume APFS ha scritto nella copia. I file sorgente e il file esterno sono rimasti intatti, la home era privata e il socket Docker assente. Dopo `docker run --rm` e senza container attivi, il servizio di condivisione del Mac ha mantenuto file del volume aperti. Lo smontaggio normale è riuscito dopo aver arrestato il Docker Desktop avviato per la prova. In questa prova il backend era VirtioFS con Apple Virtualization framework.
+- Con autorizzazione del progettista, la stessa prova è stata ripetuta due volte passando temporaneamente a gRPC FUSE e mantenendo Apple Virtualization framework. In entrambi i cicli il filesystem del bind era `fuse.grpcfuse`. Il container ha scritto nella copia con rete disattivata e home privata, lasciando intatti sorgente e file esterno. Il volume è stato smontato e riaperto con Docker Engine 28.3.0 ancora in esecuzione. Dopo la riapertura erano presenti il commit Git eseguito dal Mac sul volume e la modifica del container. gRPC FUSE è la configurazione validata per il montaggio Docker. Ripristinato VirtioFS dall'interfaccia, verificato Apple Virtualization framework e riportato Docker allo stato iniziale di arresto.
+- Prova dalla PTY di Plancia Comandi 0.3.20 su macOS ARM64. Copia temporanea del pacchetto con ASAR identico all'installato; abilitato sul solo gemello il fuse del debugger Node su loopback per impostare home, appData, userData e sessionData sintetici prima del main. La sessione Standard ha avviato il container di prova con una shell controllata. Verificati input dalla PTY, risultato visibile in xterm, ridimensionamento a 93×31, mount `fuse.grpcfuse`, rete disattivata, home privata, uscita 0, rimozione del container e della sessione. Il volume APFS si è smontato normalmente con Docker Engine 28.3.0 ancora attivo. Dopo la riapertura, la scrittura dal container e il commit Git eseguito sul Mac erano presenti; sorgente e file esterno erano intatti. Ripristinati VirtioFS e lo stato iniziale di Docker. La prova usa il terminale esistente e un launcher esterno sintetico; restano da implementare e collaudare i profili M44 nell'app.
+
+**Implementazione candidata 0.4.0.** I due profili protetti sono collegati a **Nuova sessione** su macOS ARM64. Il main valida il profilo sul canale esistente, prepara il volume e gestisce il rilascio. Docker Desktop con gRPC FUSE e l’immagine locale `alpine/git:2.52.0` sono stati verificati anche dalla build del pacchetto. La copia persistente ha conservato modifiche e commit alla riapertura. Sono stati provati la radice di un volume APFS dedicato e un worktree Git con metadati esterni copiato su APFS indipendente.
+
+- Sul pacchetto 0.4.0 sono passati avvio, PTY e xterm, riapertura della copia e uscita completa dell’app con una sessione protetta attiva. Nel profilo Seatbelt sono riuscite la lettura esterna consentita e la scrittura nella copia; creazione e modifica esterne, rinomina, cancellazione, link simbolici e hard link verso il file esterno sono stati respinti. Nel profilo isolato sono passati home privata, assenza di rete IPv4 e rotta predefinita IPv6, blocco della lettura esterna, branch e commit Git e rilascio senza interrompere Docker. Verificati selettori e larghezza del dialogo in italiano/scuro e inglese/chiaro.
+- Suite con Node 24, Vitest 5.1.1 ed Electron 45.4.1 installati dal lockfile: 620 test riusciti e 5 saltati per piattaforma o prerequisiti nativi. Build riuscita. DMG e ZIP ARM64 locali aperti, ASAR e fuse verificati, smoke Standard e SHA-256 riusciti. I pacchetti sono di prova, senza firma di distribuzione o notarizzazione. Verifiche Windows in M45; nessuna verifica su macOS Intel o Linux. `sandbox-exec` è deprecato. Prima della pubblicazione va verificata la disponibilità dei download per ciascuna piattaforma sulla landing, dato che il suo risolutore attuale cerca gli asset congiunti di Windows e macOS.
 
 - [x] Identità privata GitHub e checkpoint `milestone/C37` verificati. `main` confrontato con GitHub e modifiche utente preservate.
 - [x] Branch locale `milestone/44-project-session-isolation` creato dal `main` verificato.
-- [ ] Prototipo, implementazione, configurazione e test mirati completati.
-- [ ] Test automatici, verifiche native e smoke eseguiti. Omissioni e limiti registrati.
-- [ ] Versione sincronizzata quando prevista. Contenuto del commit controllato per escludere segreti e temporanei.
-- [ ] Documentazione IT/EN, piano, modello di sicurezza, mappa e regole operative aggiornati dove applicabile.
-- [ ] Commit locali sul branch dedicato e branch congelato con voce `M44`.
+- [x] Prototipo, implementazione, configurazione e test mirati completati.
+- [x] Test automatici, verifiche native e smoke eseguiti. Omissioni e limiti registrati.
+- [x] Versione sincronizzata quando prevista. Contenuto del commit controllato per escludere segreti e temporanei.
+- [x] Documentazione IT/EN, piano, modello di sicurezza, mappa e regole operative aggiornati dove applicabile.
+- [x] Commit locali sul branch dedicato e branch congelato con voce `M44`.
 - [ ] Hash, diff rispetto a `main`, test, esiti e limiti presentati. Primo controllo personale e approvazione esplicita ottenuti.
 - [ ] Voce rinominata `C44` dopo la prima approvazione. Esiti, limiti, versione e checkpoint registrati in un nuovo commit locale.
 - [ ] Nuovo hash e diff presentati. Secondo controllo personale e approvazione esplicita ottenuti prima di push, merge o tag.
@@ -1294,7 +1323,7 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Milestone in progress.** [M44 — Project session isolation](#m44--project-session-isolation) adds a choice for each new session between a standard terminal, project-only writes, and an isolated environment.
+**Milestone in progress.** [M44 — Project session isolation](#m44--project-session-isolation) adds a choice on Apple Silicon macOS for each new session between a standard terminal, project-only writes, and an isolated environment. Windows x64 support is planned in [M45](#m45--project-session-isolation-on-windows).
 
 **Application work completed — 26 November 2026.** Approved commit `c2537da020a67408e620a32944d0487e2a1c3267` was fast-forward merged into `main`. The annotated `v0.3.20` tag and stable release were published and verified. The application branch was removed locally and on GitHub. This closeout on `patch/0.3.20-release-docs` updates the 0.3.20 documentation. Details in 1.8 and 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -1336,6 +1365,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [2.1 Planned security milestones](#21-planned-security-milestones)
 - [2.2 Execution plan: functional fixes first](#22-execution-plan-functional-fixes-first)
   - [M44 — Project session isolation](#m44--project-session-isolation)
+  - [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows)
 - [2.3 Proposals and remaining work](#23-proposals-and-remaining-work)
 - [2.4 Vesta baseline of 13 November 2026](#24-vesta-baseline-of-13-november-2026)
 - [2.5 Single release rule, 14 November 2026](#25-single-release-rule-14-november-2026)
@@ -1667,7 +1697,7 @@ This patch uses `patch/0.3.1-security-roadmap`, from main `d954c2eaee23276d5c5ba
 
 Reordering requested by Glauco on 18 November 2026 after testing 0.3.8 on Windows and macOS. M18 keeps its number, planned branch and scope because it completes C27. The three new defects and other usability problems follow; configuration, packaging and repository maintenance move to the end. Completed entries and their tags do not change. Other open work becomes M28–M43, without reusing historical checkpoint numbers.
 
-**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → M44 in progress.
+**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → M44 in progress → M45 planned.
 
 **Decision of 21 November 2026.** At Glauco's request, M39 (formerly M16/PC-07) is removed from the execution plan: security and maintenance configuration will be reconsidered together for all his repositories, using one common standard. The need remains valid, but no new local proposal or milestone is opened. No GitHub setting is changed; no C39 branch or checkpoint is planned. Other milestones retain their numbers. Glauco's subsequent request in the same session combines M40–M43 and brings them forward before M32 on the current branch: M40 follows C33, M32 follows the future C40 checkpoint.
 
@@ -1685,7 +1715,8 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | 7 | C32, formerly M32 — Windows child-process polling | M15 | PC-06 | `v0.3.14` |
 | 8 | C36, formerly M36 — Confirm multiline paste and drop | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, formerly unified M37 — Configurable limits and macOS installation (M38 absorbed) | M20/M24 | PC-14/PC-18 | `v0.3.16` published |
-| 10 | [M44 — Project session isolation](#m44--project-session-isolation) | New | Designer request | `v0.4.0` proposed |
+| 10 | [M44 — Project session isolation](#m44--project-session-isolation) | New | macOS ARM64 | `v0.4.0` proposed |
+| 11 | [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows) | From M44 | Windows x64 | Proposed minor increment |
 
 | Field | C18, formerly M18 — DevTools and demo only outside the package |
 | --- | --- |
@@ -1866,10 +1897,10 @@ The earlier documentation reordering started no implementation. In a subsequent 
 
 | Field | Plan |
 | --- | --- |
-| Number and goal | M44 — Choose in **New session** which files the terminal can read or modify. The profile applies to typed commands, commands run by agents, and child processes. |
+| Number and goal | M44 — On macOS ARM64, choose in **New session** which files the terminal can read or modify. The profile applies to typed commands, commands run by agents, and child processes. |
 | Dependency and planned branch | `milestone/44-project-session-isolation` from `main` synchronized with GitHub, after verifying `milestone/C37`. Planning baseline 0.3.20. |
 | Planned checkpoint and version | `milestone/C44`. Proposed minor increment `+0.1.0` and `v0.4.0` release, subject to confirmation under the HOME rules. |
-| Status | In progress. Direct project writes confirmed, with an optional independent copy inside the project. The local Git workflow passed in two prototypes on macOS ARM64. [M44 checks and checklist](#441-m44-checklist). |
+| Status | In progress on macOS ARM64. The local Git workflow passed in two prototypes and the designer approved using a dedicated APFS volume for protected sessions. A PTY check passed with a synthetic copy on a dedicated APFS volume. [M44 checks and checklist](#441-m44-checklist). |
 
 | Mode | Planned behavior |
 | --- | --- |
@@ -1879,13 +1910,28 @@ The earlier documentation reordering started no implementation. In a subsequent 
 
 **Main tasks.** Evaluate a native launcher for project-only writes and a container or virtual machine for the isolated environment. Verify interactive startup, PTY compatibility, available tools, prerequisites, and cleanup on exit before choosing dependencies. Add the IT/EN selector to the existing flow. Validate the mode and effective folder in the main process and enforce the limits before starting the shell. Show the mode in the session. If the platform or runtime cannot enforce it, explain the reason and leave the session closed.
 
-**Git workflow.** Protected profiles write directly to the selected folder. In a repository with its metadata inside the folder, `git switch -c`, `git add`, `git commit`, and `git switch main` work normally and respect Git's uncommitted-change checks. A worktree with external metadata requires an independent copy to update refs within the boundary. The user can choose to create a copy in a new project subfolder with its own files and Git metadata. A local clone copy contains the cloned commits and refs. The copy's session is bounded by the new subfolder.
+**Working folder.** As approved by the designer on 28 November 2026, a protected session writes directly to the project when it occupies the root of a dedicated APFS volume. An ordinary folder requires an independent copy on a dedicated APFS volume. The copy remains available after the session ends, and the original project is not synchronized automatically.
 
-**Acceptance criteria.** In both protected profiles, commands can write inside the project and the system denies changes outside the boundary, including after changing directories, through symbolic links or junctions, and from child processes. External files must remain intact even when they share a hard link with the project. In **Project-only writes**, permitted reads outside the project succeed. In **Isolated environment**, a read of an external personal file is denied, the home is separate, and networking is disabled at startup. **Standard** preserves current behavior. Initial targets are Windows x64 and macOS ARM64. Expose a mode only on verified platforms and submit any coverage reduction to the designer for approval. List Linux or Intel macOS support only after dedicated checks.
+**Git workflow.** In a repository with its metadata inside the folder, `git switch -c`, `git add`, `git commit`, and `git switch main` work normally and respect Git's uncommitted-change checks. A worktree with external metadata requires an independent copy to update refs within the boundary. The copy has its own files and Git metadata. A local clone copy contains the cloned commits and refs. The copy's session is bounded by the new volume.
 
-**Required tests.** Automated tests for IPC validation, mode selection, failed startup, compatibility with existing requests, and process cleanup. Native checks with synthetic files and credentials, paths with spaces, reads and create, modify, rename, and delete attempts inside and outside the project, symbolic links, junctions, existing and new hard links, directory changes, child processes, and networking. Check Git branch creation, commit, return to `main`, conflicting-edit protection, external metadata, and an independent copy. Test suite, build, and IT/EN UI checks in both themes. Smoke-test real packages outside the checkout and verify checksums for distributed platforms.
+**Acceptance criteria.** In both protected profiles, commands can write inside the project and the system denies changes outside the boundary, including after changing directories, through symbolic links, and from child processes. External files must remain intact even when they share a hard link with the project. In **Project-only writes**, permitted reads outside the project succeed. In **Isolated environment**, a read of an external personal file is denied, the home is separate, and networking is disabled at startup. **Standard** preserves current behavior. The new profiles are available only on macOS ARM64 after native checks. Standard sessions remain available on other supported platforms. At the designer's request, Windows x64 moves to M45 because a Windows test environment is unavailable. List Linux or Intel macOS support only after dedicated checks.
+
+**Required tests.** Automated tests for IPC validation, mode selection, failed startup, compatibility with existing requests, and process cleanup. Native macOS ARM64 checks with synthetic files and credentials, paths with spaces, reads and create, modify, rename, and delete attempts inside and outside the project, symbolic links, existing and new hard links, directory changes, child processes, and networking. Check Git branch creation, commit, return to `main`, conflicting-edit protection, external metadata, and an independent copy. Test suite, build, and IT/EN UI checks in both themes. Smoke-test real macOS packages outside the checkout and verify checksums.
 
 **Documentation.** Update README, the IT/EN manuals, and the quick start with the selection, available tools, prerequisites, and errors. Update `SECURITY_MODEL.md`, `MAP.md`, and `AGENTS.md` with the verified boundaries, limitations, components, and applicable operating rules. Record results and limitations in `PLAN.md` using the closure checklist.
+
+##### M45 — Project session isolation on Windows
+
+| Field | Plan |
+| --- | --- |
+| Number and goal | M45 — Extend **Project-only writes** and **Isolated environment** to Windows x64. |
+| Dependency and planned branch | Verified remote `milestone/C44` checkpoint and an available Windows x64 environment. `milestone/45-windows-session-isolation` from verified `main`. |
+| Planned checkpoint and version | `milestone/C45`. Proposed minor increment `+0.1.0` and release, with the version to confirm at kickoff. |
+| Tasks | Evaluate the native launcher and the isolated runtime independently and integrate them with the M44 flow and ConPTY. Define prerequisites and show an error when the selected profile cannot launch. |
+| Acceptance criteria | Enforce the M44 read, write, and network boundaries on Windows x64, including for child processes. Preserve the Git workflow, the independent copy, and Standard sessions. |
+| Required tests | Native Windows checks with a synthetic Git project and external files, PowerShell, ConPTY, junctions, symbolic links, and existing and new hard links. Verify integration and cleanup, startup errors, installer and portable packages, checksums, and shared-code regressions. |
+| Documentation | README, IT/EN manuals, quick start, security model, map, operating rules, and plan. |
+| Status | Planned, to start after C44 with a separate request. |
 
 #### 2.3 Proposals and remaining work
 
@@ -1958,7 +2004,7 @@ On 14 November 2026, at 10:54 (Europe/Rome), Glauco confirmed the exception: M26
 ### 3. Milestone conventions
 
 - `P<n>`: optional proposal, not executable without an explicit designer decision.
-- `M<n>`: planned milestone on a dedicated branch from `main`, after verification of the preceding checkpoint and a separate start request. Order: closed C29, closed C31, then closed C33 → closed C40 → closed C32 → closed C36 → closed and published unified C37, M38 absorbed (M41–M43 absorbed into C40; M39 removed; M34/M35 absorbed into C33; M30 into C29) as in 2.2, after closed C28. M44 follows C37. C18, formerly M18, retains number 18 for continuity with C27. Completed entries and historical tags do not change; earlier order exceptions remain history.
+- `M<n>`: planned milestone on a dedicated branch from `main`, after verification of the preceding checkpoint and a separate start request. Order: closed C29, closed C31, then closed C33 → closed C40 → closed C32 → closed C36 → closed and published unified C37, M38 absorbed (M41–M43 absorbed into C40; M39 removed; M34/M35 absorbed into C33; M30 into C29) as in 2.2, after closed C28. M44 follows C37; M45 follows the C44 checkpoint. C18, formerly M18, retains number 18 for continuity with C27. Completed entries and historical tags do not change; earlier order exceptions remain history.
 - `C<n>`: work approved by the designer, retaining its `M` number; publication and operational closure may still be pending.
 
 `P` and `M` numbering is independent. Each future `M` must specify a functional goal, branch, `milestone/C<n>` checkpoint, version increment, tasks, acceptance criteria, tests, documentation and status. Do not start the next milestone until the preceding `main` and checkpoint are verified on the remote.
@@ -2559,15 +2605,27 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - Docker Desktop with Alpine 3.23 on Linux ARM64 started a PTY with only the test folder mounted, a private home and temporary directory, and networking set to `none`. Project writes persisted. Checks through absolute and relative symbolic links pointing outside were denied. No IPv4 or IPv6 route led outside. The external sentinel remained intact and removal of the test container was verified.
 - Writing to a file already shared through a hard link changed the external sentinel with both write launchers and the Docker mount. The Docker check with an independent copy allowed the write and preserved the sentinel.
 - The designer chose direct writes with an optional independent copy in a subfolder. `node scripts/probe-m44-git.mjs` checks branch creation, commit, return to `main`, refusal to overwrite a conflicting edit, and denial of metadata writes from a worktree with an external `.git` using Seatbelt. Seatbelt denied creation of a hard link to an external file. The prototype scan distinguished entirely internal hard links from an external alias and checked the independent Git copy. The scan and the protections active during a session need joint validation before integration.
-- A Docker PTY on macOS ARM64 with Git 2.52.1 and networking disabled ran branch creation, commit, and return to `main`, preserving the branch commit and the conflicting edit until committed. The host checks verified the final state of the mounted repository and the test container's removal. Windows x64 and integration with Plancia's PTY still need verification.
+- A Docker PTY on macOS ARM64 with Git 2.52.1 and networking disabled ran branch creation, commit, and return to `main`, preserving the branch commit and the conflicting edit until committed. The host checks verified the final state of the mounted repository and the test container's removal. Integration with Plancia's PTY still needs verification; Windows x64 checks move to M45.
+
+**Follow-up on macOS ARM64.** `node scripts/probe-m44-git.mjs` passed with native Seatbelt. In a separate `node-pty` check, the protected shell read the synthetic external file and its child process could not create the corresponding hard link. When a host process outside the session added the link after launch, a shell write modified the external file. An ordinary independent copy preserved the external file when no concurrent link was added. On a dedicated APFS volume, the filesystem rejected the link across the two volumes and the PTY wrote to the copy while preserving the external file. The PTY exit was verified and the test volume was unmounted. The APFS check covers Seatbelt and `node-pty`. The designer approved direct writes at the root of a dedicated APFS volume and a copy on a dedicated volume for ordinary folders.
+
+- `node scripts/probe-m44-git.mjs --apfs` creates a synthetic APFS image, clones a test repository without hard links, verifies that a link across volumes is rejected, and commits under Seatbelt. After unmounting and reopening, it checks the branch, commit, copy contents, and integrity of the original files. The checks passed on macOS ARM64.
+- Docker Desktop with local Alpine 3.23, networking disabled, and one bind mount of the APFS volume wrote to the copy. Source files and the external file stayed intact, the home was private, and the Docker socket was absent. After `docker run --rm` with no running containers, the macOS file-sharing service kept files open on the volume. Normal unmounting succeeded after stopping the Docker Desktop instance started for the test. This test used VirtioFS with the Apple Virtualization framework.
+- With the designer's authorization, the same test ran twice after switching temporarily to gRPC FUSE while retaining the Apple Virtualization framework. The bind filesystem was `fuse.grpcfuse` in both runs. The container wrote to the copy with networking disabled and a private home, preserving the source and external files. The volume was unmounted and reopened while Docker Engine 28.3.0 was still running. The Git commit made from the Mac on the volume and the container's edit both survived remounting. gRPC FUSE is the validated configuration for the Docker bind mount. VirtioFS was restored through the UI, Apple Virtualization framework was verified, and Docker was returned to its initial stopped state.
+- Check through the Plancia Comandi 0.3.20 PTY on macOS ARM64. The temporary package copy had the same ASAR as the installed app; only the twin's Node inspector fuse was enabled, on loopback, to set synthetic home, appData, userData and sessionData before main. A Standard session started the test container through a controlled shell. Verified PTY input, visible xterm output, resize to 93×31, a `fuse.grpcfuse` bind mount, no networking, a private home, exit code 0, and removal of both the container and session. The APFS volume unmounted normally while Docker Engine 28.3.0 was still running. After reopening it, the container write and the Git commit made on the Mac were present; the source and external file stayed intact. VirtioFS and Docker's initial state were restored. This check uses the existing terminal and a synthetic external launcher; implementation and validation of the M44 profiles in the app remain open.
+
+**0.4.0 candidate implementation.** The two protected profiles are available in **New session** on macOS ARM64. The main process validates the profile on the existing channel, prepares the volume, and releases resources. Docker Desktop with gRPC FUSE and the local `alpine/git:2.52.0` image were also checked from the packaged build. The persistent copy retained edits and commits on reopening. A dedicated APFS volume root and a linked Git worktree copied to independent APFS storage were verified.
+
+- Startup, PTY and xterm output, reopening the copy, and quitting the app with a protected session open passed on the 0.4.0 package. In the Seatbelt profile, permitted external reads and copy writes worked. External creation, editing, rename, deletion, symbolic-link writes, and hard links to the external file were denied. The isolated profile passed the private home, IPv4 and default IPv6 route restriction, external read denial, Git branch and commit, and release with Docker still running. Dialog options and width were checked in Italian/dark and English/light.
+- Suite with Node 24, Vitest 5.1.1, and Electron 45.4.1 installed from the lockfile: 620 tests passed and 5 skipped for platform or native prerequisites. Build passed. The local ARM64 DMG and ZIP were opened, ASAR and fuses inspected, and the Standard smoke and SHA-256 checks passed. These are test packages without distribution signatures or notarization. Windows checks move to M45. Intel macOS and Linux were not checked. `sandbox-exec` is deprecated. Before publication, verify that downloads remain available per platform on the landing page because its current resolver expects Windows and macOS assets together.
 
 - [x] Private GitHub identity and `milestone/C37` checkpoint verified. `main` checked against GitHub and user changes preserved.
 - [x] Local `milestone/44-project-session-isolation` branch created from verified `main`.
-- [ ] Prototype, implementation, configuration, and targeted tests completed.
-- [ ] Automated tests, native checks, and smoke tests run. Omissions and limitations recorded.
-- [ ] Version synchronized when required. Commit checked for secrets and temporary files.
-- [ ] IT/EN documentation, plan, security model, map, and operating rules updated where applicable.
-- [ ] Local commits on the dedicated branch and branch frozen with the `M44` entry.
+- [x] Prototype, implementation, configuration, and targeted tests completed.
+- [x] Automated tests, native checks, and smoke tests run. Omissions and limitations recorded.
+- [x] Version synchronized when required. Commit checked for secrets and temporary files.
+- [x] IT/EN documentation, plan, security model, map, and operating rules updated where applicable.
+- [x] Local commits on the dedicated branch and branch frozen with the `M44` entry.
 - [ ] Hash, diff against `main`, tests, results, and limitations presented. First personal review and explicit approval obtained.
 - [ ] Entry renamed to `C44` after the first approval. Results, limitations, version, and checkpoint recorded in a new local commit.
 - [ ] New hash and diff presented. Second personal review and explicit approval obtained before push, merge, or tagging.

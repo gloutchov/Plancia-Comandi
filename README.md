@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.3.20 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** L’ultima release pubblicata è la [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
+**Sorgenti 0.4.0 in revisione · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** L’ultima release pubblicata è la [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -102,6 +102,8 @@ Dalla versione 0.3.6, un avviso indica recupero delle preferenze o modifiche non
 Il tema predefinito segue il sistema. Le impostazioni non contengono credenziali né ripristinano le sessioni. Valori mancanti o non validi ricevono i valori predefiniti o sono limitati all'intervallo ammesso. I limiti di appunti, trascinamento e lunghezza dell'input stanno in [`config/app.config.json`](config/app.config.json); dopo una modifica di quel file riavvia l'app. Vedi la [configurazione completa](ISTRUZIONI.md#6-configurazione).
 
 ![Impostazioni di aspetto, avvisi e rilevamento](docs/screenshots/plancia-settings.png)
+
+I sorgenti M44 aggiungono i profili di progetto su macOS Apple Silicon. In **Nuova sessione** su macOS Apple Silicon, **Profilo** permette di scegliere **Standard**, **Scrittura limitata al progetto** o **Ambiente isolato**. La scrittura diretta richiede di scegliere la radice di un volume APFS dedicato in `/Volumes`. Per una cartella ordinaria seleziona **Crea o riapri una copia indipendente su APFS quando serve**. La copia è salvata nelle cartelle dati di Plancia e si riapre scegliendo di nuovo la cartella originale. Il contenuto del progetto originale non viene sincronizzato automaticamente.
 
 ### 4. Sicurezza e privacy
 
@@ -216,7 +218,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.3.20 · early development · macOS, Windows and Linux targets · Apache-2.0.** The latest published release is [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
+**Source 0.4.0 under review · early development · macOS, Windows and Linux targets · Apache-2.0.** The latest published release is [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -302,6 +304,8 @@ From version 0.3.6, a warning reports preference recovery or unsaved changes. Ba
 The default theme follows the system. Settings do not store credentials or restore sessions. Missing or invalid values receive defaults or are clamped to their allowed range. Clipboard, drag-and-drop and input-length limits live in [`config/app.config.json`](config/app.config.json); restart the app after editing that file. See the [full configuration](INSTRUCTIONS.md#6-configuration).
 
 ![Appearance, alert and detection settings](docs/screenshots/plancia-settings-en.png)
+
+The M44 source adds project profiles on Apple Silicon macOS. In **New session** on Apple Silicon macOS, choose **Standard**, **Project-only writes**, or **Isolated environment** under **Profile**. Direct writes require selecting the root of a dedicated APFS volume under `/Volumes`. For an ordinary folder, select **Create or reopen an independent APFS copy when needed**. Plancia stores the copy in its application data. Select the original folder again to reopen the copy. Edits are not synchronized automatically to the original project.
 
 ### 4. Security and privacy
 

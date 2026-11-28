@@ -11,5 +11,13 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'bad-shell') return translate(locale, 'badShell')
   if (code === 'max-sessions' && maxSessions !== undefined) return translate(locale, 'maxSessions', { n: maxSessions })
   if (code === 'pty-missing') return translate(locale, 'ptyMissing')
+  if (code === 'project-isolation-unavailable') return translate(locale, 'projectIsolationUnavailable')
+  if (code === 'project-copy-required') return translate(locale, 'projectCopyRequired')
+  if (code === 'project-copy-failed') return translate(locale, 'projectCopyFailed')
+  if (code === 'project-volume-busy') return translate(locale, 'projectVolumeBusy')
+  if (code === 'project-docker-unavailable') return translate(locale, 'projectDockerUnavailable')
+  if (code === 'project-image-unavailable') return translate(locale, 'projectImageUnavailable')
+  if (code === 'project-grpc-required') return translate(locale, 'projectGrpcRequired')
+  if (code === 'project-protection-failed') return translate(locale, 'projectProtectionFailed')
   return translate(locale, 'createFailed')
 }

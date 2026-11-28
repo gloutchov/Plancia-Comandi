@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LEGACY_CHANNELS, dispatchLegacyIpc, type LegacyChannel, type LegacyEffects } from './legacyIpc'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -18,7 +18,7 @@ function effects(): { calls: string[]; api: LegacyEffects } {
       calls.push(`create:${input.name ?? ''}:${input.shellId ?? ''}:${input.cwd ?? ''}`)
       return { ok: true }
     },
-    close: (id) => calls.push(`close:${id}`),
+    close: (id) => { calls.push(`close:${id}`) },
     rename: (id, name) => calls.push(`rename:${id}:${name}`),
     subscribe: (id) => {
       calls.push(`subscribe:${id}`)
@@ -159,6 +159,28 @@ describe('legacy IPC channels', () => {
       `watch:${ID}:false`,
       'open:http://127.0.0.1:9/a',
     ])
+  })
+
+  it('passes a protected mode and explicit copy choice through the trusted create channel', () => {
+    const create = vi.fn(() => ({ ok: true }))
+    const harness = effects()
+    const input = { name: 'Fixture', shellId: 'login', cwd: '/tmp/project', mode: 'isolated', useWorkspaceCopy: true }
+    expect(dispatchLegacyIpc('sessions:create', { sender: app }, [input], app, { ...harness.api, create }, LIMITS))
+      .toEqual({ ok: true })
+    expect(create).toHaveBeenCalledWith(input)
+  })
+
+  it.each([
+    { mode: 'custom' },
+    { mode: null },
+    { mode: 'standard', useWorkspaceCopy: true },
+    { mode: 'project-write', useWorkspaceCopy: 'true' },
+    { useWorkspaceCopy: true },
+  ])('rejects an invalid protected create request', (input) => {
+    const harness = effects()
+    expect(dispatchLegacyIpc('sessions:create', { sender: app }, [input], app, harness.api, LIMITS))
+      .toEqual({ ok: false, error: 'rejected' })
+    expect(harness.calls).toEqual([])
   })
 
   it('truncates a terminal write at maxWriteChars, including the bracketed-paste margin', () => {

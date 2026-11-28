@@ -42,5 +42,11 @@
   "processSnapshot": {
     "unixTimeoutMs": 4000,
     "windowsTimeoutMs": 8000
+  },
+  "projectIsolation": {
+    "imageSizeMiB": 8192,
+    "commandTimeoutMs": 15000,
+    "gitTimeoutMs": 120000,
+    "dockerImage": "alpine/git:2.52.0"
   }
 }

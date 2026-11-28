@@ -225,7 +225,9 @@ function Workspace({ boot }: { boot: BootInfo }) {
     void window.plancia?.closeSession(session.id)
   }
 
+  const openingSession = useRef(false)
   function dismissDialogs() {
+    if (openingSession.current) return true
     if (!newOpen && !settingsOpen && !pendingClose && !pasteConfirmation.isPending()) return false
     if (pasteConfirmation.isPending()) pasteConfirmation.cancel()
     setNewOpen(false)
@@ -442,6 +444,7 @@ function Workspace({ boot }: { boot: BootInfo }) {
                   <TerminalView
                     sessionId={id}
                     shellId={session.shellId}
+                    isolated={session.mode === 'isolated'}
                     theme={termTheme}
                     fontSize={settings.fontSize}
                     active={active && !newOpen && !settingsOpen && !pendingClose && !pendingPasteId}
@@ -457,7 +460,9 @@ function Workspace({ boot }: { boot: BootInfo }) {
                     onEscape={() => actions.current.escape()}
                   />
                   {session.phase === 'exited' ? (
-                    <div className="exit-banner">{t('exitedCode', { code: session.exitCode ?? 0 })}</div>
+                    <div className="exit-banner">
+                      {session.error ? createError(session.error) : t('exitedCode', { code: session.exitCode ?? 0 })}
+                    </div>
                   ) : null}
                 </section>
               )
@@ -472,14 +477,20 @@ function Workspace({ boot }: { boot: BootInfo }) {
           shells={boot.shells}
           initialShellId={settings.lastShellId || boot.shells[0]?.id || ''}
           initialCwd={settings.lastCwd || boot.home}
+          projectIsolationAvailable={boot.projectIsolationAvailable}
           onCancel={() => setNewOpen(false)}
           onCreate={async (input) => {
-            const result = await window.plancia!.createSession(input)
-            if (!result.ok) return createError(result.error)
-            setFocusedId(result.session.id)
-            setNewOpen(false)
-            if (narrow) setSidebarOpen(false)
-            return null
+            openingSession.current = true
+            try {
+              const result = await window.plancia!.createSession(input)
+              if (!result.ok) return createError(result.error)
+              setFocusedId(result.session.id)
+              setNewOpen(false)
+              if (narrow) setSidebarOpen(false)
+              return null
+            } finally {
+              openingSession.current = false
+            }
           }}
         />
       ) : null}

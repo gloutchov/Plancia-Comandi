@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.3.20**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
+Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.4.0**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
 
 **Sommario**
 
@@ -47,6 +47,10 @@ Plancia-Comandi/
 |   |-- customPatterns.ts            Worker unico, coda limitata, timeout e fallback M7
 |   |-- customPatternWorker.ts       Programma worker statico incluso nel bundle main
 |   |-- sessions.ts                  Creazione/chiusura PTY; su Windows useConptyDll e taskkill /T /F prima di pty.kill
+|   |-- projectIsolation.ts          Avvio M44 con Seatbelt o Docker e rilascio delle risorse
+|   |-- projectIsolationCommands.ts  Limiti e argomenti dei comandi nativi Seatbelt
+|   |-- projectWorkspaces.ts         Copia Git e gestione dei volumi APFS persistenti
+|   |-- projectDocker.ts             Contenitore locale senza rete e verifica gRPC FUSE
 |   |-- settings.ts                  Preferenze, default, validazione e migrazione
 |   |-- initialLocale.ts             Prima lingua di sistema, fallback EN e override salvato
 |   |-- settingsFile.ts              Lettura limitata, recupero .bak, blocco scritture e migrazione
@@ -161,7 +165,7 @@ Plancia-Comandi/
 |   |-- macos-prebuild.d.mts        Contratto della sonda di compatibilità
 |   |-- macos-prebuild.test.ts      Casi negativi ABI/architettura/file/permessi/ambiente
 |   |-- smoke-macos-prebuild.mjs    Installazione pulita sintetica senza compilatore e PTY reale
-|   |-- probe-m44-git.mjs          Prova esterna macOS di branch Git, hard link e copia indipendente
+|   |-- probe-m44-git.mjs          Sonda macOS di Git e hard link; --apfs verifica la persistenza dopo lo smontaggio
 |   |-- mac-unpacked-paths.mjs       Trova l'unico .app e legge CFBundleExecutable
 |   |-- package-macos-cli.mjs        Avvio di electron-builder per macOS
 |   |-- package-macos.mjs            Opzioni macOS arm64, DMG e ZIP, senza firma
@@ -343,7 +347,7 @@ release/                          Pacchetti generati; ignorati da Git
 
 ## English
 
-This map describes Plancia Comandi **0.3.20** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
+This map describes Plancia Comandi **0.4.0** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
 
 **Contents**
 
@@ -388,6 +392,10 @@ Plancia-Comandi/
 |   |-- customPatterns.ts            Single worker, bounded queue, timeout and M7 fallback
 |   |-- customPatternWorker.ts       Static worker program bundled into main
 |   |-- sessions.ts                  PTY creation/closing; on Windows useConptyDll and taskkill /T /F before pty.kill
+|   |-- projectIsolation.ts          M44 launch through Seatbelt or Docker and resource release
+|   |-- projectIsolationCommands.ts  Native command limits and Seatbelt arguments
+|   |-- projectWorkspaces.ts         Git copy and management of persistent APFS volumes
+|   |-- projectDocker.ts             Local offline container and gRPC FUSE check
 |   |-- settings.ts                  Preferences, defaults, validation and migration
 |   |-- initialLocale.ts             Primary system language, EN fallback and saved override
 |   |-- settingsFile.ts              Bounded reads, .bak recovery, write protection and migration
@@ -502,7 +510,7 @@ Plancia-Comandi/
 |   |-- macos-prebuild.d.mts        Compatibility-probe contract
 |   |-- macos-prebuild.test.ts      Negative ABI/architecture/file/permission/env cases
 |   |-- smoke-macos-prebuild.mjs    Clean synthetic installation without compiler and real PTY
-|   |-- probe-m44-git.mjs          External macOS probe for Git branches, hard links and an independent copy
+|   |-- probe-m44-git.mjs          macOS Git and hard-link probe; --apfs checks persistence across remount
 |   |-- mac-unpacked-paths.mjs       Finds the single .app and reads CFBundleExecutable
 |   |-- package-macos-cli.mjs        Starts electron-builder for macOS
 |   |-- package-macos.mjs            Unsigned macOS arm64 DMG and ZIP options

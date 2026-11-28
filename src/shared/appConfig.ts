@@ -27,6 +27,14 @@ export interface AppConfig {
   childPolling: ChildPollingLimits
   sessions: SessionLimits
   processSnapshot: ProcessSnapshotLimits
+  projectIsolation: ProjectIsolationConfig
+}
+
+export interface ProjectIsolationConfig {
+  imageSizeMiB: number
+  commandTimeoutMs: number
+  gitTimeoutMs: number
+  dockerImage: string
 }
 
 export interface SessionLimits {
@@ -106,6 +114,7 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
     statusIntervalMs: 400,
   },
   processSnapshot: { unixTimeoutMs: 4000, windowsTimeoutMs: 8000 },
+  projectIsolation: { imageSizeMiB: 8192, commandTimeoutMs: 15000, gitTimeoutMs: 120000, dockerImage: 'alpine/git:2.52.0' },
 }
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
@@ -141,6 +150,7 @@ export function validateAppConfig(input: unknown): AppConfig {
   const children = record(source.childPolling)
   const sessions = record(source.sessions)
   const snapshot = record(source.processSnapshot)
+  const isolation = record(source.projectIsolation)
   const defaults = APP_CONFIG_DEFAULTS
   const childNumber = (key: keyof ChildPollingLimits, min: number, max: number) =>
     clamp(typeof children[key] === 'number' ? children[key] : undefined, min, max, defaults.childPolling[key])
@@ -187,6 +197,13 @@ export function validateAppConfig(input: unknown): AppConfig {
     processSnapshot: {
       unixTimeoutMs: strictNumber(snapshot.unixTimeoutMs, 500, 60_000, defaults.processSnapshot.unixTimeoutMs),
       windowsTimeoutMs: strictNumber(snapshot.windowsTimeoutMs, 500, 60_000, defaults.processSnapshot.windowsTimeoutMs),
+    },
+    projectIsolation: {
+      imageSizeMiB: strictNumber(isolation.imageSizeMiB, 128, 1_048_576, defaults.projectIsolation.imageSizeMiB),
+      commandTimeoutMs: strictNumber(isolation.commandTimeoutMs, 1000, 60_000, defaults.projectIsolation.commandTimeoutMs),
+      gitTimeoutMs: strictNumber(isolation.gitTimeoutMs, 1000, 600_000, defaults.projectIsolation.gitTimeoutMs),
+      dockerImage: typeof isolation.dockerImage === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._/@:-]{0,254}$/.test(isolation.dockerImage)
+        ? isolation.dockerImage : defaults.projectIsolation.dockerImage,
     },
   }
 }

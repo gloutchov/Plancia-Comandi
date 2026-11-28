@@ -10,6 +10,7 @@ export interface TerminalPasteGuard {
   sessionId: string
   isAvailable: () => boolean
   confirmation: PasteConfirmationAccess
+  isolated?: boolean
 }
 
 export interface TerminalEditTarget {
@@ -189,17 +190,19 @@ export async function pasteIntoTerminal(
     retireUnmatchedHalf(state, event)
     return true
   }
-  try {
-    const imagePath = await bridge.readClipboardImage()
-    if (imagePath) {
-      const quoted = quoteShellArg(imagePath, shellQuoteKind(shellId))
-      if (quoted && quoted.length + 1 <= limits.maxPasteChars) {
-        await pastePrepared(term, `${quoted} `, guard, revision)
-        return true
+  if (!guard?.isolated) {
+    try {
+      const imagePath = await bridge.readClipboardImage()
+      if (imagePath) {
+        const quoted = quoteShellArg(imagePath, shellQuoteKind(shellId))
+        if (quoted && quoted.length + 1 <= limits.maxPasteChars) {
+          await pastePrepared(term, `${quoted} `, guard, revision)
+          return true
+        }
       }
+    } catch {
+      // A missing image still leaves the text clipboard usable.
     }
-  } catch {
-    // A missing image still leaves the text clipboard usable.
   }
   try {
     const text = await bridge.readClipboardText()

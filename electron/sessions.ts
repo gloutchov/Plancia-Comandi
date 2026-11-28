@@ -11,6 +11,8 @@ import { closeShellTree, runTaskkill } from '../src/shared/windowsShellClose'
 import { createScreen, readScreen } from './screen'
 import { CustomPatternMatcher } from './customPatterns'
 import { reportDiagnostic } from './diagnostics'
+import type { ProjectIsolation, ProtectedLaunch } from './projectIsolation'
+import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
 import {
@@ -77,6 +79,10 @@ interface LiveSession {
   closing: boolean
   error?: string
   patternWarning?: CustomPatternWarning
+  protectedLaunch?: ProtectedLaunch
+  mode?: ProtectedLaunch['mode']
+  protectedClosed?: Promise<void>
+  completeProtectedClose?: () => void
 }
 
 function childEnv(): Record<string, string> {
@@ -104,6 +110,9 @@ export class SessionManager {
   private childPoller: ChildProcessPoller
   private processDetectionUnavailable = false
   private patternMatcher: CustomPatternMatcher
+  private projectOpening = new Set<Promise<CreateResult>>()
+  private projectCleanup = new Set<Promise<void>>()
+  private projectStopping = false
 
   constructor(
     private deps: {
@@ -117,6 +126,7 @@ export class SessionManager {
       childPollingLimits: ChildPollingLimits
       sessionLimits: SessionLimits
       processSnapshotLimits: ProcessSnapshotLimits
+      projectIsolation?: ProjectIsolation
     },
     ptyModule: PtyModule | null = loadPty(),
   ) {
@@ -159,21 +169,90 @@ export class SessionManager {
   }
 
   create(input: CreateSessionInput): CreateResult {
+    if (input.mode && input.mode !== 'standard') return { ok: false, error: 'project-isolation-unavailable' }
     if (!this.pty) return { ok: false, error: 'pty-missing' }
-    if (this.sessions.size >= this.deps.sessionLimits.maxSessions) return { ok: false, error: 'max-sessions' }
+    if (this.sessions.size + this.projectOpening.size >= this.deps.sessionLimits.maxSessions) {
+      return { ok: false, error: 'max-sessions' }
+    }
+    return this.spawnSession(input)
+  }
 
-    const requestedId = input.shellId || this.deps.settings.data.lastShellId
-    const shell = this.deps.shells.find((item) => item.id === requestedId) ?? this.deps.shells[0]
+  open(input: CreateSessionInput): CreateResult | Promise<CreateResult> {
+    if (!input.mode || input.mode === 'standard') return this.create(input)
+    if (!this.deps.projectIsolation || this.projectStopping) return { ok: false, error: 'project-isolation-unavailable' }
+    if (!this.pty) return { ok: false, error: 'pty-missing' }
+    if (this.sessions.size + this.projectOpening.size >= this.deps.sessionLimits.maxSessions) {
+      return { ok: false, error: 'max-sessions' }
+    }
+    const opening = this.openProtected(input, input.mode, this.deps.projectIsolation)
+    this.projectOpening.add(opening)
+    void opening.then(() => this.projectOpening.delete(opening), () => this.projectOpening.delete(opening))
+    return opening
+  }
+
+  hasProtectedResources(): boolean {
+    return this.projectOpening.size > 0 || this.projectCleanup.size > 0
+      || [...this.sessions.values()].some(session => session.protectedLaunch)
+  }
+
+  async finishProtectedSessions(): Promise<void> {
+    this.projectStopping = true
+    await Promise.allSettled(this.projectOpening)
+    for (const session of this.sessions.values()) {
+      if (!session.protectedLaunch) continue
+      try { session.pty?.kill() } catch { /* The PTY may have already exited. */ }
+      this.releaseProtected(session)
+    }
+    await Promise.allSettled(this.projectCleanup)
+  }
+
+  private async openProtected(input: CreateSessionInput, mode: ProtectedLaunch['mode'], isolation: ProjectIsolation): Promise<CreateResult> {
+    const shell = this.selectedShell(input)
     if (!shell) return { ok: false, error: 'bad-shell' }
-
-    const cwd = (input.cwd || this.deps.settings.data.lastCwd || this.deps.home).trim() || this.deps.home
-    let directory = cwd
+    const requested = input.cwd?.trim()
+    if (!requested || !path.isAbsolute(requested)) return { ok: false, error: 'bad-cwd' }
+    let source: string
     try {
-      // An Electron asar archive reports as a directory, but a child process cannot use it.
-      const insideArchive = directory.includes(`${path.sep}app.asar`) || directory.endsWith(`${path.sep}app.asar`)
-      if (insideArchive || !fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) {
-        return { ok: false, error: 'bad-cwd' }
-      }
+      source = await fs.promises.realpath(requested)
+      if (!this.validDirectory(source)) return { ok: false, error: 'bad-cwd' }
+    } catch {
+      return { ok: false, error: 'bad-cwd' }
+    }
+    let launch: ProtectedLaunch | undefined
+    try {
+      launch = await isolation.prepare(mode, source, input.useWorkspaceCopy === true, shell, childEnv())
+      if (this.projectStopping) return { ok: false, error: 'project-protection-failed' }
+      const result = this.spawnSession({ ...input, cwd: source }, launch)
+      if (result.ok) launch = undefined
+      return result
+    } catch (error) {
+      if (error instanceof ProjectIsolationError) return { ok: false, error: error.code }
+      reportDiagnostic('project-isolation-failed', error)
+      return { ok: false, error: 'project-protection-failed' }
+    } finally {
+      if (launch) await launch.release().catch(error => reportDiagnostic('project-isolation-cleanup-failed', error))
+    }
+  }
+
+  private selectedShell(input: CreateSessionInput): ShellChoice | undefined {
+    const requestedId = input.shellId || this.deps.settings.data.lastShellId
+    return this.deps.shells.find(item => item.id === requestedId) ?? this.deps.shells[0]
+  }
+
+  private validDirectory(directory: string): boolean {
+    // An Electron asar archive reports as a directory, but a child process cannot use it.
+    const insideArchive = directory.includes(path.sep + 'app.asar' + path.sep) || directory.endsWith(path.sep + 'app.asar')
+    return !insideArchive && fs.existsSync(directory) && fs.statSync(directory).isDirectory()
+  }
+
+  private spawnSession(input: CreateSessionInput, launch?: ProtectedLaunch): CreateResult {
+    if (!this.pty) return { ok: false, error: 'pty-missing' }
+    const shell = this.selectedShell(input)
+    if (!shell) return { ok: false, error: 'bad-shell' }
+    const cwd = (input.cwd || this.deps.settings.data.lastCwd || this.deps.home).trim() || this.deps.home
+    const directory = launch?.directory ?? cwd
+    try {
+      if (!this.validDirectory(directory)) return { ok: false, error: 'bad-cwd' }
     } catch {
       return { ok: false, error: 'bad-cwd' }
     }
@@ -210,16 +289,19 @@ export class SessionManager {
       exited: false,
       busySince: null,
       closing: false,
+      protectedLaunch: launch,
+      mode: launch?.mode,
     }
+    if (launch) session.protectedClosed = new Promise(resolve => { session.completeProtectedClose = resolve })
 
     try {
       session.screen = createScreen(80, 24)
-      session.pty = this.pty.spawn(shell.command, [...shell.args], {
+      session.pty = this.pty.spawn(launch?.command ?? shell.command, launch?.args ?? [...shell.args], {
         name: 'xterm-256color',
         cols: 80,
         rows: 24,
         cwd: directory,
-        env: childEnv(),
+        env: launch?.env ?? childEnv(),
         // The shipped conpty.dll does not call child_process.fork on close. runAsNode stays off.
         ...(process.platform === 'win32' ? { useConptyDll: true } : {}),
       })
@@ -235,7 +317,7 @@ export class SessionManager {
 
     this.sessions.set(id, session)
     this.order.push(id)
-    this.deps.settings.update({ lastShellId: shell.id, lastCwd: directory })
+    this.deps.settings.update({ lastShellId: shell.id, lastCwd: cwd })
     this.push()
     this.childPoller.sync()
     return { ok: true, session: this.toInfo(session) }
@@ -281,13 +363,13 @@ export class SessionManager {
     this.push()
   }
 
-  close(id: string): void {
+  close(id: string): void | Promise<void> {
     const session = this.sessions.get(id)
     if (!session) return
     this.patternMatcher.cancel(id)
     if (session.exited || !session.pty) {
       this.remove(id)
-      return
+      return session.protectedClosed
     }
     session.closing = true
     this.childPoller.sync()
@@ -301,6 +383,7 @@ export class SessionManager {
     setTimeout(() => {
       if (this.sessions.has(id)) this.remove(id)
     }, 900)
+    return session.protectedClosed
   }
 
   subscribe(id: string): TerminalSnapshot {
@@ -358,6 +441,7 @@ export class SessionManager {
     session.reason = 'process-exited'
     session.hasActiveChild = false
     session.pid = null
+    this.releaseProtected(session)
     this.childPoller.sync()
     if (session.closing) this.remove(session.id)
     else this.push()
@@ -367,11 +451,28 @@ export class SessionManager {
     const session = this.sessions.get(id)
     if (!session) return
     this.patternMatcher.cancel(id)
+    this.releaseProtected(session)
     session.screen?.dispose()
     this.sessions.delete(id)
     this.order = this.order.filter((item) => item !== id)
     this.childPoller.sync()
     this.push()
+  }
+
+  private releaseProtected(session: LiveSession): void {
+    const launch = session.protectedLaunch
+    if (!launch) return
+    session.protectedLaunch = undefined
+    const cleanup = launch.release().catch(error => {
+      reportDiagnostic('project-isolation-cleanup-failed', error)
+      session.error = 'project-volume-busy'
+      this.push()
+    })
+    this.projectCleanup.add(cleanup)
+    void cleanup.finally(() => {
+      this.projectCleanup.delete(cleanup)
+      session.completeProtectedClose?.()
+    })
   }
 
   private tick(): void {
@@ -491,6 +592,7 @@ export class SessionManager {
       autoName: session.autoName,
       index: session.index,
       cwd: session.cwd,
+      ...(session.mode ? { mode: session.mode } : {}),
       shellId: session.shellId,
       labelKey: session.labelKey,
       pid: session.pid,

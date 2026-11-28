@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SessionManager } from './sessions'
+import { ProjectIsolation } from './projectIsolation'
+import { projectIsolationSupported } from './projectIsolationCommands'
 import { SettingsStore } from './settings'
 import { detectInitialLocale } from './initialLocale'
 import { defaultShellId, detectShells } from './shells'
@@ -135,6 +137,7 @@ function bootInfo(): BootInfo {
     settingsWarning: settings.warning,
     sessions: manager?.list() ?? [],
     shells: shellChoices,
+    ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
     limits: runtimeLimits(appConfig),
   }
 }
@@ -171,14 +174,12 @@ function registerIpc(): void {
     maxWriteChars: () => appConfig.terminal.maxWriteChars,
     effects: {
       boot: () => bootInfo(),
-      create: (input) => {
-        const result = manager?.create(input) ?? { ok: false, error: 'pty-missing' }
+      create: async (input) => {
+        const result = await manager?.open(input) ?? { ok: false, error: 'pty-missing' }
         publishSettings()
         return result
       },
-      close: (id) => {
-        manager?.close(id)
-      },
+      close: (id) => manager?.close(id),
       rename: (id, name) => {
         manager?.rename(id, name)
       },
@@ -407,6 +408,7 @@ function start(): void {
     childPollingLimits: appConfig.childPolling,
     sessionLimits: appConfig.sessions,
     processSnapshotLimits: appConfig.processSnapshot,
+    projectIsolation: projectIsolationSupported() ? new ProjectIsolation(home, app.getPath('userData'), appConfig.projectIsolation) : undefined,
   })
 
   nativeTheme.on('updated', () => {
@@ -456,7 +458,18 @@ if (!gotLock) {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 
-  app.on('before-quit', () => {
+  let projectQuit: 'pending' | 'complete' | undefined
+  app.on('before-quit', (event) => {
+    if (projectQuit !== 'complete' && (projectQuit === 'pending' || manager?.hasProtectedResources())) {
+      event.preventDefault()
+      if (projectQuit === 'pending') return
+      projectQuit = 'pending'
+      void manager?.finishProtectedSessions().finally(() => {
+        projectQuit = 'complete'
+        app.quit()
+      })
+      return
+    }
     manager?.dispose()
   })
 

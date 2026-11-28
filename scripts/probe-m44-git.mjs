@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 if (process.platform !== 'darwin') {
@@ -42,6 +42,49 @@ function restricted(command, args, directory = project) {
 
 function git(...args) {
   return checked(restricted('/usr/bin/git', args))
+}
+
+function checkDedicatedVolume(source, outside, originalHead) {
+  const image = path.join(root, 'workspace.sparseimage')
+  const mount = path.join(root, 'mounted workspace')
+  mkdirSync(mount, { mode: 0o700 })
+  checked(run('/usr/bin/hdiutil', ['create', '-quiet', '-size', '128m', '-fs', 'Case-sensitive APFS',
+    '-volname', 'Plancia M44 Fixture', '-type', 'SPARSE', image]))
+
+  const attach = () => checked(run('/usr/bin/hdiutil', ['attach', '-quiet', '-nobrowse', '-owners', 'on',
+    '-mountpoint', mount, image]))
+  const detach = () => checked(run('/usr/bin/hdiutil', ['detach', '-quiet', mount]))
+  const volumeGit = (...args) => checked(restricted('/usr/bin/git', args, mount))
+
+  attach()
+  let commit
+  try {
+    assert.notEqual(statSync(mount).dev, statSync(root).dev, 'The fixture must have its own filesystem')
+    assert.throws(() => linkSync(outside, path.join(mount, 'external-alias.txt')), { code: 'EXDEV' })
+    volumeGit('clone', '--no-local', '--no-hardlinks', '--', source, '.')
+    assert.equal(volumeGit('rev-parse', 'HEAD'), originalHead)
+    volumeGit('config', '--local', 'user.name', 'M44 synthetic')
+    volumeGit('config', '--local', 'user.email', 'm44@example.invalid')
+    volumeGit('switch', '-c', 'fixture/dedicated-volume')
+    checked(restricted('/bin/sh', ['-c', 'printf "%s\\n" "$1" > tracked.txt', 'probe', 'volume edit'], mount))
+    volumeGit('add', 'tracked.txt')
+    volumeGit('commit', '-m', 'Synthetic dedicated-volume edit')
+    commit = volumeGit('rev-parse', 'HEAD')
+  } finally {
+    detach()
+  }
+
+  attach()
+  try {
+    assert.equal(volumeGit('rev-parse', 'HEAD'), commit)
+    assert.equal(volumeGit('branch', '--show-current'), 'fixture/dedicated-volume')
+    assert.equal(readFileSync(path.join(mount, 'tracked.txt'), 'utf8'), 'volume edit\n')
+    assert.equal(readFileSync(path.join(source, 'tracked.txt'), 'utf8'), 'main\n')
+    assert.equal(readFileSync(outside, 'utf8'), 'external fixture\n')
+  } finally {
+    detach()
+  }
+  console.log('M44: the dedicated APFS volume rejected an external hard link and preserved the Git commit across remount.')
 }
 
 function hasExternalHardLink(directory) {
@@ -114,5 +157,7 @@ assert.equal(checked(run('/usr/bin/git', ['rev-parse', 'HEAD'], copy)), main)
 assert.equal(readFileSync(path.join(copy, 'tracked.txt'), 'utf8'), 'main\n')
 assert.equal(readFileSync(outside, 'utf8'), 'external fixture\n')
 
-console.log('M44: Git branch and return to main, external Git metadata, hard links and independent copy passed.')
 console.log(`Synthetic fixtures: ${root}`)
+if (process.argv.includes('--apfs')) checkDedicatedVolume(project, outside, main)
+
+console.log('M44: Git branch and return to main, external Git metadata, hard links and independent copy passed.')

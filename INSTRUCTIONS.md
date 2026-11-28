@@ -1,6 +1,6 @@
 # User manual — Plancia Comandi
 
-This manual describes Plancia Comandi **0.3.20** source (Electron 45.4.1 and Fit 0.11); the [latest published release is 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20): a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
+This manual describes Plancia Comandi **0.4.0** source (Electron 45.4.1 and Fit 0.11); the [latest published release is 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20): a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
 
 C14 adds quoting specific to fish sessions; the personal test and 17 native fish 4.9.3 comparisons passed. Release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) with Electron 45.3.2 is published with unsigned Windows x64 installer/portable and macOS ARM64 DMG/ZIP packages and SHA-256. C13 fixes PowerShell quoting for paths containing Unicode apostrophes. The required native comparison passed on Windows PowerShell 5.1.26100.33648 and PowerShell 7.6.9, 46 cases per engine; controls and the settings format are unchanged.
 
@@ -117,6 +117,12 @@ Shells depend on the computer: **Windows PowerShell**, **PowerShell 7**, **Comma
 From 0.3.13, on first launch without a valid saved language, the app uses the first preferred system language: Italian for `it`, `it-IT` or `it-CH`, English for other languages (such as `en-GB` or `pt-BR`). If the list is unavailable it uses the application locale and finally English. Open **Settings** to choose **Italiano** or **English**: an existing saved preference takes precedence after an update or a system-language change too. The initial theme follows the system; you can force **Light** or **Dark**. The loading screen before preferences are read remains Italian.
 
 From release 0.3.12, on macOS move the window by the session title or free space in the top bar, as well as the logo area. View and sidebar-menu buttons remain clickable; terminals, selections and dialogs do not drag the window. Leave native full screen before moving it. Windows retains its system title bar.
+
+In **New session** on Apple Silicon macOS, choose **Standard**, **Project-only writes**, or **Isolated environment** under **Profile**. Direct writes require selecting the root of a dedicated APFS volume under `/Volumes`. For an ordinary folder, select **Create or reopen an independent APFS copy when needed**. Plancia stores the copy in its application data. Select the original folder again to reopen the copy. Edits are not synchronized automatically to the original project.
+
+**Project-only writes** launches the macOS shell under Seatbelt. It can read files available to the user and write to the volume. Programs that use macOS services or local sockets may behave differently. **Isolated environment** requires Docker Desktop with Apple Virtualization framework, gRPC FUSE, and the configured Linux ARM64 image (`alpine/git:2.52.0` by default) already loaded locally. Install the image with Docker before opening the session. The container shell uses `/project`, a temporary home, and disabled networking. Paste text is available in this profile. Clipboard images and dragging Mac files into the terminal are disabled.
+
+For a Git project, a local clone imports commits, tags, and branches, and the copy also includes working-tree files. Recreate the Git staging state as needed. Copies are in `protected-workspaces` inside Plancia’s preferences directory. The central `projectIsolation` configuration sets the sparse image capacity (`imageSizeMiB`, 8192 MiB), command timeouts (`commandTimeoutMs`, 15000 ms; `gitTimeoutMs`, 120000 ms), and Docker image (`dockerImage`). If the volume is busy, close other programs using it before reopening the copy.
 
 ## 4. Sessions and views
 

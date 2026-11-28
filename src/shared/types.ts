@@ -5,6 +5,8 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 export type Locale = 'it' | 'en'
 
 export type LayoutMode = 'single' | 'split' | 'stack' | 'grid'
+export const SESSION_MODES = ['standard', 'project-write', 'isolated'] as const
+export type SessionMode = typeof SESSION_MODES[number]
 
 export type ScreenMode = 'normal' | 'alternate' | 'unknown'
 
@@ -88,6 +90,7 @@ export interface SessionInfo {
   autoName: boolean
   index: number
   cwd: string
+  mode?: Exclude<SessionMode, 'standard'>
   shellId: string
   labelKey: string
   pid: number | null
@@ -116,6 +119,7 @@ export interface BootInfo {
   settingsWarning?: SettingsWarning | null
   sessions: SessionInfo[]
   shells: ShellChoice[]
+  projectIsolationAvailable?: boolean
   limits: {
     maxSessions: number
     maxPasteChars: number
@@ -128,6 +132,8 @@ export interface CreateSessionInput {
   name?: string
   shellId?: string
   cwd?: string
+  mode?: SessionMode
+  useWorkspaceCopy?: boolean
 }
 
 export interface TerminalSnapshot {

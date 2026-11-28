@@ -16,6 +16,7 @@ const FONT = '"JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, mon
 export function TerminalView({
   sessionId,
   shellId,
+  isolated,
   theme,
   fontSize,
   active,
@@ -32,6 +33,7 @@ export function TerminalView({
 }: {
   sessionId: string
   shellId: string
+  isolated?: boolean
   theme: ITheme
   fontSize: number
   active: boolean
@@ -98,6 +100,7 @@ export function TerminalView({
     let disposed = false
     const pasteGuard: TerminalPasteGuard = {
       sessionId,
+      isolated,
       isAvailable: () => !disposed && visibleRef.current,
       confirmation: confirmationRef.current,
     }
@@ -300,7 +303,7 @@ export function TerminalView({
       }}
       onDragOver={(event) => {
         event.preventDefault()
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+        if (event.dataTransfer) event.dataTransfer.dropEffect = isolated && event.dataTransfer.types.includes('Files') ? 'none' : 'copy'
       }}
       onDrop={(event) => {
         event.preventDefault()
@@ -308,6 +311,7 @@ export function TerminalView({
         const term = termRef.current
         const transfer = event.dataTransfer
         if (!term || !transfer) return
+        if (isolated && transfer.files.length > 0) return
         const paths = [...transfer.files].map((file) => window.plancia?.pathForFile(file) ?? '').filter((value) => value.length > 0)
         onActivate()
         void dropIntoTerminal(term, shellRef.current, paths, transfer.getData('text/plain') ?? '', limitsRef.current, pasteGuardRef.current)

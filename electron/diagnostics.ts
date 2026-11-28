@@ -7,6 +7,7 @@ export type DiagnosticEvent =
   | 'settings-backup-failed' | 'settings-write-failed' | 'settings-migration-failed'
   | 'pty-load-failed' | 'pty-spawn-failed' | 'pty-write-failed' | 'pty-resize-failed'
   | 'screen-load-failed' | 'process-snapshot-failed' | 'preload-failed' | 'startup-failed' | 'ipc-failed'
+  | 'project-isolation-failed' | 'project-isolation-cleanup-failed'
 
 const CODES = new Set(['ENOENT', 'EACCES', 'EPERM', 'ENOSPC', 'EIO', 'EBUSY', 'EEXIST', 'ENOTDIR',
   'EISDIR', 'ELOOP', 'EMFILE', 'ENFILE', 'EINVAL', 'ERR_DLOPEN_FAILED', 'MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND'])

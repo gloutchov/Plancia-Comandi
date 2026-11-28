@@ -1,5 +1,6 @@
 import { limitText } from './textLimit'
 import type { CreateSessionInput, SettingsPatch, StatusConfig } from './types'
+import { SESSION_MODES } from './types'
 
 /**
  * IPC channels that existed before M1. M1 clipboard and edit channels stay in
@@ -62,7 +63,7 @@ const STATUS_NUMBERS = [
   'attentionHoldMs',
 ] as const
 const STATUS_LISTS = ['extraIdlePatterns', 'extraBusyPatterns', 'extraAttentionPatterns'] as const
-const CREATE_KEYS = new Set(['name', 'shellId', 'cwd'])
+const CREATE_KEYS = new Set(['name', 'shellId', 'cwd', 'mode', 'useWorkspaceCopy'])
 const SETTINGS_KEYS = new Set([
   'theme',
   'locale',
@@ -79,7 +80,7 @@ const SETTINGS_KEYS = new Set([
 export interface LegacyEffects {
   boot: () => unknown
   create: (input: CreateSessionInput) => unknown
-  close: (id: string) => void
+  close: (id: string) => void | Promise<void>
   rename: (id: string, name: string) => void
   subscribe: (id: string) => unknown
   updateSettings: (patch: SettingsPatch) => unknown
@@ -173,7 +174,11 @@ function createInput(value: unknown): CreateSessionInput | null {
   const shellId = optionalString(value, 'shellId', SHELL_ID_MAX)
   const cwd = optionalString(value, 'cwd', PATH_MAX)
   if (name === null || shellId === null || cwd === null) return null
-  return { name, shellId, cwd }
+  const mode = SESSION_MODES.find(item => item === value.mode)
+  if ('mode' in value && !mode) return null
+  if ('useWorkspaceCopy' in value && (typeof value.useWorkspaceCopy !== 'boolean' || !mode || mode === 'standard')) return null
+  return { name, shellId, cwd, ...(mode ? { mode } : {}),
+    ...(typeof value.useWorkspaceCopy === 'boolean' ? { useWorkspaceCopy: value.useWorkspaceCopy } : {}) }
 }
 
 function settingsPatch(value: unknown): SettingsPatch | null {
@@ -323,8 +328,7 @@ function run(parsed: Parsed, effects: LegacyEffects): unknown {
     case 'sessions:create':
       return effects.create(parsed.input)
     case 'sessions:close':
-      effects.close(parsed.id)
-      return undefined
+      return effects.close(parsed.id)
     case 'sessions:rename':
       effects.rename(parsed.id, parsed.name)
       return undefined

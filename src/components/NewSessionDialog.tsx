@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { shellLabel, translate } from '../shared/i18n'
-import type { Locale, ShellChoice } from '../shared/types'
+import type { CreateSessionInput, Locale, SessionMode, ShellChoice } from '../shared/types'
 
 export function NewSessionDialog({
   locale,
   shells,
   initialShellId,
   initialCwd,
+  projectIsolationAvailable,
   onCancel,
   onCreate,
 }: {
@@ -14,19 +15,22 @@ export function NewSessionDialog({
   shells: ShellChoice[]
   initialShellId: string
   initialCwd: string
+  projectIsolationAvailable?: boolean
   onCancel: () => void
-  onCreate: (input: { name: string; shellId: string; cwd: string }) => Promise<string | null>
+  onCreate: (input: CreateSessionInput) => Promise<string | null>
 }) {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(locale, key, vars)
   const [name, setName] = useState('')
   const [shellId, setShellId] = useState(initialShellId || shells[0]?.id || '')
   const [cwd, setCwd] = useState(initialCwd)
+  const [mode, setMode] = useState<SessionMode>('standard')
+  const [useWorkspaceCopy, setUseWorkspaceCopy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   return (
-    <div className="overlay" role="presentation" onMouseDown={onCancel}>
+    <div className="overlay" role="presentation" onMouseDown={pending ? undefined : onCancel}>
       <form
         className="dialog"
         role="dialog"
@@ -38,10 +42,8 @@ export function NewSessionDialog({
           if (pending) return
           setPending(true)
           setError(null)
-          void onCreate({ name, shellId, cwd }).then((message) => {
-            setPending(false)
-            if (message) setError(message)
-          })
+          const input = { name, shellId, cwd, ...(mode !== 'standard' ? { mode, useWorkspaceCopy } : {}) }
+          void onCreate(input).then(setError, () => setError(t('createFailed'))).finally(() => setPending(false))
         }}
       >
         <h2 id="new-session-title">{t('newSession')}</h2>
@@ -52,29 +54,61 @@ export function NewSessionDialog({
             value={name}
             placeholder={t('namePlaceholder')}
             maxLength={80}
+            disabled={pending}
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <label className="field">
+        {projectIsolationAvailable ? (
+          <>
+            <label className="field">
+              <span>{t('sessionMode')}</span>
+              <select value={mode} disabled={pending} onChange={(event) => {
+                setMode(event.target.value as SessionMode)
+                setUseWorkspaceCopy(false)
+                setError(null)
+              }}>
+                <option value="standard">{t('sessionStandard')}</option>
+                <option value="project-write">{t('sessionProjectWrite')}</option>
+                <option value="isolated">{t('sessionIsolated')}</option>
+              </select>
+              {mode !== 'standard' ? <small>{t(mode === 'isolated' ? 'sessionIsolatedHelp' : 'sessionWriteHelp')}</small> : null}
+            </label>
+            {mode !== 'standard' ? (
+              <label className="check">
+                <input type="checkbox" checked={useWorkspaceCopy} disabled={pending}
+                  onChange={(event) => setUseWorkspaceCopy(event.target.checked)} />
+                <span>{t('sessionCopy')}</span>
+              </label>
+            ) : null}
+          </>
+        ) : null}
+        {mode !== 'isolated' ? <label className="field">
           <span>{t('shell')}</span>
-          <select value={shellId} onChange={(event) => setShellId(event.target.value)}>
+          <select value={shellId} disabled={pending} onChange={(event) => setShellId(event.target.value)}>
             {shells.map((shell) => (
               <option key={shell.id} value={shell.id}>
                 {shellLabel(locale, shell.labelKey)}
               </option>
             ))}
           </select>
-        </label>
+        </label> : null}
         <div className="field">
           <span>{t('folder')}</span>
           <div className="field-row">
-            <input value={cwd} onChange={(event) => setCwd(event.target.value)} spellCheck={false} />
+            <input value={cwd} disabled={pending} onChange={(event) => {
+              setCwd(event.target.value)
+              setUseWorkspaceCopy(false)
+            }} spellCheck={false} />
             <button
               type="button"
               className="btn"
+              disabled={pending}
               onClick={() => {
                 void window.plancia?.pickDirectory(cwd).then((picked) => {
-                  if (picked) setCwd(picked)
+                  if (picked) {
+                    setCwd(picked)
+                    setUseWorkspaceCopy(false)
+                  }
                 })
               }}
             >
@@ -84,11 +118,11 @@ export function NewSessionDialog({
         </div>
         {error ? <p className="form-error" role="alert">{error}</p> : null}
         <div className="dialog-actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <button type="button" className="btn" disabled={pending} onClick={onCancel}>
             {t('cancel')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={pending || !cwd.trim() || !shellId}>
-            {t('open')}
+            {pending ? t('sessionOpening') : t('open')}
           </button>
         </div>
       </form>
