@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.4.0 in revisione · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** L’ultima release pubblicata è la [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
+**Sorgenti 0.4.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti 0.4.0 sono per macOS Apple Silicon. Per Windows x64 sono disponibili installer e portabile della 0.3.20. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -103,7 +103,7 @@ Il tema predefinito segue il sistema. Le impostazioni non contengono credenziali
 
 ![Impostazioni di aspetto, avvisi e rilevamento](docs/screenshots/plancia-settings.png)
 
-I sorgenti M44 aggiungono due profili protetti su macOS Apple Silicon. **Scrittura limitata al progetto** usa la sandbox del Mac e funziona con Docker spento. **Ambiente isolato** usa Docker Desktop per avviare un terminale Linux con la rete disattivata e il solo volume del progetto in condivisione. [Come scegliere il profilo](ISTRUZIONI.md#31-profili-di-progetto-su-macos) · [Esempio con un clone GitHub](ISTRUZIONI.md#81-modificare-un-progetto-github-in-sandbox)
+La versione 0.4.0 aggiunge due profili protetti su macOS Apple Silicon. **Scrittura limitata al progetto** usa la sandbox del Mac e funziona con Docker spento. **Ambiente isolato** usa Docker Desktop per avviare un terminale Linux con la rete disattivata e il solo volume del progetto in condivisione. [Come scegliere il profilo](ISTRUZIONI.md#31-profili-di-progetto-su-macos) · [Esempio con un clone GitHub](ISTRUZIONI.md#81-modificare-un-progetto-github-in-sandbox)
 
 ### 4. Sicurezza e privacy
 
@@ -218,7 +218,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.4.0 under review · early development · macOS, Windows and Linux targets · Apache-2.0.** The latest published release is [0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
+**Source 0.4.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** The 0.4.0 packages are for Apple Silicon macOS. Windows x64 has the 0.3.20 installer and portable package. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -305,7 +305,7 @@ The default theme follows the system. Settings do not store credentials or resto
 
 ![Appearance, alert and detection settings](docs/screenshots/plancia-settings-en.png)
 
-The M44 source adds two protected profiles on Apple Silicon macOS. **Project-only writes** uses the macOS sandbox and works with Docker stopped. **Isolated environment** uses Docker Desktop to start a Linux terminal with networking disabled and only the project volume shared. [Choose a profile](INSTRUCTIONS.md#31-project-profiles-on-macos) · [Example with a GitHub clone](INSTRUCTIONS.md#81-edit-a-github-project-in-a-sandbox)
+Version 0.4.0 adds two protected profiles on Apple Silicon macOS. **Project-only writes** uses the macOS sandbox and works with Docker stopped. **Isolated environment** uses Docker Desktop to start a Linux terminal with networking disabled and only the project volume shared. [Choose a profile](INSTRUCTIONS.md#31-project-profiles-on-macos) · [Example with a GitHub clone](INSTRUCTIONS.md#81-edit-a-github-project-in-a-sandbox)
 
 ### 4. Security and privacy
 

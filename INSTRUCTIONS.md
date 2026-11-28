@@ -1,6 +1,6 @@
 # User manual — Plancia Comandi
 
-This manual describes Plancia Comandi **0.4.0** source (Electron 45.4.1 and Fit 0.11); the [latest published release is 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20): a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
+This manual describes Plancia Comandi **0.4.0** (Electron 45.4.1 and Fit 0.11), a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
 
 C14 adds quoting specific to fish sessions; the personal test and 17 native fish 4.9.3 comparisons passed. Release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) with Electron 45.3.2 is published with unsigned Windows x64 installer/portable and macOS ARM64 DMG/ZIP packages and SHA-256. C13 fixes PowerShell quoting for paths containing Unicode apostrophes. The required native comparison passed on Windows PowerShell 5.1.26100.33648 and PowerShell 7.6.9, 46 cases per engine; controls and the settings format are unchanged.
 
@@ -63,7 +63,7 @@ The desktop window opens. Vite also serves `http://127.0.0.1:47231/`, but the br
 
 ### 2.3 Prebuilt packages
 
-[Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20) includes DMG and ZIP for macOS Apple Silicon and an NSIS installer and portable executable for Windows x64, with two SHA-256 manifests. All four packages were verified on GitHub runners. A Windows PC also confirmed the taskbar icon for the app upgraded from 0.3.19 and for the portable downloaded from the release. Linux AppImage and DEB remain targets for building from source. The portable runs without an installer. Preferences stay in the app data folder.
+Version **0.4.0** provides a DMG and ZIP for Apple Silicon macOS with a SHA-256 manifest. For Windows x64, **0.3.20** provides an NSIS installer, a portable executable, and their manifest. The 0.3.20 packages were verified on GitHub runners. A Windows PC also confirmed the taskbar icon for the app upgraded from 0.3.19 and for the portable downloaded from the release. Linux AppImage and DEB remain targets for building from source. The portable runs without an installer. Preferences stay in the app data folder.
 
 After verifying the file for your OS and architecture, follow release notes: on macOS open the DMG and copy the app to Applications, or extract the app from the ZIP; on Windows run the installer and choose a folder, or use the portable executable; on Linux open the DEB with the package manager, or grant execution permission to the AppImage through file properties and launch it. Windows installer and portable packages were tested on the GitHub runner, DMG and ZIP on macOS ARM64 with isolated profiles; Linux procedures remain unverified.
 
