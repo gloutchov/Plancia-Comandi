@@ -29,7 +29,7 @@ Running source requires Git, Node.js with npm and access to the public repositor
 
 ## 2. Installation
 
-The landing automatically follows the [latest stable release](https://github.com/gloutchov/Plancia-Comandi/releases/latest): it reads only public GitHub metadata on page load and updates links to the four packages and two checksums. If the request fails or JavaScript is disabled, links open the latest release page. No account or credentials are needed; terminal contents are not sent. Preview uses `vite.site.config.ts`, separate from the Electron configuration.
+For each platform, the landing page offers the newest available stable release with both packages and their checksum file. If the latest release is for macOS only, the Windows links still point to the previous Windows release. When metadata is unavailable or JavaScript is disabled, affected links open the [release list](https://github.com/gloutchov/Plancia-Comandi/releases). The site reads only public GitHub metadata, without an account, credentials, or terminal contents. Preview uses `vite.site.config.ts`, separate from the Electron configuration.
 
 
 ### 2.1 Install the required software

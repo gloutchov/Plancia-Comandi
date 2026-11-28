@@ -35,7 +35,9 @@
     for (const node of document.querySelectorAll('[data-title]')) node.title = text[node.dataset.title]
     const release = window.planciaSiteRelease.getState()
     for (const link of document.querySelectorAll('[data-download]')) link.href = release.downloads[link.dataset.download]
-    document.querySelector('#release-status').textContent = text[release.status === 'fallback' ? 'release.fallback' : 'release.current']
+    const status = release.status === 'ready' ? 'release.current'
+      : release.status === 'partial' ? 'release.partial' : 'release.fallback'
+    document.querySelector('#release-status').textContent = text[status]
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed', String(button.dataset.language === locale))
     const themeButton = document.querySelector('#theme-toggle')
     themeButton.setAttribute('aria-label', text[theme === 'dark' ? 'theme.light' : 'theme.dark'])

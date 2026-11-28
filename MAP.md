@@ -231,7 +231,7 @@ Plancia-Comandi/
     |-- site.css                     Layout responsive, temi e controlli accessibili
     |-- preferences.js               Lingua e tema prima del primo rendering
     |-- i18n.js                      Dizionari della landing IT/EN
-    |-- releases.js                  Metadati pubblici latest limitati e stato sicuro dei download
+    |-- releases.js                  Metadati GitHub limitati e download verificati per piattaforma
     |-- site.js                      Galleria, traduzioni, link al manuale e comandi
     |-- .nojekyll                    Pubblicazione statica senza trasformazioni Jekyll
     |-- assets/
@@ -281,7 +281,7 @@ La landing elenca le shell per piattaforma, compresa fish, con testi IT/EN in `i
 
 La landing è indipendente dalla UI Electron: `preferences.js` applica lingua e tema prima del primo rendering; gli script classici differiti caricano `i18n.js` prima di `site.js` per testi, attributi e galleria, anche nell'apertura diretta dell'HTML. Le due chiavi di localStorage appartengono al sito e non a `settings.json`. Il controllo strutturale verifica anche sintassi e riferimenti agli elementi della UI.
 
-La landing segue automaticamente l’[ultima release stabile](https://github.com/gloutchov/Plancia-Comandi/releases/latest): legge solo i metadati pubblici GitHub all’apertura e aggiorna i collegamenti ai quattro pacchetti e ai due checksum. Se la richiesta fallisce o JavaScript è disabilitato, i collegamenti aprono la pagina dell’ultima release. Non servono account o credenziali; non vengono inviati contenuti dei terminali. L’anteprima usa `vite.site.config.ts`, separata dalla configurazione Electron.
+La landing propone per ogni piattaforma i pacchetti dell’ultima release stabile disponibile con entrambi i pacchetti previsti e il relativo file dei checksum. Se l’ultima release è solo per macOS, i collegamenti Windows continuano a puntare alla release Windows precedente. Quando mancano i metadati o JavaScript è disabilitato, i collegamenti interessati aprono l’[elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases). Il sito legge solo metadati pubblici GitHub, senza account, credenziali o contenuti dei terminali. L’anteprima usa `vite.site.config.ts`, separata dalla configurazione Electron.
 
 La UI non importa `node-pty` né accede direttamente al filesystem. I dizionari condivisi mantengono le chiavi inglesi allineate a quelle italiane tramite TypeScript. La schermata di avvio usa il dizionario italiano finché le preferenze non sono caricate; la lingua iniziale è rilevata da C33, componente M35. P2 è completata tramite C33/C37. `src/shared/csp.ts` descrive la policy del renderer; Vite la inietta nell'HTML e il main la ripete sugli header delle risposte dell'app. `src/shared/legacyIpc.ts` decide se un messaggio precedente a M1 può raggiungere sessioni, impostazioni, dialoghi o la shell. La mappa delle responsabilità non implica che tutti i confini di sicurezza siano completi: vedere [SECURITY_MODEL.md](SECURITY_MODEL.md).
 
@@ -576,7 +576,7 @@ Plancia-Comandi/
     |-- site.css                     Responsive layout, themes and accessible controls
     |-- preferences.js               Language and theme before first paint
     |-- i18n.js                      IT/EN landing dictionaries
-    |-- releases.js                  Bounded public latest-release metadata and safe download state
+    |-- releases.js                  Bounded GitHub metadata and validated downloads by platform
     |-- site.js                      Gallery, translations, manual links and controls
     |-- .nojekyll                    Static publication without Jekyll transformation
     |-- assets/
@@ -626,7 +626,7 @@ The landing lists shells by platform, including fish, with IT/EN text in `i18n.j
 
 The landing is independent of the Electron UI: `preferences.js` applies language and theme before first paint; deferred classic scripts load `i18n.js` before `site.js` for text, attributes and the gallery, including when opening the HTML directly. Its two localStorage keys belong to the site rather than `settings.json`. The structural check also validates syntax and references to UI elements.
 
-The landing automatically follows the [latest stable release](https://github.com/gloutchov/Plancia-Comandi/releases/latest): it reads only public GitHub metadata on page load and updates links to the four packages and two checksums. If the request fails or JavaScript is disabled, links open the latest release page. No account or credentials are needed; terminal contents are not sent. Preview uses `vite.site.config.ts`, separate from the Electron configuration.
+For each platform, the landing page offers the newest available stable release with both packages and their checksum file. If the latest release is for macOS only, the Windows links still point to the previous Windows release. When metadata is unavailable or JavaScript is disabled, affected links open the [release list](https://github.com/gloutchov/Plancia-Comandi/releases). The site reads only public GitHub metadata, without an account, credentials, or terminal contents. Preview uses `vite.site.config.ts`, separate from the Electron configuration.
 
 UI does not import `node-pty` or directly access the filesystem. Shared dictionaries use TypeScript to align English keys with Italian ones. The startup screen uses the Italian dictionary until preferences load; C33, component M35, detects the initial language. P2 is completed through C33/C37. `src/shared/csp.ts` describes the renderer policy; Vite injects it into the HTML and main repeats it on the app response headers. `src/shared/legacyIpc.ts` decides whether a pre-M1 message may reach sessions, settings, dialogs or the shell. Responsibility separation does not mean all security boundaries are complete: see [SECURITY_MODEL.md](SECURITY_MODEL.md).
 

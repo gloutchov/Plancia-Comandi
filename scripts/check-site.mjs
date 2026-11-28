@@ -57,10 +57,11 @@ for (const locale of ['it', 'en']) for (const view of ['dark', 'light', 'setting
 const release = /data-release-source="([^"]+)"/.exec(html)?.[1]
 assert.equal(release, 'github-latest')
 const latest = 'https://github.com/gloutchov/Plancia-Comandi/releases/latest'
+const archive = 'https://github.com/gloutchov/Plancia-Comandi/releases'
 const downloads = [...html.matchAll(/href="([^"]+)" data-download="([^"]+)"/g)]
 assert.equal(downloads.length, 6)
 assert.deepEqual(downloads.map(match => match[2]).sort(), ['macChecksums', 'macDmg', 'macZip', 'windowsChecksums', 'windowsPortable', 'windowsSetup'].sort())
-for (const [, url] of downloads) assert.equal(url, latest, 'No-JavaScript fallback must follow latest')
+for (const [, url] of downloads) assert.equal(url, archive, 'No-JavaScript fallback must expose releases for both platforms')
 assert(!/releases\/(?:tag|download)\/v\d/.test(html), 'Landing must not pin a release')
 assert(html.includes(`class="release-link" href="${latest}"`))
-console.log(JSON.stringify({ site: 'passed', release, publication, translationKeys: keys.length, locales: 2, localResources, screenshots: 6, downloadLinks: downloads.length, checks: ['relative Pages paths', 'anchors', 'classic script syntax and order', 'UI element references', 'local scripts/styles', 'GitHub-only metadata CSP', 'latest release fallback', 'no inline handlers', 'publication metadata', 'canonical icons', 'IT/EN parity'] }))
+console.log(JSON.stringify({ site: 'passed', release, publication, translationKeys: keys.length, locales: 2, localResources, screenshots: 6, downloadLinks: downloads.length, checks: ['relative Pages paths', 'anchors', 'classic script syntax and order', 'UI element references', 'local scripts/styles', 'GitHub-only metadata CSP', 'release list fallback', 'no inline handlers', 'publication metadata', 'canonical icons', 'IT/EN parity'] }))
