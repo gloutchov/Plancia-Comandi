@@ -40,7 +40,12 @@ Usa la finestra desktop che si apre. Il sito di sviluppo nel browser non dispone
 
 **Al lavoro**, **In attesa** e **Azione** sono stime: leggi il terminale prima di decidere se un comando è terminato. I comandi possono modificare file e usare la rete con i tuoi permessi.
 
-In **Nuova sessione** su macOS Apple Silicon, **Profilo** permette di scegliere **Standard**, **Scrittura limitata al progetto** o **Ambiente isolato**. La scrittura diretta richiede di scegliere la radice di un volume APFS dedicato in `/Volumes`. Per una cartella ordinaria seleziona **Crea o riapri una copia indipendente su APFS quando serve**. La copia è salvata nelle cartelle dati di Plancia e si riapre scegliendo di nuovo la cartella originale. Il contenuto del progetto originale non viene sincronizzato automaticamente.
+#### Lavorare in sandbox su macOS Apple Silicon
+
+- **Senza Docker.** In **Nuova sessione** scegli **Scrittura limitata al progetto**. Usi la shell del Mac. La shell può leggere i file accessibili al tuo utente e scrivere nel volume del progetto.
+- **Con Docker.** Configura Docker Desktop con **Apple Virtualization framework** e **gRPC FUSE**, poi carica l’immagine Git. In Plancia scegli **Ambiente isolato**. Il terminale parte in `/project` con una home temporanea e la rete disattivata. [Configurazione con Docker](ISTRUZIONI.md#con-docker)
+
+Se il clone è in una cartella ordinaria, selezionala e spunta **Crea o riapri una copia indipendente su APFS quando serve**. File e commit restano nella copia, che si riapre selezionando di nuovo la stessa cartella con la stessa spunta. Per modificare direttamente il clone, seleziona la radice del suo volume APFS dedicato. [Esempio GitHub e recupero dei commit](ISTRUZIONI.md#81-modificare-un-progetto-github-in-sandbox)
 
 ### 3. Regolare e chiudere
 
@@ -104,7 +109,12 @@ Use the desktop window that opens. The development website in a browser has no t
 
 **Working**, **Idle** and **Action** are estimates: read the terminal before deciding whether a command has finished. Commands can change files and use the network with your permissions.
 
-In **New session** on Apple Silicon macOS, choose **Standard**, **Project-only writes**, or **Isolated environment** under **Profile**. Direct writes require selecting the root of a dedicated APFS volume under `/Volumes`. For an ordinary folder, select **Create or reopen an independent APFS copy when needed**. Plancia stores the copy in its application data. Select the original folder again to reopen the copy. Edits are not synchronized automatically to the original project.
+#### Work in a sandbox on Apple Silicon macOS
+
+- **Without Docker.** In **New session**, choose **Project-only writes**. You use a Mac shell. The shell can read files available to your user and write to the project volume.
+- **With Docker.** Set up Docker Desktop with **Apple Virtualization framework** and **gRPC FUSE**, then load the Git image. In Plancia, choose **Isolated environment**. The terminal starts in `/project` with a temporary home and networking disabled. [Docker setup](INSTRUCTIONS.md#with-docker)
+
+If your clone is in an ordinary folder, select it and tick **Create or reopen an independent APFS copy when needed**. Files and commits stay in the copy. Select the same original folder and tick the same option to reopen it. To edit the clone directly, select the root of its dedicated APFS volume. [GitHub example and bringing commits back](INSTRUCTIONS.md#81-edit-a-github-project-in-a-sandbox)
 
 ### 3. Adjust and close
 

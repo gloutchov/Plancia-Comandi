@@ -9,11 +9,13 @@ C14 adds quoting specific to fish sessions; the personal test and 17 native fish
 - [1. Requirements](#1-requirements)
 - [2. Installation](#2-installation)
 - [3. First start](#3-first-start)
+  - [3.1 Project profiles on macOS](#31-project-profiles-on-macos)
 - [4. Sessions and views](#4-sessions-and-views)
 - [5. Status and alerts](#5-status-and-alerts)
 - [6. Configuration](#6-configuration)
 - [7. Keyboard, clipboard and links](#7-keyboard-clipboard-and-links)
 - [8. Practical examples](#8-practical-examples)
+  - [8.1 Edit a GitHub project in a sandbox](#81-edit-a-github-project-in-a-sandbox)
 - [9. Troubleshooting](#9-troubleshooting)
 - [10. Updating and removal](#10-updating-and-removal)
 - [11. Security and limitations](#11-security-and-limitations)
@@ -108,7 +110,7 @@ If the checkout already exists, do not clone it again: run the last four command
 
 1. The window starts in the workspace with no open terminals. Click **New session** (initially **Nuova sessione** in Italian).
 2. Enter an optional **Name**; leave it empty for a numbered name.
-3. Choose a **Shell** and **Folder**. **Browse** opens the folder picker. The first proposed folder is your home directory; later the app offers the last used folder.
+3. For a **Standard** session, choose a **Shell** and **Folder**. **Browse** opens the folder picker. The first proposed folder is your home directory; later the app offers the last used folder.
 4. Click **Open** and wait for the prompt. If the folder is invalid or the terminal module cannot load, correct the displayed error.
 5. Type a shell command as you would in your system terminal.
 
@@ -118,11 +120,23 @@ From 0.3.13, on first launch without a valid saved language, the app uses the fi
 
 From release 0.3.12, on macOS move the window by the session title or free space in the top bar, as well as the logo area. View and sidebar-menu buttons remain clickable; terminals, selections and dialogs do not drag the window. Leave native full screen before moving it. Windows retains its system title bar.
 
-In **New session** on Apple Silicon macOS, choose **Standard**, **Project-only writes**, or **Isolated environment** under **Profile**. Direct writes require selecting the root of a dedicated APFS volume under `/Volumes`. For an ordinary folder, select **Create or reopen an independent APFS copy when needed**. Plancia stores the copy in its application data. Select the original folder again to reopen the copy. Edits are not synchronized automatically to the original project.
+### 3.1 Project profiles on macOS
 
-**Project-only writes** launches the macOS shell under Seatbelt. It can read files available to the user and write to the volume. Programs that use macOS services or local sockets may behave differently. **Isolated environment** requires Docker Desktop with Apple Virtualization framework, gRPC FUSE, and the configured Linux ARM64 image (`alpine/git:2.52.0` by default) already loaded locally. Install the image with Docker before opening the session. The container shell uses `/project`, a temporary home, and disabled networking. Paste text is available in this profile. Clipboard images and dragging Mac files into the terminal are disabled.
+On Apple Silicon macOS, choose a **Profile** in **New session**. The profile applies to the shell, CLI tools, and the processes they start.
 
-For a Git project, a local clone imports commits, tags, and branches, and the copy also includes working-tree files. Recreate the Git staging state as needed. Copies are in `protected-workspaces` inside Plancia’s preferences directory. The central `projectIsolation` configuration sets the sparse image capacity (`imageSizeMiB`, 8192 MiB), command timeouts (`commandTimeoutMs`, 15000 ms; `gitTimeoutMs`, 120000 ms), and Docker image (`dockerImage`). If the volume is busy, close other programs using it before reopening the copy.
+| Profile | How it works |
+| --- | --- |
+| **Standard** | Opens a shell with your regular user permissions in the selected folder. |
+| **Project-only writes** | Uses Seatbelt, the macOS sandbox, and works with Docker stopped. You can use the shell and tools installed on your Mac. Reads follow your user permissions, and writes are limited to the workspace volume. Programs that use macOS services or local sockets may behave differently. |
+| **Isolated environment** | Uses Docker Desktop. The Linux container starts in `/project` with only the workspace volume shared from the Mac, a temporary home, and networking disabled. The available tools depend on the image. You can paste text. Clipboard images and dragging files from the Mac are disabled. |
+
+A **dedicated APFS volume** is a filesystem with its own root. It can live on the same physical disk as your Mac’s other volumes. A folder such as `~/Progetti/mio-progetto` usually sits on the same volume as your home folder. For an ordinary folder, select **Create or reopen an independent APFS copy when needed** before opening a protected profile. Plancia creates a separate volume for the copy the first time. To write directly to the project, select the root of its dedicated APFS volume under `/Volumes`.
+
+Copies persist in `protected-workspaces`, inside Plancia’s application data directory. To reopen one, select the original folder and tick the same option. Close the current session before reopening the same copy with the other profile. Edits and commits stay in the copy, which has its own Git repository. The initial copy includes commits, tags, branches, and working-tree files. Recreate the staging state as needed.
+
+In `projectIsolation`, you can configure the copy’s maximum capacity (`imageSizeMiB`, 8192 MiB), command timeouts (`commandTimeoutMs`, 15000 ms, and `gitTimeoutMs`, 120000 ms), and the Docker image (`dockerImage`).
+
+Follow the [example with a project cloned from GitHub](#81-edit-a-github-project-in-a-sandbox) to open both profiles and bring a commit back to the original clone.
 
 ## 4. Sessions and views
 
@@ -371,6 +385,61 @@ PLANCIA_DEMO=1 npm run dev
 
 The demo opens an ordinary shell and one running `scripts/demo-codex.sh busy`, selects and saves the dark theme and tiles the sessions. The script simulates activity without AI calls. In a Bash shell, also try `bash scripts/demo-codex.sh attention` or `bash scripts/demo-codex.sh idle`; Ctrl+C stops the simulation. The legacy `MOLO_DEMO=1` alias remains supported. The demo does not use an isolated settings profile.
 
+### 8.1 Edit a GitHub project in a sandbox
+
+From the Mac terminal or a **Standard** session, clone the project into an ordinary folder. Replace `OWNER/REPOSITORY` with your GitHub repository path.
+
+```bash
+mkdir -p "$HOME/Progetti"
+git clone https://github.com/OWNER/REPOSITORY.git "$HOME/Progetti/mio-progetto"
+```
+
+#### Without Docker
+
+1. Open **New session**. Under **Profile**, choose **Project-only writes**.
+2. Use **Browse** to select `~/Progetti/mio-progetto` as the **Folder**. Tick **Create or reopen an independent APFS copy when needed**.
+3. Choose a **Shell** and click **Open**. The shell starts in the copy, and `pwd` shows the volume path on the Mac. You can use the tools installed on the Mac here.
+
+#### With Docker
+
+1. Install Docker Desktop for Apple Silicon at `/Applications/Docker.app` and start it. [Official installation guide](https://docs.docker.com/desktop/setup/install/mac-install/)
+2. In Docker Desktop, open **Settings → General**, select **Apple Virtualization framework** and **gRPC FUSE**, then click **Apply & restart**. [Docker Desktop settings](https://docs.docker.com/desktop/settings-and-maintenance/settings/#general)
+3. From the Mac terminal, download the default image before opening the protected session.
+
+   ```bash
+   docker pull --platform linux/arm64 alpine/git:2.52.0
+   ```
+
+   If you configured a different image in `projectIsolation.dockerImage`, load that image. Use a Linux ARM64 image with Git, `/bin/sh`, `awk`, and `/bin/sleep`. The only volume the image may declare is `/git`, which Plancia mounts as temporary storage.
+
+4. In Plancia, open **New session** and choose **Isolated environment**. Select `~/Progetti/mio-progetto`, tick the copy option, and click **Open**. Inside the container, `pwd` returns `/project`. To reopen the same copy, create another session from the original folder and tick the same option.
+
+#### Bring a commit back to the original clone
+
+In the protected session, create a branch, edit a project file, and commit. This example uses `README.md`. Replace the example name and address with the Git identity you want to use. The local author configuration stays in the copy’s repository after the container closes.
+
+```bash
+git switch -c modifica-progetto
+# Edit README.md, then run the following commands.
+git add README.md
+git config --local user.name "Given Name Surname"
+git config --local user.email "email@example.com"
+git commit -m "Update the README"
+```
+
+Keep the protected session open. Hover over its path in the sidebar to see the copy’s path on the Mac. From a **Standard** session, run `git status` to check that the original clone is ready to switch branches. Replace the example path with the one Plancia shows and import the commit into a new review branch.
+
+```bash
+COPIA="/percorso/sul/Mac/mostrato-da-Plancia"
+cd "$HOME/Progetti/mio-progetto"
+git fetch "$COPIA" refs/heads/modifica-progetto
+git switch -c revisione-modifica-progetto FETCH_HEAD
+```
+
+Review the changes in the original clone. Run any GitHub operations from there using the Mac’s normal configuration and credentials. Git transfers commits. To include uncommitted files, commit them in the copy first.
+
+To work directly on the clone’s files, clone into the root of a dedicated APFS volume, for example `/Volumes/MioProgetto`. In **New session**, select that root with the protected profile you want.
+
 ## 9. Troubleshooting
 
 From 0.3.9 source, a handled startup or window-loading failure shows a native dialog in the language of already-loaded preferences; before loading them it uses Italian. The dialog contains `STARTUP_FAILED`, without paths or raw technical messages. Close it and retry; if it returns, report the code. The app exits with code 1 and writes only allowlisted diagnostic metadata to stderr. Development tracing need not be enabled.
@@ -380,6 +449,9 @@ From 0.3.9 source, a handled startup or window-loading failure shows a native di
 | Browser asks you to open the desktop window | Use Electron started with `npm run dev`, rather than the Vite page. |
 | Terminal unavailable / `node-pty` error | On Windows check that `node_modules/node-pty/prebuilds/win32-x64` or `win32-arm64` contains `pty.node`, `conpty.node` and `conpty_console_list.node`, then run `npm ci` again. On macOS first repeat `npm ci` to check the prebuild in Electron; if compilation is needed, prepare native tools and run `npm run rebuild`. On Linux use `npm run rebuild`. Repeat the check after changing Electron, then restart. |
 | Invalid folder | Use **Browse** to select an existing, accessible directory. An `app.asar` archive is not a valid working folder. |
+| The folder requires an independent copy | Tick **Create or reopen an independent APFS copy when needed** and click **Open**. |
+| **Isolated environment** requires Docker, the image, or gRPC FUSE | Check that Docker Desktop is running with the local Linux ARM64 engine and follow the [Docker setup](#with-docker). |
+| The project volume is busy | Close sessions and applications that use it, then try opening the project again. |
 | Shell is missing | Install it in a detected location or in `PATH` where supported, and restart. There is no arbitrary shell-command field. |
 | CLI command not found | Confirm it works in the chosen shell and that its login profile configures `PATH`. The app does not install CLIs. |
 | Unexpected status | Read the actual output, enable reasons and check timings and patterns. Continuous redraws and unusual prompts can produce wrong estimates. |

@@ -9,11 +9,13 @@ C14 aggiunge la quotatura specifica per le sessioni fish; la prova personale e 1
 - [1. Requisiti](#1-requisiti)
 - [2. Installazione](#2-installazione)
 - [3. Primo avvio](#3-primo-avvio)
+  - [3.1 Profili di progetto su macOS](#31-profili-di-progetto-su-macos)
 - [4. Sessioni e viste](#4-sessioni-e-viste)
 - [5. Stati e avvisi](#5-stati-e-avvisi)
 - [6. Configurazione](#6-configurazione)
 - [7. Tastiera, clipboard e collegamenti](#7-tastiera-clipboard-e-collegamenti)
 - [8. Esempi pratici](#8-esempi-pratici)
+  - [8.1 Modificare un progetto GitHub in sandbox](#81-modificare-un-progetto-github-in-sandbox)
 - [9. Risoluzione dei problemi](#9-risoluzione-dei-problemi)
 - [10. Aggiornamento e rimozione](#10-aggiornamento-e-rimozione)
 - [11. Sicurezza e limiti](#11-sicurezza-e-limiti)
@@ -108,7 +110,7 @@ Se il checkout esiste già, non clonarlo di nuovo: esegui gli ultimi quattro com
 
 1. La finestra parte dall'area di lavoro, senza terminali aperti. Premi **Nuova sessione**.
 2. Inserisci un **Nome** facoltativo; se lo lasci vuoto, l'app usa un nome numerato.
-3. Scegli la **Shell** e la **Cartella**. **Sfoglia** apre il selettore di cartelle. La prima cartella proposta è la home; in seguito viene riproposta l'ultima usata.
+3. Per una sessione **Standard**, scegli la **Shell** e la **Cartella**. **Sfoglia** apre il selettore di cartelle. La prima cartella proposta è la home; in seguito viene riproposta l'ultima usata.
 4. Premi **Apri** e attendi il prompt. Se la cartella non è valida o il modulo terminale non si carica, correggi l'errore mostrato.
 5. Digita un comando nella shell, come faresti nel terminale di sistema.
 
@@ -118,11 +120,23 @@ Da 0.3.13, al primo avvio senza una lingua valida salvata, l’app usa la prima 
 
 Dalla release 0.3.12, su macOS puoi spostare la finestra prendendola dal titolo della sessione o dagli spazi liberi della barra superiore, oltre che dal blocco del logo. I pulsanti delle viste e del menu laterale restano cliccabili; terminali, selezioni e finestre di dialogo non trascinano la finestra. Esci dallo schermo intero nativo prima di spostarla. Su Windows resta disponibile la barra del titolo del sistema.
 
-In **Nuova sessione** su macOS Apple Silicon, **Profilo** permette di scegliere **Standard**, **Scrittura limitata al progetto** o **Ambiente isolato**. La scrittura diretta richiede di scegliere la radice di un volume APFS dedicato in `/Volumes`. Per una cartella ordinaria seleziona **Crea o riapri una copia indipendente su APFS quando serve**. La copia è salvata nelle cartelle dati di Plancia e si riapre scegliendo di nuovo la cartella originale. Il contenuto del progetto originale non viene sincronizzato automaticamente.
+### 3.1 Profili di progetto su macOS
 
-**Scrittura limitata al progetto** avvia la shell macOS con Seatbelt. Può leggere i file accessibili all’utente e scrivere nel volume. I programmi che usano servizi macOS o socket locali potrebbero comportarsi diversamente. **Ambiente isolato** richiede Docker Desktop con Apple Virtualization framework, gRPC FUSE e l’immagine Linux ARM64 configurata (`alpine/git:2.52.0` per default), già disponibile in locale. Installa l’immagine con Docker prima di aprire la sessione. La shell del container usa `/project`, una home temporanea e la rete disattivata. In questo profilo puoi incollare testo. Immagini dagli appunti e trascinamento di file del Mac sono disattivati.
+Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano.
 
-Per un progetto Git la copia importa commit, tag e branch mediante un clone locale e copia anche i file della working tree. Lo stato dell’area di staging va ricreato. Le copie si trovano in `protected-workspaces` nella cartella delle preferenze di Plancia. La configurazione centrale `projectIsolation` imposta la capacità massima dell’immagine sparse (`imageSizeMiB`, 8192 MiB), le scadenze dei comandi (`commandTimeoutMs`, 15000 ms; `gitTimeoutMs`, 120000 ms) e l’immagine Docker (`dockerImage`). Se il volume è occupato, chiudi i programmi che lo usano prima di riaprire la copia.
+| Profilo | Come funziona |
+| --- | --- |
+| **Standard** | Apre una shell con i normali permessi del tuo utente nella cartella scelta. |
+| **Scrittura limitata al progetto** | Usa Seatbelt, la sandbox di macOS, anche con Docker spento. Puoi usare la shell e gli strumenti installati sul Mac. Le letture seguono i permessi del tuo utente e le scritture sono limitate al volume di lavoro. I programmi che usano servizi macOS o socket locali potrebbero comportarsi diversamente. |
+| **Ambiente isolato** | Usa Docker Desktop. Il container Linux parte in `/project` con il solo volume di lavoro condiviso dal Mac, una home temporanea e la rete disattivata. Gli strumenti disponibili dipendono dall’immagine. Puoi incollare testo. Le immagini dagli appunti e il trascinamento di file del Mac sono disattivati. |
+
+Un **volume APFS dedicato** è un filesystem con una propria radice. Può stare sullo stesso disco fisico del Mac. Una cartella come `~/Progetti/mio-progetto` si trova normalmente sullo stesso volume della tua home. Per lavorare in un profilo protetto su una cartella ordinaria, spunta **Crea o riapri una copia indipendente su APFS quando serve**. La prima volta Plancia crea un volume separato per la copia. Per scrivere direttamente nel progetto, seleziona la radice del volume APFS a esso dedicato in `/Volumes`.
+
+Le copie persistono in `protected-workspaces`, nella cartella dati di Plancia. Per riaprirne una, seleziona di nuovo la cartella originale e spunta la stessa opzione. Chiudi la sessione in uso prima di riaprire la stessa copia con l’altro profilo. File e commit restano nella copia, che ha un proprio repository Git. La copia iniziale importa commit, tag, branch e file della cartella di lavoro. Ricrea lo stato dell’area di staging se ti serve.
+
+In `projectIsolation` puoi configurare la capacità massima della copia (`imageSizeMiB`, 8192 MiB), le scadenze dei comandi (`commandTimeoutMs`, 15000 ms, e `gitTimeoutMs`, 120000 ms) e l’immagine Docker (`dockerImage`).
+
+Segui l’[esempio con un progetto clonato da GitHub](#81-modificare-un-progetto-github-in-sandbox) per aprire i due profili e riportare un commit nel clone originale.
 
 ## 4. Sessioni e viste
 
@@ -371,6 +385,61 @@ PLANCIA_DEMO=1 npm run dev
 
 La demo apre una shell ordinaria e una con `scripts/demo-codex.sh busy`, imposta e salva il tema scuro e affianca le sessioni. Lo script simula l'attività, senza chiamate AI. In una shell Bash puoi provare anche `bash scripts/demo-codex.sh attention` o `bash scripts/demo-codex.sh idle`; Ctrl+C interrompe la simulazione. L'alias storico `MOLO_DEMO=1` resta accettato solo avviando dai sorgenti. Nei pacchetti 0.3.9 la demo è disabilitata. La demo non usa un profilo impostazioni isolato.
 
+### 8.1 Modificare un progetto GitHub in sandbox
+
+Dal terminale del Mac o da una sessione **Standard**, clona il progetto in una cartella ordinaria. Sostituisci `OWNER/REPOSITORY` con il percorso del tuo repository GitHub.
+
+```bash
+mkdir -p "$HOME/Progetti"
+git clone https://github.com/OWNER/REPOSITORY.git "$HOME/Progetti/mio-progetto"
+```
+
+#### Senza Docker
+
+1. Apri **Nuova sessione**. In **Profilo** scegli **Scrittura limitata al progetto**.
+2. In **Cartella** seleziona `~/Progetti/mio-progetto` con **Sfoglia**. Spunta **Crea o riapri una copia indipendente su APFS quando serve**.
+3. Scegli la **Shell** e premi **Apri**. La shell parte nella copia e `pwd` mostra il percorso del volume sul Mac. Puoi usare qui gli strumenti installati sul Mac.
+
+#### Con Docker
+
+1. Installa Docker Desktop per Apple Silicon in `/Applications/Docker.app` e avvialo. [Installazione ufficiale](https://docs.docker.com/desktop/setup/install/mac-install/)
+2. In Docker Desktop apri **Settings → General**, seleziona **Apple Virtualization framework** e **gRPC FUSE**, poi premi **Apply & restart**. [Impostazioni Docker Desktop](https://docs.docker.com/desktop/settings-and-maintenance/settings/#general)
+3. Dal terminale del Mac, scarica l’immagine predefinita prima di aprire la sessione protetta.
+
+   ```bash
+   docker pull --platform linux/arm64 alpine/git:2.52.0
+   ```
+
+   Se hai configurato un’altra immagine in `projectIsolation.dockerImage`, carica quella. Usa un’immagine Linux ARM64 con Git, `/bin/sh`, `awk` e `/bin/sleep`. L’unico volume dichiarabile dall’immagine è `/git`, che Plancia monta come spazio temporaneo.
+
+4. In Plancia apri **Nuova sessione** e scegli **Ambiente isolato**. Seleziona `~/Progetti/mio-progetto`, spunta l’opzione della copia e premi **Apri**. Dentro il container `pwd` restituisce `/project`. Per usare di nuovo la stessa copia, riapri la sessione dalla cartella originale con la stessa spunta.
+
+#### Riportare un commit nel clone originale
+
+Nella sessione protetta crea un branch, modifica un file del progetto e fai commit. L’esempio usa `README.md`. Sostituisci nome e indirizzo di esempio con l’identità Git che vuoi usare. La configurazione locale dell’autore resta nel repository della copia anche dopo la chiusura del container.
+
+```bash
+git switch -c modifica-progetto
+# Modifica README.md, poi esegui i comandi seguenti.
+git add README.md
+git config --local user.name "Nome Cognome"
+git config --local user.email "email@example.com"
+git commit -m "Aggiorna il README"
+```
+
+Lascia aperta la sessione protetta. Passa il puntatore sul percorso della sessione nella barra laterale per leggere il percorso della copia sul Mac. Da una sessione **Standard**, verifica con `git status` che il clone originale sia pronto per il cambio branch. Sostituisci il percorso di esempio con quello mostrato da Plancia e importa il commit in un nuovo branch di revisione.
+
+```bash
+COPIA="/percorso/sul/Mac/mostrato-da-Plancia"
+cd "$HOME/Progetti/mio-progetto"
+git fetch "$COPIA" refs/heads/modifica-progetto
+git switch -c revisione-modifica-progetto FETCH_HEAD
+```
+
+Rivedi le modifiche nel clone originale. Eventuali operazioni verso GitHub si eseguono da qui, con la normale configurazione e le credenziali del Mac. Il recupero tramite Git trasferisce i commit. Per includere file non ancora committati, fai prima commit nella copia.
+
+Se preferisci lavorare direttamente sui file del clone, clonalo nella radice di un volume APFS dedicato, per esempio `/Volumes/MioProgetto`. In **Nuova sessione** seleziona proprio quella radice con il profilo protetto che preferisci.
+
 ## 9. Risoluzione dei problemi
 
 Dai sorgenti 0.3.9, un errore gestito durante l’avvio o il caricamento della finestra mostra un avviso nativo nella lingua delle preferenze già caricate; prima di caricarle usa l’italiano. L’avviso contiene `STARTUP_FAILED`, senza percorsi o messaggi tecnici grezzi. Chiudi l’avviso e riprova; se ricompare, segnala il codice. L’app termina con codice 1 e scrive su stderr solo metadati diagnostici consentiti. Non serve attivare la traccia di sviluppo.
@@ -380,6 +449,9 @@ Dai sorgenti 0.3.9, un errore gestito durante l’avvio o il caricamento della f
 | Il browser chiede di aprire la finestra desktop | Usa Electron avviato con `npm run dev`, non la pagina Vite. |
 | Il terminale non è disponibile / errore `node-pty` | Su Windows controlla che `node_modules/node-pty/prebuilds/win32-x64` o `win32-arm64` contenga `pty.node`, `conpty.node` e `conpty_console_list.node`, poi ripeti `npm ci`. Su macOS ripeti prima `npm ci` per verificare la prebuild con Electron; se serve la compilazione, prepara gli strumenti nativi e usa `npm run rebuild`. Su Linux usa `npm run rebuild`. Dopo un cambio di Electron ripeti la verifica, poi riavvia. |
 | Cartella non valida | Usa **Sfoglia** e scegli una directory esistente accessibile. Un archivio `app.asar` non è una cartella di lavoro valida. |
+| La cartella richiede una copia indipendente | Spunta **Crea o riapri una copia indipendente su APFS quando serve** e premi **Apri**. |
+| **Ambiente isolato** chiede Docker, l’immagine o gRPC FUSE | Verifica che Docker Desktop sia in esecuzione con il motore locale Linux ARM64 e segui la [configurazione con Docker](#con-docker). |
+| Il volume del progetto è in uso | Chiudi le sessioni e i programmi che lo usano, poi riprova ad aprire il progetto. |
 | Una shell non compare | Installala nei percorsi rilevati o nel `PATH` dove previsto e riavvia l'app. Non c'è un campo per comandi shell arbitrari. |
 | Una CLI non viene trovata | Verifica che funzioni nella shell scelta e che il profilo di login configuri il `PATH`. L'app non installa le CLI. |
 | Stato inatteso | Leggi l'output reale, attiva il motivo, verifica tempi e pattern. Ridisegni continui e prompt insoliti possono produrre stime errate. |

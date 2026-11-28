@@ -103,7 +103,7 @@ Il tema predefinito segue il sistema. Le impostazioni non contengono credenziali
 
 ![Impostazioni di aspetto, avvisi e rilevamento](docs/screenshots/plancia-settings.png)
 
-I sorgenti M44 aggiungono i profili di progetto su macOS Apple Silicon. In **Nuova sessione** su macOS Apple Silicon, **Profilo** permette di scegliere **Standard**, **Scrittura limitata al progetto** o **Ambiente isolato**. La scrittura diretta richiede di scegliere la radice di un volume APFS dedicato in `/Volumes`. Per una cartella ordinaria seleziona **Crea o riapri una copia indipendente su APFS quando serve**. La copia è salvata nelle cartelle dati di Plancia e si riapre scegliendo di nuovo la cartella originale. Il contenuto del progetto originale non viene sincronizzato automaticamente.
+I sorgenti M44 aggiungono due profili protetti su macOS Apple Silicon. **Scrittura limitata al progetto** usa la sandbox del Mac e funziona con Docker spento. **Ambiente isolato** usa Docker Desktop per avviare un terminale Linux con la rete disattivata e il solo volume del progetto in condivisione. [Come scegliere il profilo](ISTRUZIONI.md#31-profili-di-progetto-su-macos) · [Esempio con un clone GitHub](ISTRUZIONI.md#81-modificare-un-progetto-github-in-sandbox)
 
 ### 4. Sicurezza e privacy
 
@@ -305,7 +305,7 @@ The default theme follows the system. Settings do not store credentials or resto
 
 ![Appearance, alert and detection settings](docs/screenshots/plancia-settings-en.png)
 
-The M44 source adds project profiles on Apple Silicon macOS. In **New session** on Apple Silicon macOS, choose **Standard**, **Project-only writes**, or **Isolated environment** under **Profile**. Direct writes require selecting the root of a dedicated APFS volume under `/Volumes`. For an ordinary folder, select **Create or reopen an independent APFS copy when needed**. Plancia stores the copy in its application data. Select the original folder again to reopen the copy. Edits are not synchronized automatically to the original project.
+The M44 source adds two protected profiles on Apple Silicon macOS. **Project-only writes** uses the macOS sandbox and works with Docker stopped. **Isolated environment** uses Docker Desktop to start a Linux terminal with networking disabled and only the project volume shared. [Choose a profile](INSTRUCTIONS.md#31-project-profiles-on-macos) · [Example with a GitHub clone](INSTRUCTIONS.md#81-edit-a-github-project-in-a-sandbox)
 
 ### 4. Security and privacy
 
