@@ -10,6 +10,14 @@ Queste regole adattano al repository le preferenze HOME fornite dal progettista.
 4. Per milestone partire da `main`, dopo verifica del precedente checkpoint remoto, su `milestone/<n>-<slug>`; per patch usare `patch/<versione>-<slug>`. Non sviluppare direttamente su `main` e non pubblicare commit di sviluppo prima dell'approvazione. Gli agenti cloud presentano il commit con una pull request, secondo l'appendice di `STARTUP_PREFERENCES_HOME.md`.
 5. Eseguire solo le `M` autorizzate, in ordine. Le `P` restano proposte; non promuoverle o implementarle autonomamente. Non attribuire milestone completate alla cronologia preesistente.
 
+## Skill Codex
+
+Quando le skill HOME sono disponibili nell'ambiente, consultare quelle pertinenti al task.
+
+- `$documentazione-progetto` per README, manuali e altri documenti. Seguire [Documentazione e UI](#documentazione-e-ui) e verificare il contenuto contro l'app e i sorgenti.
+- `$autorizzazioni-progetto` per consenso, dati esterni e operazioni distruttive. Applicare le conferme previste da questo repository.
+- `$github-home` per identità, remoto e verifiche Git comuni. Per chiusura, CI e release applicare le regole di questo file e, per gli agenti cloud, l'appendice di `STARTUP_PREFERENCES_HOME.md`.
+
 ## Architettura e ambito
 
 - M44 introduce profili protetti su macOS ARM64; M45 copre Windows in seguito. La richiesta passa da `sessions:create` e il main verifica disponibilità, cartella e consenso per la copia. Scrittura diretta alla radice di un volume APFS dedicato; le cartelle ordinarie richiedono una copia persistente su APFS in `protected-workspaces`. Non rimontare automaticamente un’immagine impegnata. Il profilo Docker usa il socket locale di Docker Desktop, controlla gRPC FUSE con una cartella vuota prima di esporre il progetto e usa Git da un’immagine locale senza pull. Conservare rete disattivata, mount unico non ricorsivo, home temporanea e pulizia limitata alle risorse della sessione.
