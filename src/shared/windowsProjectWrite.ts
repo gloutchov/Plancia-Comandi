@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import { absoluteWindowsPath, projectWriteDirectoryProblem, unsafeWindowsPath } from './windowsPathPolicy'
 
-export { absoluteWindowsPath, projectWriteDirectoryProblem, sameWindowsPath, type ProjectWriteRoots } from './windowsPathPolicy'
+export { absoluteWindowsPath, projectWriteDirectoryProblem, sameWindowsPath, windowsPathsOverlap, type ProjectWriteRoots } from './windowsPathPolicy'
 
 /**
  * Launcher failures. Each one also prints `plancia-win-launch: launcher 0x....` on stderr.
@@ -125,7 +125,7 @@ export function windowsHelperPlacement(packaged: boolean, portableDirectory: str
 
 /** Registry entry for one session ACE. The id names the record, not a project copy. */
 export function projectGrantRecord(localAppData: string, id: string): string | null {
-  if (!absoluteWindowsPath(localAppData) || !/^[a-f0-9]{8}$/.test(id)) return null
+  if (!absoluteWindowsPath(localAppData) || !/^[a-f0-9]{32}$/.test(id)) return null
   return path.win32.join(localAppData, 'Plancia Comandi', 'grants', `${id}.txt`)
 }
 
@@ -137,10 +137,9 @@ export function parseGrantRecord(text: string): { sid: string, directory: string
   return { sid, directory }
 }
 
-export function localHelperPaths(localAppData: string): { directory: string, exe: string } | null {
+export function localHelperPaths(localAppData: string): { directory: string } | null {
   if (!absoluteWindowsPath(localAppData)) return null
-  const directory = path.win32.join(localAppData, 'Plancia Comandi', 'helpers')
-  return { directory, exe: path.win32.join(directory, 'plancia-win-launch.exe') }
+  return { directory: path.win32.join(localAppData, 'Plancia Comandi', 'helpers') }
 }
 
 /** The first line is 64 hex digits. A smoke name or a short digest is rejected. */
@@ -236,12 +235,10 @@ export function launcherFailureCode(exitCode: number): 'launcher-usage' | 'launc
 export interface ProjectEntry {
   nlink: number
   reparse: boolean
-  /** True only when the reparse target is inside the copy. */
-  targetInside: boolean | null
 }
 
 export function rejectProjectEntry(entry: ProjectEntry): 'hardlink' | 'reparse' | null {
   if (entry.nlink > 1) return 'hardlink'
-  if (entry.reparse && entry.targetInside !== true) return 'reparse'
+  if (entry.reparse) return 'reparse'
   return null
 }

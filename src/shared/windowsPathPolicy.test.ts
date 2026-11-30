@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { normalizeWindowsPath } from './windowsPathPolicy'
+import { normalizeWindowsPath, windowsPathsOverlap } from './windowsPathPolicy'
 
 const samples = [
   '', 'C:', 'C:\\', 'C:\\Users\\me', 'C:\\Users\\me\\', 'C:/Users/me', 'D:\\work\\*',
@@ -13,6 +13,12 @@ const samples = [
 describe('Windows path policy', () => {
   it('matches path.win32.normalize', () => {
     for (const sample of samples) expect(normalizeWindowsPath(sample)).toBe(path.win32.normalize(sample))
+  })
+
+  it('treats a folder and its descendant as the same project-write area', () => {
+    expect(windowsPathsOverlap('D:\\proj', 'D:\\proj\\src')).toBe(true)
+    expect(windowsPathsOverlap('D:\\proj\\src', 'd:\\proj')).toBe(true)
+    expect(windowsPathsOverlap('D:\\proj', 'D:\\other')).toBe(false)
   })
 })
 

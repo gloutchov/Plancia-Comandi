@@ -153,6 +153,13 @@ export function sameWindowsPath(left: string, right: string): boolean {
   return windowsKey(left) === windowsKey(right)
 }
 
+/** Same folder, or one folder is inside the other. */
+export function windowsPathsOverlap(left: string, right: string): boolean {
+  const a = windowsKey(left)
+  const b = windowsKey(right)
+  return a === b || a.startsWith(b + '\\') || b.startsWith(a + '\\')
+}
+
 /**
  * The chosen folder must not be a volume root, the user profile or one of its
  * ancestors, AppData, Windows, Program Files, the install directory, or the

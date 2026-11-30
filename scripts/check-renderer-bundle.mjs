@@ -4,7 +4,7 @@ import { builtinModules } from 'node:module'
 
 const names = new Set(builtinModules.flatMap(name => [name, `node:${name}`]))
 const directory = path.resolve(process.argv[2] ?? 'dist/assets')
-const pattern = /(?:require\(\s*|from\s*)["']((?:node:)?[a-z0-9_./-]+)["']/g
+const pattern = /(?:require\(\s*|from\s*|import\s*\(\s*|import\s+)["']((?:node:)?[a-z0-9_./-]+)["']/g
 const failures = []
 for (const file of readdirSync(directory).filter(name => name.endsWith('.js'))) {
   const source = readFileSync(path.join(directory, file), 'utf8')

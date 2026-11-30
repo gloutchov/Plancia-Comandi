@@ -30,6 +30,11 @@
  * A shell can exit with the same number. The stderr line is the distinction.
  * A shell exit is returned unchanged and without that line.
  *
+ * --scan-reparse <dir> lists reparse and recall entries without following them.
+ * It is a read-only walk (FindFirstFileExW), not a launch. FILE_ATTRIBUTE_REPARSE_POINT
+ * covers junctions, symlinks, volume mount points and cloud placeholders. Recall
+ * attributes cover OneDrive files that are not also reparse points.
+ *
  * --try-breakaway and --breakaway-smoke are compiled only with
  * PLANCIA_LAUNCH_SMOKE, into plancia-win-launch-smoke.exe. That binary is not
  * the one that would ship. Ctrl+C is not generated here: the Windows smoke
@@ -43,6 +48,7 @@
  */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <wchar.h>
 
 #ifndef WRITE_RESTRICTED
@@ -383,6 +389,91 @@ static int breakaway_smoke(void) {
 }
 #endif
 
+#ifndef FILE_ATTRIBUTE_RECALL_ON_OPEN
+#define FILE_ATTRIBUTE_RECALL_ON_OPEN 0x00040000
+#endif
+#ifndef FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+#define FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS 0x00400000
+#endif
+
+static BOOL recall_or_reparse(DWORD attributes) {
+  return (attributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_RECALL_ON_OPEN
+    | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) != 0;
+}
+
+static int write_scan_line(DWORD attributes, const wchar_t *path) {
+  char line[4096];
+  char utf8[2048];
+  int bytes = WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8, (int)sizeof utf8, NULL, NULL);
+  HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+  DWORD written = 0;
+  int length;
+  if (bytes <= 1 || !out || out == INVALID_HANDLE_VALUE) return 1;
+  length = snprintf(line, sizeof line, "%lx\t%s\n", (unsigned long)attributes, utf8);
+  if (length <= 0 || length >= (int)sizeof line) return 1;
+  return WriteFile(out, line, (DWORD)length, &written, NULL) ? 0 : 1;
+}
+
+/* Does not descend into a reparse point. Exit 2 means the tree is over 20000 entries. */
+static int scan_reparse(const wchar_t *root) {
+  wchar_t **stack = NULL;
+  int count = 0;
+  int capacity = 0;
+  int seen = 0;
+  int code = 0;
+  wchar_t *start = _wcsdup(root);
+  if (!start) return 1;
+  stack = malloc(sizeof *stack * 32);
+  if (!stack) { free(start); return 1; }
+  capacity = 32;
+  stack[count++] = start;
+  while (count > 0 && code == 0) {
+    wchar_t *dir = stack[--count];
+    size_t dirLen = wcslen(dir);
+    wchar_t *pattern = malloc((dirLen + 3) * sizeof(wchar_t));
+    WIN32_FIND_DATAW data;
+    HANDLE find = INVALID_HANDLE_VALUE;
+    if (!pattern) { free(dir); code = 1; break; }
+    memcpy(pattern, dir, dirLen * sizeof(wchar_t));
+    pattern[dirLen] = L'\\';
+    pattern[dirLen + 1] = L'*';
+    pattern[dirLen + 2] = L'\0';
+    find = FindFirstFileExW(pattern, FindExInfoBasic, &data, FindExSearchNameMatch, NULL, FIND_FIRST_EX_LARGE_FETCH);
+    free(pattern);
+    if (find == INVALID_HANDLE_VALUE) { free(dir); code = 1; break; }
+    do {
+      size_t nameLen;
+      wchar_t *full;
+      if (wcscmp(data.cFileName, L".") == 0 || wcscmp(data.cFileName, L"..") == 0) continue;
+      if (++seen > 20000) { code = 2; break; }
+      nameLen = wcslen(data.cFileName);
+      full = malloc((dirLen + nameLen + 2) * sizeof(wchar_t));
+      if (!full) { code = 1; break; }
+      memcpy(full, dir, dirLen * sizeof(wchar_t));
+      full[dirLen] = L'\\';
+      memcpy(full + dirLen + 1, data.cFileName, (nameLen + 1) * sizeof(wchar_t));
+      if (recall_or_reparse(data.dwFileAttributes)) {
+        if (write_scan_line(data.dwFileAttributes, full) != 0) code = 1;
+        free(full);
+      } else if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+        if (count == capacity) {
+          int next = capacity * 2;
+          wchar_t **grown = realloc(stack, (size_t)next * sizeof *stack);
+          if (!grown) { free(full); code = 1; break; }
+          stack = grown;
+          capacity = next;
+        }
+        stack[count++] = full;
+      } else free(full);
+    } while (code == 0 && FindNextFileW(find, &data));
+    FindClose(find);
+    free(dir);
+  }
+  while (count > 0) free(stack[--count]);
+  free(stack);
+  return code;
+}
+
 int wmain(int argc, wchar_t **argv) {
   const wchar_t *cwd = NULL;
   const wchar_t *shell = NULL;
@@ -391,6 +482,13 @@ int wmain(int argc, wchar_t **argv) {
   DWORD sub[4];
   wchar_t *writable = NULL;
   int code = LAUNCHER_USAGE;
+  if (argc == 3 && wcscmp(argv[1], L"--scan-reparse") == 0) {
+    if (!absolute_path(argv[2])) {
+      fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+      return LAUNCHER_USAGE;
+    }
+    return scan_reparse(argv[2]);
+  }
 #ifdef PLANCIA_LAUNCH_SMOKE
   if (argc == 2 && wcscmp(argv[1], L"--try-breakaway") == 0) return breakaway_child();
   if (argc == 2 && wcscmp(argv[1], L"--breakaway-smoke") == 0) return breakaway_smoke();

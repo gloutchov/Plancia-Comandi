@@ -18,7 +18,11 @@ const TREE_LIMIT = 20_000
 export interface LaunchStat {
   isDirectory: boolean
   isSymbolicLink: boolean
-  /** OneDrive placeholders, volume mount points and other reparse points that are not links. */
+  /**
+   * Set only from FILE_ATTRIBUTE_REPARSE_POINT or a recall attribute, not from
+   * isSymbolicLink. Node's lstat does not report that bit for a volume mount
+   * point or an OneDrive placeholder.
+   */
   isReparsePoint?: boolean
   nlink: number
 }
@@ -30,6 +34,8 @@ export interface WindowsLaunchIo {
   lstat(file: string): Promise<LaunchStat | undefined>
   realpath(file: string): Promise<string>
   readdir(dir: string): Promise<string[]>
+  /** Paths whose Windows attributes are reparse or recall, including points lstat does not call links. */
+  listAttributeReparse(root: string): Promise<Set<string>>
   execFile(file: string, args: string[]): Promise<void>
   remove(file: string): Promise<void>
   userSid(): Promise<string>
@@ -47,7 +53,25 @@ function timedOut(error: unknown): boolean {
   return failure.code === 'ETIMEDOUT' || failure.killed === true
 }
 
-export function realWindowsLaunchIo(): WindowsLaunchIo {
+async function scanAttributeReparse(helperExe: string, root: string): Promise<Set<string>> {
+  const output = await new Promise<string>((resolve, reject) => {
+    execFile(helperExe, ['--scan-reparse', root], { windowsHide: true, timeout: 20000, encoding: 'utf8' }, (error, stdout) => {
+      const failure = error as NodeJS.ErrnoException & { status?: number, code?: string }
+      if (failure?.status === 2) {
+        reject(new ProjectIsolationError('project-tree-too-large'))
+        return
+      }
+      if (error) {
+        reject(error)
+        return
+      }
+      resolve(String(stdout))
+    })
+  })
+  return new Set(output.split(/\r?\n/).map(line => line.split('\t').slice(1).join('\t').trim()).filter(Boolean).map(file => path.win32.normalize(file).toLowerCase()))
+}
+
+export function realWindowsLaunchIo(helperExe?: string): WindowsLaunchIo {
   return {
     async readFile(file) {
       try { return await fs.readFile(file) } catch (error) {
@@ -63,7 +87,7 @@ export function realWindowsLaunchIo(): WindowsLaunchIo {
         return {
           isDirectory: info.isDirectory(),
           isSymbolicLink: info.isSymbolicLink(),
-          isReparsePoint: info.isSymbolicLink(),
+          isReparsePoint: false,
           nlink: info.nlink,
         }
       } catch (error) {
@@ -73,6 +97,14 @@ export function realWindowsLaunchIo(): WindowsLaunchIo {
     },
     realpath(file) { return fs.realpath(file) },
     readdir(dir) { return fs.readdir(dir) },
+    async listAttributeReparse(root) {
+      if (process.platform !== 'win32') return new Set()
+      if (!helperExe) throw new ProjectIsolationError('project-protection-failed')
+      try { return await scanAttributeReparse(helperExe, root) } catch (error) {
+        if (error instanceof ProjectIsolationError) throw error
+        throw new ProjectIsolationError('project-protection-failed')
+      }
+    },
     execFile(file, args) {
       return new Promise((resolve, reject) => {
         execFile(file, args, { windowsHide: true, timeout: 15000 }, error => error ? reject(error) : resolve())
@@ -140,12 +172,14 @@ async function rejectTree(io: WindowsLaunchIo, root: string): Promise<void> {
       const info = await io.lstat(file)
       if (!info) continue
       const reparse = info.isSymbolicLink || info.isReparsePoint === true
-      const reason = rejectProjectEntry({ nlink: info.nlink, reparse, targetInside: null })
+      const reason = rejectProjectEntry({ nlink: info.nlink, reparse })
       if (reason === 'hardlink') throw new ProjectIsolationError('project-hardlink')
       if (reason === 'reparse') throw new ProjectIsolationError('project-reparse')
-      if (info.isDirectory) pending.push(file)
+      if (info.isDirectory && !info.isSymbolicLink) pending.push(file)
     }
   }
+  const extra = await io.listAttributeReparse(root)
+  if (extra.size > 0) throw new ProjectIsolationError('project-reparse')
 }
 
 async function grant(io: WindowsLaunchIo, icacls: string, args: string[]): Promise<void> {
@@ -183,7 +217,7 @@ export async function prepareWindowsProjectWrite(input: {
   systemRoot: string
   roots?: ProjectWriteRoots
   placement?: 'resources' | 'portable'
-}, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<ProtectedLaunch> {
+}, io: WindowsLaunchIo = realWindowsLaunchIo(input.sourceExe)): Promise<ProtectedLaunch> {
   if (projectWriteDirectoryProblem(input.cwd) === 'wildcard' || !absoluteWindowsPath(input.cwd) || !absoluteWindowsPath(input.shell.command)) {
     throw new ProjectIsolationError('bad-cwd')
   }
@@ -196,19 +230,31 @@ export async function prepareWindowsProjectWrite(input: {
   const helper = input.placement === 'portable'
     ? await portableHelper(io, input.sourceExe, input.sourceManifest, input.localAppData, icacls)
     : await verifiedHelper(io, input.sourceExe, input.sourceManifest)
-  const record = projectGrantRecord(input.localAppData, crypto.randomBytes(4).toString('hex'))
-  if (!record) throw new ProjectIsolationError('project-protection-failed')
   const sid = syntheticWriteSid()
   const temp = path.win32.join(real, '.plancia-tmp')
-  activeGrantRecords.add(record)
+  let record = ''
   let granted = false
   try {
-    await io.mkdir(path.win32.dirname(record))
-    await io.writeFile(record, Buffer.from(`${sid}\r\n${real}\r\n`, 'utf8'))
+    const grantsDir = path.win32.join(input.localAppData, 'Plancia Comandi', 'grants')
+    await io.mkdir(grantsDir)
+    for (let attempt = 0; attempt < 3 && !record; attempt++) {
+      const candidate = projectGrantRecord(input.localAppData, crypto.randomBytes(16).toString('hex'))
+      if (!candidate) throw new ProjectIsolationError('project-protection-failed')
+      activeGrantRecords.add(candidate)
+      try {
+        await io.writeFile(candidate, Buffer.from(`${sid}\r\n${real}\r\n`, 'utf8'))
+        record = candidate
+      } catch (error) {
+        activeGrantRecords.delete(candidate)
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      }
+    }
+    if (!record) throw new ProjectIsolationError('project-protection-failed')
     const projectGrant = icaclsGrantArguments(real, sid)
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
     await grant(io, icacls, projectGrant)
     granted = true
+    await rejectTree(io, real)
     const tempInfo = await io.lstat(temp)
     if (tempInfo && (tempInfo.isSymbolicLink || tempInfo.isReparsePoint || !tempInfo.isDirectory)) {
       throw new ProjectIsolationError('project-reparse')
@@ -243,8 +289,10 @@ export async function prepareWindowsProjectWrite(input: {
       const remove = icaclsRemoveArguments(real, sid)
       if (remove) await io.execFile(icacls, remove).catch(() => undefined)
     }
-    await io.remove(record).catch(() => undefined)
-    activeGrantRecords.delete(record)
+    if (record) {
+      await io.remove(record).catch(() => undefined)
+      activeGrantRecords.delete(record)
+    }
     throw error
   }
 }

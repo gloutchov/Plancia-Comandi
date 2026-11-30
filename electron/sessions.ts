@@ -16,6 +16,7 @@ import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
 import { migrateWindowsShellId } from '../src/shared/shellSelection'
 import { absoluteWindowsPath, helperBlockedCode, launcherFailureCode, sameWindowsPath } from '../src/shared/windowsProjectWrite'
+import { windowsPathsOverlap } from '../src/shared/windowsPathPolicy'
 import { prepareWindowsProjectWrite } from './windowsProjectLaunch'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
 import type { ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
@@ -248,6 +249,12 @@ export class SessionManager {
     if (!absoluteWindowsPath(requested)) return { ok: false, error: 'bad-cwd' }
     if (input.aclConsent !== true || !input.aclConsentPath || !sameWindowsPath(input.aclConsentPath, requested)) {
       return { ok: false, error: 'project-acl-consent' }
+    }
+    const real = await fs.promises.realpath(requested).catch(() => '')
+    if (!real) return { ok: false, error: 'bad-cwd' }
+    for (const session of this.sessions.values()) {
+      if (session.mode !== 'project-write' || session.exited || !session.cwd) continue
+      if (windowsPathsOverlap(real, session.cwd)) return { ok: false, error: 'project-overlap' }
     }
     let launch: ProtectedLaunch | undefined
     try {

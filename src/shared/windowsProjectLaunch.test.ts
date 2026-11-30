@@ -13,7 +13,7 @@ const roots = {
   helpersDir: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers',
 }
 
-function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?: string[] }>) {
+function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?: string[], attributeReparse?: boolean }>) {
   const nodes = new Map(Object.entries(initial))
   const calls: string[][] = []
   const io: WindowsLaunchIo = {
@@ -39,6 +39,11 @@ function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?:
       return file
     },
     async readdir(dir) { return nodes.get(dir)?.children ?? [] },
+    async listAttributeReparse() {
+      const found = new Set<string>()
+      for (const [file, node] of nodes) if (node.attributeReparse) found.add(file.toLowerCase())
+      return found
+    },
     async execFile(_file, args) { calls.push(args) },
     async remove(file) { nodes.delete(file) },
     async userSid() { return 'S-1-5-21-1-2-3-1001' },
@@ -72,6 +77,7 @@ describe('Windows project-write preparation', () => {
     const launch = await prepareWindowsProjectWrite(input, world.io)
     expect(launch.command).toBe('C:\\source\\plancia-win-launch.exe')
     expect(launch.directory).toBe('D:\\work\\app')
+    expect([...world.nodes.keys()].some(name => /\\grants\\[a-f0-9]{32}\.txt$/.test(name))).toBe(true)
     expect([...world.nodes.keys()].some(name => name.includes('Plancia Comandi\\work'))).toBe(false)
     const grant = world.calls.find(call => call.includes('/grant') && call[0] === 'D:\\work\\app')
     expect(grant?.[0]).toBe('D:\\work\\app')
@@ -115,7 +121,7 @@ describe('Windows project-write preparation', () => {
     await expect(prepareWindowsProjectWrite(input, linkedOut.io)).rejects.toMatchObject({ code: 'project-reparse' })
     const cloud = memory({})
     cloud.nodes.set('D:\\work\\app', { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['cloud'] })
-    cloud.nodes.set('D:\\work\\app\\cloud', { isDirectory: false, isSymbolicLink: false, isReparsePoint: true, nlink: 1 })
+    cloud.nodes.set('D:\\work\\app\\cloud', { isDirectory: false, isSymbolicLink: false, isReparsePoint: false, attributeReparse: true, nlink: 1 })
     await expect(prepareWindowsProjectWrite(input, cloud.io)).rejects.toMatchObject({ code: 'project-reparse' })
     expect(cloud.calls).toEqual([])
   })
@@ -132,7 +138,7 @@ describe('Windows project-write preparation', () => {
     const file = (name: string, directory: string) => {
       world.nodes.set(`${grants}\\${name}`, { isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from(`${sid}\r\n${directory}\r\n`) })
     }
-    world.nodes.set(grants, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['ok.txt', 'moved.txt', 'boom.txt'] })
+    world.nodes.set(grants, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['boom.txt', 'ok.txt', 'moved.txt'] })
     file('ok.txt', 'D:\\kept')
     file('moved.txt', 'D:\\moved')
     file('boom.txt', 'D:\\boom')
@@ -152,6 +158,26 @@ describe('Windows project-write preparation', () => {
     expect(world.nodes.has(`${grants}\\ok.txt`)).toBe(false)
     expect(world.nodes.has(`${grants}\\boom.txt`)).toBe(true)
     expect(world.nodes.has(`${grants}\\moved.txt`)).toBe(true)
+  })
+
+  it('does not delete another session record when the new id already exists', async () => {
+    const world = memory(baseNodes())
+    const grants = 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\grants'
+    world.nodes.set(grants, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: [] })
+    let collided = false
+    const writeFile = world.io.writeFile
+    world.io.writeFile = async (file, data) => {
+      if (!collided && file.includes('\\grants\\')) {
+        collided = true
+        world.nodes.set(file, { isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from('other-session') })
+        const error = new Error('exists') as NodeJS.ErrnoException
+        error.code = 'EEXIST'
+        throw error
+      }
+      return writeFile(file, data)
+    }
+    await prepareWindowsProjectWrite(input, world.io)
+    expect([...world.nodes.values()].some(node => node.data?.toString() === 'other-session')).toBe(true)
   })
 
   it('rejects wildcards and reports an icacls timeout', async () => {

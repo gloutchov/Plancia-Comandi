@@ -42,6 +42,7 @@ function manager(spawn: ReturnType<typeof vi.fn>, prepare: typeof prepareWindows
 describe('Windows project-write session open', () => {
   it('does not open a Standard session when the helper is blocked or the mode is isolated', async () => {
     Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    vi.spyOn(fs.promises, 'realpath').mockImplementation(async (value) => String(value))
     const spawn = vi.fn(() => { throw new Error('Cannot create process, error code: 1260') })
     let root = ''
     const prepare = vi.fn(async () => ({
@@ -95,6 +96,46 @@ describe('Windows project-write session open', () => {
     } finally {
       session.dispose()
       fs.rmSync(root, { recursive: true, force: true })
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('refuses a project-write folder that overlaps a live one', async () => {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    vi.spyOn(fs.promises, 'realpath').mockImplementation(async (value) => String(value))
+    const spawn = vi.fn(() => ({ pid: 4, onData() {}, onExit() {}, kill() {} }))
+    let root = ''
+    const prepare = vi.fn(async () => ({
+      mode: 'project-write' as const,
+      command: 'C:\\Windows\\System32\\cmd.exe',
+      args: [],
+      windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+      helperSha: 'b'.repeat(64),
+      directory: 'D:\\proj',
+      env: {},
+      release: async () => undefined,
+    }))
+    const created = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
+    root = created.root
+    const session = created.session
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true)
+    vi.spyOn(fs, 'statSync').mockReturnValue({ isDirectory: () => true } as fs.Stats)
+    try {
+      const opened = await session.open({
+        mode: 'project-write', cwd: 'D:\\proj', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj',
+      })
+      expect(opened.ok).toBe(true)
+      const nested = await session.open({
+        mode: 'project-write', cwd: 'D:\\proj\\src', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj\\src',
+      })
+      expect(nested).toEqual({ ok: false, error: 'project-overlap' })
+      expect(prepare).toHaveBeenCalledOnce()
+    } finally {
+      session.dispose()
+      fs.rmSync(root, { recursive: true, force: true })
+      vi.restoreAllMocks()
     }
   })
 })

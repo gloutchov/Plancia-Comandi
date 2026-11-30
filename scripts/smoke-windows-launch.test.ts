@@ -352,6 +352,31 @@ describe('Windows project-write helper', () => {
     if (body) throw body
   }, windowsTimeout)
 
+  it.skipIf(!runnable)('reports a junction from file attributes and skips a normal file', () => {
+    const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-attr-'))
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-attr-out-'))
+    let body: unknown
+    try {
+      fs.writeFileSync(path.join(root, 'plain.txt'), 'x')
+      execFileSync(cmd, ['/d', '/c', 'mklink', '/J', path.join(root, 'link'), outside], { windowsHide: true })
+      const result = execFileSync(executable, ['--scan-reparse', root], { encoding: 'utf8', windowsHide: true })
+      const lines = result.split(/\r?\n/).filter(Boolean)
+      const junction = lines.find(line => line.toLowerCase().includes('\\link'))
+      expect(junction, result).toBeTruthy()
+      const attributes = Number.parseInt(junction!.split('\t')[0], 16)
+      expect(attributes & 0x400).toBe(0x400)
+      expect(lines.some(line => line.toLowerCase().includes('plain.txt'))).toBe(false)
+    } catch (error) {
+      body = error
+    } finally {
+      for (const dir of [root, outside]) {
+        try { removeWorkdir(dir) } catch (error) { if (!body) body = error }
+      }
+    }
+    if (body) throw body
+  })
+
   it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {
     const breakaway = spawn(smokeExecutable, ['--breakaway-smoke'], { windowsHide: false })
     expect(await awaitExit(breakaway, 15000)).toBe(0)
