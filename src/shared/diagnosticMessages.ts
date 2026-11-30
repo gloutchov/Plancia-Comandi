@@ -30,10 +30,13 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'launcher-token') return translate(locale, 'launcherToken')
   if (code === 'launcher-job') return translate(locale, 'launcherJob')
   if (code === 'launcher-process') return translate(locale, 'launcherProcess')
-  const blocked = /^helper-blocked:(5|1260|4551):([a-f0-9]{64})$/.exec(code)
+  const blocked = /^helper-blocked:(5|1260|4551):([a-f0-9]{64}):(resources|portable)$/.exec(code)
   if (blocked) {
     const key = blocked[1] === '1260' ? 'helperBlockedPolicy' : blocked[1] === '4551' ? 'helperBlockedIntegrity' : 'helperBlockedAccess'
-    return translate(locale, key, { sha: blocked[2], path: '%LOCALAPPDATA%\\Plancia Comandi\\helpers' })
+    const path = blocked[3] === 'portable'
+      ? '%LOCALAPPDATA%\\Plancia Comandi\\helpers'
+      : 'resources\\helpers'
+    return translate(locale, key, { sha: blocked[2], path })
   }
   if (code === 'helper-blocked') return translate(locale, 'helperBlocked')
   return translate(locale, 'createFailed')

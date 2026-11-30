@@ -35,7 +35,7 @@ export interface WindowsLaunchIo {
   realpath(file: string): Promise<string>
   readdir(dir: string): Promise<string[]>
   /** Paths whose Windows attributes are reparse or recall. The exe is the verified helper. */
-  listAttributeReparse(root: string, exe?: string, sha256?: string): Promise<Set<string>>
+  listAttributeReparse(root: string, exe?: string, sha256?: string, place?: 'resources' | 'portable'): Promise<Set<string>>
   execFile(file: string, args: string[]): Promise<void>
   remove(file: string): Promise<void>
   userSid(): Promise<string>
@@ -68,20 +68,20 @@ export function parseScanOutput(stdout: string): Set<string> {
 }
 
 /**
- * libuv does not map ERROR_ACCESS_DISABLED_BY_POLICY (1260). Node then reports
- * `spawn UNKNOWN`. That is the AppLocker / software-restriction failure seen
- * when CreateProcess cannot start the helper, so the policy text keeps the SHA-256.
+ * libuv does not map policy blocks such as 1260. Node then reports `spawn UNKNOWN`.
+ * That covers AppLocker and App Control, so the text names both and keeps the SHA-256.
+ * `place` selects the helper folder: installed and development use resources, portable uses LocalAppData.
  */
-function blockedScanError(code: unknown, sha256: string): ProjectIsolationError {
+function blockedScanError(code: unknown, sha256: string, place: 'resources' | 'portable'): ProjectIsolationError {
   const numeric = code === 'EACCES' || code === 'EPERM' ? 5 : code === 'UNKNOWN' ? 1260 : Number(code)
   if (numeric === 5 || numeric === 1260 || numeric === 4551) {
-    return new ProjectIsolationError('helper-blocked', `helper-blocked:${numeric}:${sha256}`)
+    return new ProjectIsolationError('helper-blocked', `helper-blocked:${numeric}:${sha256}:${place}`)
   }
   return new ProjectIsolationError('helper-blocked')
 }
 
 /** Runs only a helper whose bytes were just checked. A blocked start stays helper-blocked. */
-export async function scanAttributeReparse(helperExe: string, root: string, sha256: string, run?: (file: string, args: string[]) => Promise<{ error: { code?: unknown, status?: unknown } | null, stdout: string }>): Promise<Set<string>> {
+export async function scanAttributeReparse(helperExe: string, root: string, sha256: string, run?: (file: string, args: string[]) => Promise<{ error: { code?: unknown, status?: unknown } | null, stdout: string }>, place: 'resources' | 'portable' = 'resources'): Promise<Set<string>> {
   const executed = run
     ? await run(helperExe, ['--scan-reparse', root])
     : await new Promise<{ error: { code?: unknown, status?: unknown } | null, stdout: string }>((resolve) => {
@@ -91,7 +91,7 @@ export async function scanAttributeReparse(helperExe: string, root: string, sha2
     })
   const kind = classifyScanExit(executed.error)
   if (kind === 'too-large') throw new ProjectIsolationError('project-tree-too-large')
-  if (kind === 'blocked') throw blockedScanError(executed.error?.code, sha256)
+  if (kind === 'blocked') throw blockedScanError(executed.error?.code, sha256, place)
   if (kind === 'failed') throw new ProjectIsolationError('project-protection-failed')
   return parseScanOutput(executed.stdout)
 }
@@ -122,10 +122,10 @@ export function realWindowsLaunchIo(): WindowsLaunchIo {
     },
     realpath(file) { return fs.realpath(file) },
     readdir(dir) { return fs.readdir(dir) },
-    async listAttributeReparse(root, exe, sha256) {
+    async listAttributeReparse(root, exe, sha256, place = 'resources') {
       if (process.platform !== 'win32') return new Set()
       if (!exe || !sha256) throw new ProjectIsolationError('helper-blocked')
-      return scanAttributeReparse(exe, root, sha256)
+      return scanAttributeReparse(exe, root, sha256, undefined, place)
     },
     execFile(file, args) {
       return new Promise((resolve, reject) => {
@@ -202,16 +202,16 @@ async function rejectLinkedEntries(io: WindowsLaunchIo, root: string): Promise<v
 }
 
 /** --scan-reparse of a helper whose SHA-256 was already checked, then checked again. */
-async function rejectAttributeReparse(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
+async function rejectAttributeReparse(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }, place: 'resources' | 'portable'): Promise<void> {
   const bytes = await io.readFile(helper.exe)
   if (!bytes || sha256Hex(bytes) !== helper.sha256) throw new ProjectIsolationError('helper-blocked')
-  const extra = await io.listAttributeReparse(root, helper.exe, helper.sha256)
+  const extra = await io.listAttributeReparse(root, helper.exe, helper.sha256, place)
   if (extra.size > 0) throw new ProjectIsolationError('project-reparse')
 }
 
-async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
+async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }, place: 'resources' | 'portable'): Promise<void> {
   await rejectLinkedEntries(io, root)
-  await rejectAttributeReparse(io, root, helper)
+  await rejectAttributeReparse(io, root, helper, place)
 }
 
 async function grant(io: WindowsLaunchIo, icacls: string, args: string[]): Promise<void> {
@@ -261,10 +261,11 @@ export async function prepareWindowsProjectWrite(input: {
   // --scan-reparse runs only after the SHA-256 check, on the verified exe.
   await rejectLinkedEntries(io, real)
   const icacls = path.win32.join(input.systemRoot, 'System32', 'icacls.exe')
-  const helper = input.placement === 'portable'
+  const helperPlace = input.placement === 'portable' ? 'portable' : 'resources'
+  const helper = helperPlace === 'portable'
     ? await portableHelper(io, input.sourceExe, input.sourceManifest, input.localAppData, icacls)
     : await verifiedHelper(io, input.sourceExe, input.sourceManifest)
-  await rejectAttributeReparse(io, real, helper)
+  await rejectAttributeReparse(io, real, helper, helperPlace)
   const sid = syntheticWriteSid()
   const temp = path.win32.join(real, '.plancia-tmp')
   let record = ''
@@ -289,7 +290,7 @@ export async function prepareWindowsProjectWrite(input: {
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
     await grant(io, icacls, projectGrant)
     granted = true
-    await rejectTree(io, real, helper)
+    await rejectTree(io, real, helper, helperPlace)
     const tempInfo = await io.lstat(temp)
     if (tempInfo && (tempInfo.isSymbolicLink || tempInfo.isReparsePoint || !tempInfo.isDirectory)) {
       throw new ProjectIsolationError('project-reparse')
@@ -303,6 +304,7 @@ export async function prepareWindowsProjectWrite(input: {
       args: [],
       windowsCommandLine,
       helperSha: helper.sha256,
+      helperPlace,
       directory: real,
       env: filterProjectWriteEnv(input.env, temp),
       confirmHelper: () => {

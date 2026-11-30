@@ -8,13 +8,8 @@ export interface WindowsIsolationFacts {
 export interface WindowsIsolationAvailability {
   build: number | null
   updateBuildRevision: number | null
-  /** The 1.5 s deadline won. False when the host was read, even if the build is absent. */
+  /** The 1.5 s deadline won. False when the host was read, even if reg.exe failed or the build is absent. */
   timedOut: boolean
-  /**
-   * These flags stay false. Project-write is offered through windowsProjectWriteAvailable.
-   * Isolated environment is not part of 0.5.0.
-   */
-  levels: { projectWrite: false; isolated: false }
 }
 
 /** Absolute reg.exe. Never rely on PATH. SystemRoot falls back to C:\Windows. */
@@ -42,12 +37,7 @@ export function interpretWindowsIsolation(facts: WindowsIsolationFacts, timedOut
   const build = facts.currentBuild != null && /^\d+$/.test(facts.currentBuild) ? Number(facts.currentBuild) : null
   const updateBuildRevision = facts.updateBuildRevision != null && Number.isInteger(facts.updateBuildRevision)
     ? facts.updateBuildRevision : null
-  return {
-    build,
-    updateBuildRevision,
-    timedOut,
-    levels: { projectWrite: false, isolated: false },
-  }
+  return { build, updateBuildRevision, timedOut }
 }
 
 /** Resolves with timedOut when work does not settle before timeoutMs. A settled failure is not a timeout. */

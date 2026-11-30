@@ -17,6 +17,8 @@ export interface ProtectedLaunch {
   windowsCommandLine?: string
   /** SHA-256 of the helper that will be started. Shown to the user if policy blocks it. */
   helperSha?: string
+  /** Installed and development helpers stay in resources. Only the portable build uses LocalAppData. */
+  helperPlace?: 'resources' | 'portable'
   /** Reread the helper bytes immediately before spawn. False means do not start it. */
   confirmHelper?(): boolean
   release(): Promise<void>

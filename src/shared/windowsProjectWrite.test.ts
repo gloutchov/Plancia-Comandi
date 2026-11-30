@@ -13,7 +13,6 @@ function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIs
     build: 26100,
     updateBuildRevision: 12000,
     timedOut: false,
-    levels: { projectWrite: false, isolated: false },
     ...overrides,
   }
 }

@@ -119,6 +119,11 @@ describe('renderer error contracts', () => {
       expect(sessionErrorMessage(locale, error)).toBe(translate(locale, 'createFailed'))
     }
     expect(sessionErrorMessage(locale, 'bad-cwd')).toBe(translate(locale, 'badCwd'))
+    const sha = 'ab'.repeat(32)
+    const policy = sessionErrorMessage(locale, `helper-blocked:1260:${sha}:resources`)
+    expect(policy).toBe(translate(locale, 'helperBlockedPolicy', { sha, path: 'resources\\helpers' }))
+    expect(policy).toContain(locale === 'it' ? 'bloccato da criteri (AppLocker/App Control)' : 'blocked by policy (AppLocker/App Control)')
+    expect(sessionErrorMessage(locale, `helper-blocked:1260:${sha}:portable`)).toBe(translate(locale, 'helperBlockedPolicy', { sha, path: '%LOCALAPPDATA%\\Plancia Comandi\\helpers' }))
     expect(sessionErrorMessage(locale, 'pty-missing')).toBe(translate(locale, 'ptyMissing'))
   })
 

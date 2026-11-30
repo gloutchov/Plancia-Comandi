@@ -89,7 +89,7 @@ describe('helper reparse scan', () => {
     const sha = 'cd'.repeat(32)
     await expect(scanAttributeReparse('C:\\checked.exe', 'D:\\proj', sha, async () => {
       return { error: { code: 'UNKNOWN' }, stdout: '' }
-    })).rejects.toMatchObject({ code: 'helper-blocked', detail: `helper-blocked:1260:${sha}` })
+    })).rejects.toMatchObject({ code: 'helper-blocked', detail: `helper-blocked:1260:${sha}:resources` })
     expect(calls[0]?.slice(0, 2)).toEqual(['C:\\checked.exe', '--scan-reparse'])
   })
 })

@@ -391,7 +391,8 @@ export class SessionManager {
       const blocked = helperBlockedCode(error instanceof Error ? error : { message: '' })
       if (launch?.windowsCommandLine && blocked) {
         const sha = launch.helperSha ?? ''
-        return { ok: false, error: sha ? `helper-blocked:${blocked}:${sha}` : 'helper-blocked' }
+        const place = launch.helperPlace === 'portable' ? 'portable' : 'resources'
+        return { ok: false, error: sha ? `helper-blocked:${blocked}:${sha}:${place}` : 'helper-blocked' }
       }
       return { ok: false, error: 'pty-spawn-failed' }
     }

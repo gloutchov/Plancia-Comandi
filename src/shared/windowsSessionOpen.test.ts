@@ -69,7 +69,7 @@ describe('Windows project-write session open', () => {
         mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd',
         aclConsent: true, aclConsentPath: 'D:\\work\\app',
       })
-      expect(blocked).toEqual({ ok: false, error: `helper-blocked:1260:${'a'.repeat(64)}` })
+      expect(blocked).toEqual({ ok: false, error: `helper-blocked:1260:${'a'.repeat(64)}:resources` })
       expect(session.list()).toEqual([])
       expect(spawn).toHaveBeenCalledOnce()
       prepare.mockImplementation(async () => ({

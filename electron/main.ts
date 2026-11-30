@@ -198,7 +198,6 @@ function bootInfo(): BootInfo {
     ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
     ...(process.platform === 'win32' ? { windowsProjectWriteRoots: windowsProjectRoots() } : {}),
     ...(windowsProjectWriteAvailable() ? { windowsProjectWriteAvailable: true } : {}),
-    ...(windowsIsolation ? { windowsIsolation } : {}),
     limits: runtimeLimits(appConfig),
   }
 }

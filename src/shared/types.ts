@@ -123,14 +123,6 @@ export interface BootInfo {
   /** Windows project-write can be offered. Isolated stays off. The network stays open. */
   windowsProjectWriteAvailable?: boolean
   windowsProjectWriteRoots?: import('./windowsPathPolicy').ProjectWriteRoots
-  /** Windows build read. Isolated environment is not part of 0.5.0. */
-  windowsIsolation?: {
-    build: number | null
-    updateBuildRevision: number | null
-    /** True only when the probe deadline won, not when the build is absent. */
-    timedOut: boolean
-    levels: { projectWrite: false; isolated: false }
-  }
   limits: {
     maxSessions: number
     maxPasteChars: number
