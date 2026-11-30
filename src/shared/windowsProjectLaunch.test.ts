@@ -173,7 +173,11 @@ describe('Windows project-write preparation', () => {
   it('rejects a hard link and an outward reparse point before icacls', async () => {
     const linked = memory(baseNodes())
     linked.nodes.set('D:\\work\\app\\readme.txt', { isDirectory: false, isSymbolicLink: false, nlink: 2, data: Buffer.from('hi') })
+    linked.nodes.delete('C:\\source\\plancia-win-launch.exe.sha256')
+    let scanned = false
+    linked.io.listAttributeReparse = async () => { scanned = true; return new Set() }
     await expect(prepareWindowsProjectWrite(input, linked.io)).rejects.toMatchObject({ code: 'project-hardlink' })
+    expect(scanned).toBe(false)
     expect(linked.calls).toEqual([])
     const linkedOut = memory(baseNodes())
     linkedOut.nodes.set('D:\\work\\app\\outside', { isDirectory: false, isSymbolicLink: true, nlink: 1 })

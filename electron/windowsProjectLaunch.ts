@@ -174,11 +174,10 @@ async function verifiedHelper(io: WindowsLaunchIo, sourceExe: string, manifestPa
 }
 
 /**
- * Walks with lstat and does not follow links. A junction is a symbolic link to
- * Node, so it is not entered. PowerShell -Recurse is not used: constrained
- * language mode can block it, and Windows PowerShell 5.1 follows junctions.
+ * lstat walk only. It does not start the helper. A junction is a symbolic link
+ * to Node, so it is not entered. PowerShell -Recurse is not used.
  */
-async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
+async function rejectLinkedEntries(io: WindowsLaunchIo, root: string): Promise<void> {
   const pending = [root]
   let seen = 0
   while (pending.length > 0) {
@@ -195,10 +194,19 @@ async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: stri
       if (info.isDirectory && !info.isSymbolicLink) pending.push(file)
     }
   }
+}
+
+/** --scan-reparse of a helper whose SHA-256 was already checked, then checked again. */
+async function rejectAttributeReparse(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
   const bytes = await io.readFile(helper.exe)
   if (!bytes || sha256Hex(bytes) !== helper.sha256) throw new ProjectIsolationError('helper-blocked')
   const extra = await io.listAttributeReparse(root, helper.exe, helper.sha256)
   if (extra.size > 0) throw new ProjectIsolationError('project-reparse')
+}
+
+async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
+  await rejectLinkedEntries(io, root)
+  await rejectAttributeReparse(io, root, helper)
 }
 
 async function grant(io: WindowsLaunchIo, icacls: string, args: string[]): Promise<void> {
@@ -244,11 +252,14 @@ export async function prepareWindowsProjectWrite(input: {
   const info = await io.lstat(real)
   if (!info?.isDirectory || info.isSymbolicLink || info.isReparsePoint) throw new ProjectIsolationError('bad-cwd')
   if (projectWriteDirectoryProblem(real, input.roots ?? {})) throw new ProjectIsolationError('bad-cwd')
+  // Hard links and junctions are visible to lstat and do not require the helper.
+  // --scan-reparse runs only after the SHA-256 check, on the verified exe.
+  await rejectLinkedEntries(io, real)
   const icacls = path.win32.join(input.systemRoot, 'System32', 'icacls.exe')
   const helper = input.placement === 'portable'
     ? await portableHelper(io, input.sourceExe, input.sourceManifest, input.localAppData, icacls)
     : await verifiedHelper(io, input.sourceExe, input.sourceManifest)
-  await rejectTree(io, real, helper)
+  await rejectAttributeReparse(io, real, helper)
   const sid = syntheticWriteSid()
   const temp = path.win32.join(real, '.plancia-tmp')
   let record = ''
