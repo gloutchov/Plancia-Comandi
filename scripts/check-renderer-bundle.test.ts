@@ -15,12 +15,13 @@ describe('renderer bundle check', () => {
   it('rejects require, dynamic import, and a bare builtin import', () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), 'plancia-renderer-check-'))
     try {
-      writeFileSync(path.join(directory, 'bad.js'), 'require("crypto"); import("node:fs"); import "path";')
+      writeFileSync(path.join(directory, 'bad.js'), 'require("crypto"); import("node:fs"); import "path"; import"os";')
       const failed = run(directory)
       expect(failed.status).not.toBe(0)
       expect(failed.stderr).toMatch(/crypto/)
       expect(failed.stderr).toMatch(/node:fs/)
       expect(failed.stderr).toMatch(/path/)
+      expect(failed.stderr).toMatch(/\bos\b/)
       writeFileSync(path.join(directory, 'bad.js'), 'const label = "not a builtin import";')
       expect(run(directory).status).toBe(0)
     } finally {

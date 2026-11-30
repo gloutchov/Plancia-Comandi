@@ -34,8 +34,8 @@ export interface WindowsLaunchIo {
   lstat(file: string): Promise<LaunchStat | undefined>
   realpath(file: string): Promise<string>
   readdir(dir: string): Promise<string[]>
-  /** Paths whose Windows attributes are reparse or recall, including points lstat does not call links. */
-  listAttributeReparse(root: string): Promise<Set<string>>
+  /** Paths whose Windows attributes are reparse or recall. The exe is the verified helper. */
+  listAttributeReparse(root: string, exe?: string, sha256?: string): Promise<Set<string>>
   execFile(file: string, args: string[]): Promise<void>
   remove(file: string): Promise<void>
   userSid(): Promise<string>
@@ -53,25 +53,45 @@ function timedOut(error: unknown): boolean {
   return failure.code === 'ETIMEDOUT' || failure.killed === true
 }
 
-async function scanAttributeReparse(helperExe: string, root: string): Promise<Set<string>> {
-  const output = await new Promise<string>((resolve, reject) => {
-    execFile(helperExe, ['--scan-reparse', root], { windowsHide: true, timeout: 20000, encoding: 'utf8' }, (error, stdout) => {
-      const failure = error as NodeJS.ErrnoException & { status?: number, code?: string }
-      if (failure?.status === 2) {
-        reject(new ProjectIsolationError('project-tree-too-large'))
-        return
-      }
-      if (error) {
-        reject(error)
-        return
-      }
-      resolve(String(stdout))
-    })
-  })
-  return new Set(output.split(/\r?\n/).map(line => line.split('\t').slice(1).join('\t').trim()).filter(Boolean).map(file => path.win32.normalize(file).toLowerCase()))
+/** Exit 2 is `error.code` from execFile. `status` is not the process exit code. */
+export function classifyScanExit(error: { code?: unknown, status?: unknown } | null): 'ok' | 'too-large' | 'blocked' | 'failed' {
+  if (!error) return 'ok'
+  const code = error.code
+  if (code === 2 || code === '2') return 'too-large'
+  if (code === 5 || code === 1260 || code === 4551 || code === '5' || code === '1260' || code === '4551') return 'blocked'
+  if (code === 'EACCES' || code === 'EPERM' || code === 'ENOENT' || code === 'UNKNOWN') return 'blocked'
+  return 'failed'
 }
 
-export function realWindowsLaunchIo(helperExe?: string): WindowsLaunchIo {
+export function parseScanOutput(stdout: string): Set<string> {
+  return new Set(stdout.split(/\r?\n/).map(line => line.split('\t').slice(1).join('\t').trim()).filter(Boolean).map(file => path.win32.normalize(file).toLowerCase()))
+}
+
+function blockedScanError(code: unknown, sha256: string): ProjectIsolationError {
+  const numeric = code === 'EACCES' || code === 'EPERM' ? 5 : Number(code)
+  if (numeric === 5 || numeric === 1260 || numeric === 4551) {
+    return new ProjectIsolationError('helper-blocked', `helper-blocked:${numeric}:${sha256}`)
+  }
+  return new ProjectIsolationError('helper-blocked')
+}
+
+/** Runs only a helper whose bytes were just checked. A blocked start stays helper-blocked. */
+export async function scanAttributeReparse(helperExe: string, root: string, sha256: string, run?: (file: string, args: string[]) => Promise<{ error: { code?: unknown, status?: unknown } | null, stdout: string }>): Promise<Set<string>> {
+  const executed = run
+    ? await run(helperExe, ['--scan-reparse', root])
+    : await new Promise<{ error: { code?: unknown, status?: unknown } | null, stdout: string }>((resolve) => {
+      execFile(helperExe, ['--scan-reparse', root], { windowsHide: true, timeout: 20000, encoding: 'utf8' }, (error, stdout) => {
+        resolve({ error, stdout: String(stdout ?? '') })
+      })
+    })
+  const kind = classifyScanExit(executed.error)
+  if (kind === 'too-large') throw new ProjectIsolationError('project-tree-too-large')
+  if (kind === 'blocked') throw blockedScanError(executed.error?.code, sha256)
+  if (kind === 'failed') throw new ProjectIsolationError('project-protection-failed')
+  return parseScanOutput(executed.stdout)
+}
+
+export function realWindowsLaunchIo(): WindowsLaunchIo {
   return {
     async readFile(file) {
       try { return await fs.readFile(file) } catch (error) {
@@ -97,13 +117,10 @@ export function realWindowsLaunchIo(helperExe?: string): WindowsLaunchIo {
     },
     realpath(file) { return fs.realpath(file) },
     readdir(dir) { return fs.readdir(dir) },
-    async listAttributeReparse(root) {
+    async listAttributeReparse(root, exe, sha256) {
       if (process.platform !== 'win32') return new Set()
-      if (!helperExe) throw new ProjectIsolationError('project-protection-failed')
-      try { return await scanAttributeReparse(helperExe, root) } catch (error) {
-        if (error instanceof ProjectIsolationError) throw error
-        throw new ProjectIsolationError('project-protection-failed')
-      }
+      if (!exe || !sha256) throw new ProjectIsolationError('helper-blocked')
+      return scanAttributeReparse(exe, root, sha256)
     },
     execFile(file, args) {
       return new Promise((resolve, reject) => {
@@ -161,7 +178,7 @@ async function verifiedHelper(io: WindowsLaunchIo, sourceExe: string, manifestPa
  * Node, so it is not entered. PowerShell -Recurse is not used: constrained
  * language mode can block it, and Windows PowerShell 5.1 follows junctions.
  */
-async function rejectTree(io: WindowsLaunchIo, root: string): Promise<void> {
+async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }): Promise<void> {
   const pending = [root]
   let seen = 0
   while (pending.length > 0) {
@@ -178,7 +195,9 @@ async function rejectTree(io: WindowsLaunchIo, root: string): Promise<void> {
       if (info.isDirectory && !info.isSymbolicLink) pending.push(file)
     }
   }
-  const extra = await io.listAttributeReparse(root)
+  const bytes = await io.readFile(helper.exe)
+  if (!bytes || sha256Hex(bytes) !== helper.sha256) throw new ProjectIsolationError('helper-blocked')
+  const extra = await io.listAttributeReparse(root, helper.exe, helper.sha256)
   if (extra.size > 0) throw new ProjectIsolationError('project-reparse')
 }
 
@@ -217,7 +236,7 @@ export async function prepareWindowsProjectWrite(input: {
   systemRoot: string
   roots?: ProjectWriteRoots
   placement?: 'resources' | 'portable'
-}, io: WindowsLaunchIo = realWindowsLaunchIo(input.sourceExe)): Promise<ProtectedLaunch> {
+}, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<ProtectedLaunch> {
   if (projectWriteDirectoryProblem(input.cwd) === 'wildcard' || !absoluteWindowsPath(input.cwd) || !absoluteWindowsPath(input.shell.command)) {
     throw new ProjectIsolationError('bad-cwd')
   }
@@ -225,11 +244,11 @@ export async function prepareWindowsProjectWrite(input: {
   const info = await io.lstat(real)
   if (!info?.isDirectory || info.isSymbolicLink || info.isReparsePoint) throw new ProjectIsolationError('bad-cwd')
   if (projectWriteDirectoryProblem(real, input.roots ?? {})) throw new ProjectIsolationError('bad-cwd')
-  await rejectTree(io, real)
   const icacls = path.win32.join(input.systemRoot, 'System32', 'icacls.exe')
   const helper = input.placement === 'portable'
     ? await portableHelper(io, input.sourceExe, input.sourceManifest, input.localAppData, icacls)
     : await verifiedHelper(io, input.sourceExe, input.sourceManifest)
+  await rejectTree(io, real, helper)
   const sid = syntheticWriteSid()
   const temp = path.win32.join(real, '.plancia-tmp')
   let record = ''
@@ -254,7 +273,7 @@ export async function prepareWindowsProjectWrite(input: {
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
     await grant(io, icacls, projectGrant)
     granted = true
-    await rejectTree(io, real)
+    await rejectTree(io, real, helper)
     const tempInfo = await io.lstat(temp)
     if (tempInfo && (tempInfo.isSymbolicLink || tempInfo.isReparsePoint || !tempInfo.isDirectory)) {
       throw new ProjectIsolationError('project-reparse')
@@ -285,14 +304,18 @@ export async function prepareWindowsProjectWrite(input: {
       },
     }
   } catch (error) {
+    let removed = !granted
     if (granted) {
       const remove = icaclsRemoveArguments(real, sid)
-      if (remove) await io.execFile(icacls, remove).catch(() => undefined)
+      if (remove) {
+        try {
+          await io.execFile(icacls, remove)
+          removed = true
+        } catch { removed = false }
+      }
     }
-    if (record) {
-      await io.remove(record).catch(() => undefined)
-      activeGrantRecords.delete(record)
-    }
+    if (removed && record) await io.remove(record).catch(() => undefined)
+    if (record) activeGrantRecords.delete(record)
     throw error
   }
 }

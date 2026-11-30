@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prepareWindowsProjectWrite, recoverWindowsProjectGrants, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
+import { classifyScanExit, parseScanOutput, prepareWindowsProjectWrite, recoverWindowsProjectGrants, scanAttributeReparse, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
 import { sha256Hex } from './windowsProjectWrite'
 
 const shell = { id: 'cmd', labelKey: 'shellCmd', command: 'C:\\Windows\\System32\\cmd.exe', args: ['/d'] }
@@ -71,6 +71,25 @@ const input = {
   systemRoot: 'C:\\Windows', roots,
 }
 
+describe('helper reparse scan', () => {
+  it('parses attribute lines and reads exit 2 from code, not status', async () => {
+    expect(parseScanOutput('400\tD:\\proj\\link\n')).toEqual(new Set(['d:\\proj\\link']))
+    expect(classifyScanExit(null)).toBe('ok')
+    expect(classifyScanExit({ code: 2, status: 0 })).toBe('too-large')
+    expect(classifyScanExit({ status: 2, code: 'ENOENT' })).toBe('blocked')
+    expect(classifyScanExit({ code: 1260 })).toBe('blocked')
+    const calls: string[][] = []
+    await expect(scanAttributeReparse('C:\\checked.exe', 'D:\\proj', 'ab'.repeat(32), async (file, args) => {
+      calls.push([file, ...args])
+      return { error: { code: 2, status: 0 }, stdout: '' }
+    })).rejects.toMatchObject({ code: 'project-tree-too-large' })
+    await expect(scanAttributeReparse('C:\\checked.exe', 'D:\\proj', 'ab'.repeat(32), async () => {
+      return { error: { status: 2, code: 'ENOENT' }, stdout: '' }
+    })).rejects.toMatchObject({ code: 'helper-blocked' })
+    expect(calls[0]?.slice(0, 2)).toEqual(['C:\\checked.exe', '--scan-reparse'])
+  })
+})
+
 describe('Windows project-write preparation', () => {
   it('grants the chosen folder and removes that ACE on release', async () => {
     const world = memory(baseNodes())
@@ -105,8 +124,50 @@ describe('Windows project-write preparation', () => {
     expect(written.some(file => file.includes('plancia-win-launch-'))).toBe(false)
     const broken = memory(baseNodes())
     broken.nodes.delete('C:\\source\\plancia-win-launch.exe.sha256')
+    let scanned = false
+    broken.io.listAttributeReparse = async () => { scanned = true; return new Set() }
     await expect(prepareWindowsProjectWrite(input, broken.io)).rejects.toMatchObject({ code: 'helper-blocked' })
+    expect(scanned).toBe(false)
     expect(broken.calls.some(call => call.includes('/grant'))).toBe(false)
+  })
+
+  it('reads the manifest before either helper scan and removes an ACE the second scan rejects', async () => {
+    const world = memory(baseNodes())
+    const order: string[] = []
+    const readFile = world.io.readFile
+    world.io.readFile = async (file) => {
+      if (file.endsWith('.sha256') || file.endsWith('.exe')) order.push(`read:${file}`)
+      return readFile(file)
+    }
+    let scans = 0
+    world.io.listAttributeReparse = async (_root, exe) => {
+      order.push(`scan:${exe}`)
+      scans += 1
+      if (scans === 2) return new Set(['d:\\work\\app\\late'])
+      return new Set()
+    }
+    await expect(prepareWindowsProjectWrite(input, world.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    const firstScan = order.findIndex(item => item.startsWith('scan:'))
+    const manifest = order.findIndex(item => item.startsWith('read:') && item.endsWith('.sha256'))
+    expect(manifest).toBeGreaterThanOrEqual(0)
+    expect(firstScan).toBeGreaterThan(manifest)
+    expect(order.filter(item => item.startsWith('scan:')).every(item => item.endsWith('plancia-win-launch.exe'))).toBe(true)
+    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/remove'))).toBe(true)
+  })
+
+  it('keeps the grant record when removing the ACE fails', async () => {
+    const world = memory(baseNodes())
+    let scans = 0
+    world.io.listAttributeReparse = async () => {
+      scans += 1
+      return scans === 2 ? new Set(['d:\\work\\app\\late']) : new Set()
+    }
+    world.io.execFile = async (_file, args) => {
+      if (args.includes('/remove')) throw new Error('remove failed')
+      world.calls.push(args)
+    }
+    await expect(prepareWindowsProjectWrite(input, world.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    expect([...world.nodes.keys()].some(name => /\\grants\\[a-f0-9]{32}\.txt$/.test(name))).toBe(true)
   })
 
   it('rejects a hard link and an outward reparse point before icacls', async () => {
@@ -119,8 +180,8 @@ describe('Windows project-write preparation', () => {
     linkedOut.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'outside']
     linkedOut.io.realpath = async file => file.endsWith('\\outside') ? 'C:\\outside\\file' : file
     await expect(prepareWindowsProjectWrite(input, linkedOut.io)).rejects.toMatchObject({ code: 'project-reparse' })
-    const cloud = memory({})
-    cloud.nodes.set('D:\\work\\app', { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['cloud'] })
+    const cloud = memory(baseNodes())
+    cloud.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'cloud']
     cloud.nodes.set('D:\\work\\app\\cloud', { isDirectory: false, isSymbolicLink: false, isReparsePoint: false, attributeReparse: true, nlink: 1 })
     await expect(prepareWindowsProjectWrite(input, cloud.io)).rejects.toMatchObject({ code: 'project-reparse' })
     expect(cloud.calls).toEqual([])

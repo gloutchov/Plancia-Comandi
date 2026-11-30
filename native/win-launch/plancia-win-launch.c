@@ -422,7 +422,15 @@ static int scan_reparse(const wchar_t *root) {
   int seen = 0;
   int code = 0;
   wchar_t *start = _wcsdup(root);
+  DWORD rootAttr;
   if (!start) return 1;
+  rootAttr = GetFileAttributesW(root);
+  if (rootAttr == INVALID_FILE_ATTRIBUTES) { free(start); return 1; }
+  if (recall_or_reparse(rootAttr)) {
+    int wrote = write_scan_line(rootAttr, root);
+    free(start);
+    return wrote == 0 ? 0 : 1;
+  }
   stack = malloc(sizeof *stack * 32);
   if (!stack) { free(start); return 1; }
   capacity = 32;
@@ -466,6 +474,7 @@ static int scan_reparse(const wchar_t *root) {
         stack[count++] = full;
       } else free(full);
     } while (code == 0 && FindNextFileW(find, &data));
+    if (code == 0 && GetLastError() != ERROR_NO_MORE_FILES) code = 1;
     FindClose(find);
     free(dir);
   }

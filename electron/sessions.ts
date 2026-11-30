@@ -116,6 +116,8 @@ export class SessionManager {
   private processDetectionUnavailable = false
   private patternMatcher: CustomPatternMatcher
   private projectOpening = new Set<Promise<CreateResult>>()
+  /** Real paths reserved while a project-write open is still in progress. */
+  private reservedProjectWrites = new Set<string>()
   private projectCleanup = new Set<Promise<void>>()
   private projectStopping = false
 
@@ -252,10 +254,13 @@ export class SessionManager {
     }
     const real = await fs.promises.realpath(requested).catch(() => '')
     if (!real) return { ok: false, error: 'bad-cwd' }
+    const held = [...this.reservedProjectWrites]
     for (const session of this.sessions.values()) {
       if (session.mode !== 'project-write' || session.exited || !session.cwd) continue
-      if (windowsPathsOverlap(real, session.cwd)) return { ok: false, error: 'project-overlap' }
+      held.push(session.cwd)
     }
+    if (held.some(folder => windowsPathsOverlap(real, folder))) return { ok: false, error: 'project-overlap' }
+    this.reservedProjectWrites.add(real)
     let launch: ProtectedLaunch | undefined
     try {
       const prepare = paths.prepare ?? prepareWindowsProjectWrite
@@ -267,10 +272,11 @@ export class SessionManager {
       if (result.ok) launch = undefined
       return result
     } catch (error) {
-      if (error instanceof ProjectIsolationError) return { ok: false, error: error.code }
+      if (error instanceof ProjectIsolationError) return { ok: false, error: error.detail ?? error.code }
       reportDiagnostic('project-isolation-failed', error)
       return { ok: false, error: 'project-protection-failed' }
     } finally {
+      this.reservedProjectWrites.delete(real)
       if (launch) await launch.release().catch(error => reportDiagnostic('project-isolation-cleanup-failed', error))
     }
   }
@@ -295,7 +301,7 @@ export class SessionManager {
       if (result.ok) launch = undefined
       return result
     } catch (error) {
-      if (error instanceof ProjectIsolationError) return { ok: false, error: error.code }
+      if (error instanceof ProjectIsolationError) return { ok: false, error: error.detail ?? error.code }
       reportDiagnostic('project-isolation-failed', error)
       return { ok: false, error: 'project-protection-failed' }
     } finally {

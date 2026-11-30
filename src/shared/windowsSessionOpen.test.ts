@@ -138,4 +138,50 @@ describe('Windows project-write session open', () => {
       vi.restoreAllMocks()
     }
   })
+
+  it('reserves a folder before the scan so a nested open cannot pass too', async () => {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    vi.spyOn(fs.promises, 'realpath').mockImplementation(async (value) => String(value))
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true)
+    vi.spyOn(fs, 'statSync').mockReturnValue({ isDirectory: () => true } as fs.Stats)
+    let releasePrepare: () => void = () => undefined
+    const gate = new Promise<void>(resolve => { releasePrepare = resolve })
+    const spawn = vi.fn(() => ({ pid: 4, onData() {}, onExit() {}, kill() {} }))
+    let root = ''
+    const prepare = vi.fn(async () => {
+      await gate
+      return {
+        mode: 'project-write' as const,
+        command: 'C:\\Windows\\System32\\cmd.exe',
+        args: [],
+        windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+        helperSha: 'b'.repeat(64),
+        directory: 'D:\\proj',
+        env: {},
+        release: async () => undefined,
+      }
+    })
+    const created = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
+    root = created.root
+    const session = created.session
+    try {
+      const first = session.open({
+        mode: 'project-write', cwd: 'D:\\proj', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj',
+      })
+      const second = session.open({
+        mode: 'project-write', cwd: 'D:\\proj\\src', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj\\src',
+      })
+      const nested = await second
+      expect(nested).toEqual({ ok: false, error: 'project-overlap' })
+      expect(prepare).toHaveBeenCalledOnce()
+      releasePrepare()
+      await first
+    } finally {
+      session.dispose()
+      fs.rmSync(root, { recursive: true, force: true })
+      vi.restoreAllMocks()
+    }
+  })
 })

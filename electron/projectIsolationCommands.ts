@@ -28,8 +28,9 @@ export type ProjectIsolationErrorCode =
   | 'project-tree-too-large' | 'project-hardlink' | 'project-reparse'
 
 export class ProjectIsolationError extends Error {
-  constructor(readonly code: ProjectIsolationErrorCode) {
-    super(code)
+  /** `detail` is the user-facing code when it is more specific than `code`, such as helper-blocked:1260:<sha>. */
+  constructor(readonly code: ProjectIsolationErrorCode, readonly detail?: string) {
+    super(detail ?? code)
   }
 }
 
