@@ -5,6 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SessionManager } from './sessions'
 import { ProjectIsolation } from './projectIsolation'
 import { projectIsolationSupported } from './projectIsolationCommands'
+import { windowsIsolationAvailability } from './windowsIsolationProbe'
+import type { WindowsIsolationAvailability } from '../src/shared/windowsIsolationProbe'
 import { SettingsStore } from './settings'
 import { detectInitialLocale } from './initialLocale'
 import { defaultShellId, detectShells } from './shells'
@@ -86,6 +88,7 @@ let win: BrowserWindow | null = null
 let manager: SessionManager | null = null
 let settings: SettingsStore | null = null
 let shellChoices: ShellChoice[] = []
+let windowsIsolation: WindowsIsolationAvailability | undefined
 let demoStarted = false
 let appConfig: AppConfig = validateAppConfig(null)
 
@@ -138,6 +141,7 @@ function bootInfo(): BootInfo {
     sessions: manager?.list() ?? [],
     shells: shellChoices,
     ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
+    ...(windowsIsolation ? { windowsIsolation } : {}),
     limits: runtimeLimits(appConfig),
   }
 }
@@ -396,6 +400,8 @@ function start(): void {
   shellChoices = detectShells()
   if (!settings.data.lastShellId) settings.data.lastShellId = defaultShellId(shellChoices)
 
+  startupStep = 'windows-isolation'
+  windowsIsolation = windowsIsolationAvailability()
   startupStep = 'sessions'
   manager = new SessionManager({
     getWindow: currentWindow,

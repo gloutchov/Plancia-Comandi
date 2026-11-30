@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.4.0**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
+Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.5.0**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
 
 **Sommario**
 
@@ -51,6 +51,7 @@ Plancia-Comandi/
 |   |-- projectIsolationCommands.ts  Limiti e argomenti dei comandi nativi Seatbelt
 |   |-- projectWorkspaces.ts         Copia Git e gestione dei volumi APFS persistenti
 |   |-- projectDocker.ts             Contenitore locale senza rete e verifica gRPC FUSE
+|   |-- windowsIsolationProbe.ts     Probe Windows di build, MXC, WSL e Docker per-user; profili spenti
 |   |-- settings.ts                  Preferenze, default, validazione e migrazione
 |   |-- initialLocale.ts             Prima lingua di sistema, fallback EN e override salvato
 |   |-- settingsFile.ts              Lettura limitata, recupero .bak, blocco scritture e migrazione
@@ -347,7 +348,7 @@ release/                          Pacchetti generati; ignorati da Git
 
 ## English
 
-This map describes Plancia Comandi **0.4.0** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
+This map describes Plancia Comandi **0.5.0** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
 
 **Contents**
 
@@ -396,6 +397,7 @@ Plancia-Comandi/
 |   |-- projectIsolationCommands.ts  Native command limits and Seatbelt arguments
 |   |-- projectWorkspaces.ts         Git copy and management of persistent APFS volumes
 |   |-- projectDocker.ts             Local offline container and gRPC FUSE check
+|   |-- windowsIsolationProbe.ts     Windows build, MXC, WSL and per-user Docker probe; profiles off
 |   |-- settings.ts                  Preferences, defaults, validation and migration
 |   |-- initialLocale.ts             Primary system language, EN fallback and saved override
 |   |-- settingsFile.ts              Bounded reads, .bak recovery, write protection and migration

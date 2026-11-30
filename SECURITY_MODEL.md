@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.4.0** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
+Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.5.0** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
 
 **Sommario**
 
@@ -33,6 +33,8 @@ File di riferimento: [main](electron/main.ts), [preload](electron/preload.ts), [
 I profili M44, disponibili nei sorgenti su macOS ARM64, applicano due confini distinti. Il profilo Seatbelt limita le scritture del processo e dei figli al volume APFS del progetto e consente la lettura dei file accessibili all’utente. La sandbox parte da una policy che nega l’accesso ai servizi locali via Mach e socket Unix; conserva TCP/UDP. La protezione copre le scritture dirette della sessione, mentre i servizi raggiungibili in rete restano soggetti ai loro permessi. Apple ha deprecato `sandbox-exec`; se il launcher non funziona, l’app rifiuta l’avvio protetto.
 
 Per l’ambiente isolato, il main usa il socket Unix del Docker Desktop locale. Richiede gRPC FUSE e un’immagine locale Linux ARM64 con Git, con il solo volume opzionale `/git`, sostituito da un tmpfs effimero. Il container usa un solo bind mount del progetto, home e temporanei effimeri, root in sola lettura, nessuna rete, capability rimosse e `no-new-privileges`. Le credenziali, i socket e le directory personali dell’host non vengono montati. L’eccezione Git per la proprietà del mount si applica soltanto a `/project` dentro il container. La fiducia include Docker Desktop, macOS e l’immagine locale scelta. L’app non scarica immagini e non modifica Docker Desktop.
+
+Su Windows i profili protetti non sono selezionabili. Il boot legge build e UBR, la presenza di `processmodel.dll`, la chiave `Lxss` e due percorsi per-utente di `docker.exe`. Non crea un Job Object, non avvia WSL o Docker e non apre una sessione protetta. Il job di libuv ha `KILL_ON_JOB_CLOSE` ma anche `SILENT_BREAKAWAY_OK`, quindi non trattiene i discendenti. La chiusura Windows resta `taskkill /T` e poi `pty.kill`.
 
 Le copie sono volumi APFS distinti e persistono nelle cartelle dati dell’app. La separazione del filesystem impedisce hard link verso i volumi esterni. Il main serializza l’uso della stessa cartella e valida il profilo sul canale esistente di creazione. La copia richiede selezione esplicita. In caso di errore la UI riceve un codice localizzato, senza stdout, stderr o percorsi nei log. Lo smontaggio usa il percorso normale e conserva l’immagine se un processo la tiene occupata.
 
@@ -277,7 +279,7 @@ Questi esiti sono la base del [piano M5–M9](PLAN.md#21-milestone-di-sicurezza-
 
 ## English
 
-This document describes controls observable in Plancia Comandi **0.4.0** source and remaining limitations. It documents implemented behavior rather than certifying security.
+This document describes controls observable in Plancia Comandi **0.5.0** source and remaining limitations. It documents implemented behavior rather than certifying security.
 
 **Contents**
 
@@ -308,6 +310,8 @@ Source references: [main](electron/main.ts), [preload](electron/preload.ts), [se
 The M44 source profiles on macOS ARM64 enforce two different boundaries. Seatbelt limits writes from the session and its children to the project's APFS volume and allows reads of files available to the user. Its default-deny policy restricts Mach services and Unix sockets and allows TCP/UDP. This protection covers direct writes from the session. Network services still apply their own permissions. Apple has deprecated `sandbox-exec`. The app refuses protected startup if the launcher fails.
 
 For the isolated environment, the main process uses the local Docker Desktop Unix socket. It requires gRPC FUSE and a local Linux ARM64 image with Git. Its only permitted image-declared volume, `/git`, is replaced by an ephemeral tmpfs. The container has one project bind mount, an ephemeral home and temporary directories, a read-only root, disabled networking, dropped capabilities, and `no-new-privileges`. Host credentials, sockets, and personal directories are not mounted. The Git ownership exception applies only to `/project` inside the container. The trust boundary includes Docker Desktop, macOS, and the selected local image. The app neither downloads images nor changes Docker Desktop settings.
+
+On Windows the protected profiles are not selectable. Boot reads the build and UBR, whether `processmodel.dll` exists, the `Lxss` key and two per-user `docker.exe` paths. It does not create a Job Object, start WSL or Docker, or open a protected session. libuv's job has `KILL_ON_JOB_CLOSE` and also `SILENT_BREAKAWAY_OK`, so it does not keep descendants. Windows close remains `taskkill /T` and then `pty.kill`.
 
 Copies use distinct APFS volumes and persist in application data. The filesystem boundary prevents hard links to external volumes. The main process serializes use of the same folder and validates the profile on the existing create channel. Creating or opening a copy requires an explicit selection. Startup failures return a localized code and logs omit stdout, stderr, and paths. Normal unmounting preserves the image if another process keeps it busy.
 

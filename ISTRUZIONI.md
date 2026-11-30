@@ -1,6 +1,6 @@
 # Manuale utente — Plancia Comandi
 
-Questo manuale descrive Plancia Comandi **0.4.0** (Electron 45.4.1 e Fit 0.11), un’app desktop per usare più terminali reali e seguirne l'attività. L'app è in sviluppo iniziale; i limiti indicati qui sono parte del comportamento attuale. La traduzione completa è in [INSTRUCTIONS.md](INSTRUCTIONS.md).
+Questo manuale descrive Plancia Comandi **0.5.0** in sviluppo (Electron 45.4.1 e Fit 0.11; release pubblicate 0.4.0 su macOS e 0.3.20 su Windows), un’app desktop per usare più terminali reali e seguirne l'attività. L'app è in sviluppo iniziale; i limiti indicati qui sono parte del comportamento attuale. La traduzione completa è in [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 C14 aggiunge la quotatura specifica per le sessioni fish; la prova personale e 17 confronti nativi con fish 4.9.3 sono riusciti. La release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) con Electron 45.3.2 è pubblicata con installer/portable Windows x64 e DMG/ZIP macOS ARM64, non firmati e con SHA-256. C13 corregge la quotatura PowerShell dei percorsi con apostrofi Unicode. Il confronto nativo richiesto è riuscito su Windows PowerShell 5.1.26100.33648 e PowerShell 7.6.9, 46 casi per motore; non cambiano i controlli o il formato delle preferenze.
 
@@ -63,7 +63,7 @@ Si apre la finestra desktop. Vite serve anche `http://127.0.0.1:47231/`, ma la p
 
 ### 2.3 Pacchetti compilati
 
-La versione **0.4.0** prevede DMG e ZIP per macOS Apple Silicon con manifest SHA-256. Per Windows x64, la **0.3.20** offre l’installer NSIS e l’eseguibile portabile con il relativo manifest. I pacchetti della 0.3.20 sono stati verificati sui runner GitHub. Su un PC Windows è stata verificata anche l’icona nella barra per l’app aggiornata dalla 0.3.19 e per la portabile scaricata dalla release. AppImage e DEB Linux restano target per chi compila dai sorgenti. Il portabile si avvia senza installer. Le preferenze restano nella cartella dati dell’app.
+I sorgenti **0.5.0** non sono una release pubblicata. La versione **0.4.0** prevede DMG e ZIP per macOS Apple Silicon con manifest SHA-256. Per Windows x64, la **0.3.20** offre l’installer NSIS e l’eseguibile portabile con il relativo manifest. I pacchetti della 0.3.20 sono stati verificati sui runner GitHub. Su un PC Windows è stata verificata anche l’icona nella barra per l’app aggiornata dalla 0.3.19 e per la portabile scaricata dalla release. AppImage e DEB Linux restano target per chi compila dai sorgenti. Il portabile si avvia senza installer. Le preferenze restano nella cartella dati dell’app.
 
 Dopo avere verificato il file per il tuo sistema e la tua architettura, segui le note della release: su macOS apri il DMG e copia l'app in Applicazioni, oppure estrai l'app dallo ZIP; su Windows avvia l'installer e scegli la cartella oppure usa l'eseguibile portabile; su Linux apri il DEB con il gestore pacchetti o assegna all'AppImage il permesso di esecuzione tramite le proprietà del file e avvialo. Installer e portable Windows sono stati provati sul runner GitHub, DMG e ZIP su macOS ARM64 con profili isolati; le procedure Linux restano da verificare.
 
@@ -122,7 +122,7 @@ Dalla release 0.3.12, su macOS puoi spostare la finestra prendendola dal titolo 
 
 ### 3.1 Profili di progetto su macOS
 
-Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano.
+Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano. Su Windows **Nuova sessione** non offre ancora i profili protetti. L’app annota solo build, presenza di `processmodel.dll`, chiave WSL e un `docker.exe` per-utente; non avvia WSL, Docker o un container.
 
 | Profilo | Come funziona |
 | --- | --- |

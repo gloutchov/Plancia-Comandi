@@ -120,6 +120,15 @@ export interface BootInfo {
   sessions: SessionInfo[]
   shells: ShellChoice[]
   projectIsolationAvailable?: boolean
+  /** Windows host facts. Protected levels stay false until a later M45 batch. */
+  windowsIsolation?: {
+    build: number | null
+    updateBuildRevision: number | null
+    mxcProcessContainer: boolean
+    wsl: boolean
+    dockerPerUser: boolean
+    levels: { projectWrite: false; isolated: false }
+  }
   limits: {
     maxSessions: number
     maxPasteChars: number

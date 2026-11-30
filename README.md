@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.4.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti 0.4.0 sono per macOS Apple Silicon. Per Windows x64 sono disponibili installer e portabile della 0.3.20. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
+**Sorgenti 0.5.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** La 0.5.0 non è una release. I pacchetti pubblicati 0.4.0 sono per macOS Apple Silicon. Per Windows x64 restano installer e portabile della 0.3.20. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -218,7 +218,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.4.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** The 0.4.0 packages are for Apple Silicon macOS. Windows x64 has the 0.3.20 installer and portable package. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
+**Source 0.5.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** 0.5.0 is not a release. The published 0.4.0 packages are for Apple Silicon macOS. Windows x64 still has the 0.3.20 installer and portable package. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
