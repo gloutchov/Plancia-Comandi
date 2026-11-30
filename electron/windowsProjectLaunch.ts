@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { ProjectIsolationError } from './projectIsolationCommands'
+import type { WindowsIsolationAvailability } from '../src/shared/windowsIsolationProbe'
 import type { ProtectedLaunch } from './projectIsolation'
 import type { ShellChoice } from '../src/shared/types'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperInstallDecision, helperPtyArguments,
   helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
   parseGrantRecord, projectGrantRecord, projectWriteDirectoryProblem, rejectProjectEntry,
-  sameWindowsPath, sha256Hex, syntheticWriteSid, type ProjectWriteRoots,
+  sameWindowsPath, selectWindowsWriteBackend, sha256Hex, syntheticWriteSid, type ProjectWriteRoots,
 } from '../src/shared/windowsProjectWrite'
 
 const TREE_LIMIT = 20_000
@@ -249,6 +250,7 @@ export async function prepareWindowsProjectWrite(input: {
   systemRoot: string
   roots?: ProjectWriteRoots
   placement?: 'resources' | 'portable'
+  availability?: WindowsIsolationAvailability
 }, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<ProtectedLaunch> {
   if (projectWriteDirectoryProblem(input.cwd) === 'wildcard' || !absoluteWindowsPath(input.cwd) || !absoluteWindowsPath(input.shell.command)) {
     throw new ProjectIsolationError('bad-cwd')
@@ -257,6 +259,11 @@ export async function prepareWindowsProjectWrite(input: {
   const info = await io.lstat(real)
   if (!info?.isDirectory || info.isSymbolicLink || info.isReparsePoint) throw new ProjectIsolationError('bad-cwd')
   if (projectWriteDirectoryProblem(real, input.roots ?? {})) throw new ProjectIsolationError('bad-cwd')
+  // MXC ProcessContainer is preferred only after a proven ConPTY stdio trial.
+  // That trial is not proven on windows-2025, so this stays on the batch 1 helper.
+  if (selectWindowsWriteBackend(input.availability) === 'mxc') {
+    // No container launcher exists yet. The helper below is the automatic fallback.
+  }
   // Hard links and junctions are visible to lstat and do not require the helper.
   // --scan-reparse runs only after the SHA-256 check, on the verified exe.
   await rejectLinkedEntries(io, real)

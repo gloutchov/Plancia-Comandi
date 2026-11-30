@@ -3,6 +3,21 @@ import path from 'node:path'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import { absoluteWindowsPath, projectWriteDirectoryProblem, unsafeWindowsPath } from './windowsPathPolicy'
 
+/**
+ * The ConPTY stdio-inherit trial inside ProcessContainer has not been run.
+ * windows-2025 is Windows Server and does not prove that prototype, so project-write
+ * stays on the batch 1 helper until this is set after a successful Windows trial.
+ */
+export const MXC_CONPTY_STDIO_PROVEN = false
+
+export type WindowsWriteBackend = 'batch1' | 'mxc'
+
+/** MXC only when the probe sees ProcessContainer and the ConPTY prototype is proven. Otherwise batch 1. */
+export function selectWindowsWriteBackend(probe: WindowsIsolationAvailability | undefined, conptyPrototypeOk = MXC_CONPTY_STDIO_PROVEN): WindowsWriteBackend {
+  if (conptyPrototypeOk && probe && !probe.timedOut && probe.mxcProcessContainer) return 'mxc'
+  return 'batch1'
+}
+
 export { absoluteWindowsPath, projectWriteDirectoryProblem, sameWindowsPath, windowsPathsOverlap, type ProjectWriteRoots } from './windowsPathPolicy'
 
 /**

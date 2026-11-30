@@ -52,7 +52,7 @@ Plancia-Comandi/
 |   |-- projectIsolationCommands.ts  Limiti e argomenti dei comandi nativi Seatbelt
 |   |-- projectWorkspaces.ts         Copia Git e gestione dei volumi APFS persistenti
 |   |-- projectDocker.ts             Contenitore locale senza rete e verifica gRPC FUSE
-|   |-- windowsIsolationProbe.ts     Probe Windows di build, MXC, WSL e Docker per-user; profili spenti
+|   |-- windowsIsolationProbe.ts     Probe Windows di build, MXC, WSL e Docker per-user; la scrittura di progetto resta sul batch 1 finché il prototipo ConPTY non è provato
 |   |-- settings.ts                  Preferenze, default, validazione e migrazione
 |   |-- initialLocale.ts             Prima lingua di sistema, fallback EN e override salvato
 |   |-- settingsFile.ts              Lettura limitata, recupero .bak, blocco scritture e migrazione
@@ -399,7 +399,7 @@ Plancia-Comandi/
 |   |-- projectIsolationCommands.ts  Native command limits and Seatbelt arguments
 |   |-- projectWorkspaces.ts         Git copy and management of persistent APFS volumes
 |   |-- projectDocker.ts             Local offline container and gRPC FUSE check
-|   |-- windowsIsolationProbe.ts     Windows build, MXC, WSL and per-user Docker probe; profiles off
+|   |-- windowsIsolationProbe.ts     Windows build, MXC, WSL and per-user Docker probe; project-write stays on batch 1 until the ConPTY prototype is proven
 |   |-- settings.ts                  Preferences, defaults, validation and migration
 |   |-- initialLocale.ts             Primary system language, EN fallback and saved override
 |   |-- settingsFile.ts              Bounded reads, .bak recovery, write protection and migration
