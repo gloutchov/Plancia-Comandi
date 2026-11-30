@@ -7,7 +7,7 @@ import { ProjectIsolation } from './projectIsolation'
 import { projectIsolationSupported } from './projectIsolationCommands'
 import { windowsIsolationAvailability } from './windowsIsolationProbe'
 import type { WindowsIsolationAvailability } from '../src/shared/windowsIsolationProbe'
-import { helperSource, parseSha256Manifest, projectWriteReady } from '../src/shared/windowsProjectWrite'
+import { helperSource, localHelperPaths, parseSha256Manifest, projectWriteReady, type ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
 import { SettingsStore } from './settings'
 import { detectInitialLocale } from './initialLocale'
 import { defaultShellId, detectShells } from './shells'
@@ -137,6 +137,20 @@ function windowsHelperPaths(): { sourceExe: string, sourceManifest: string } {
   return { sourceExe: source.exe, sourceManifest: source.manifest }
 }
 
+function windowsProjectRoots(): ProjectWriteRoots {
+  const localAppData = process.env.LOCALAPPDATA || ''
+  const helpers = localHelperPaths(localAppData)
+  return {
+    userProfile: process.env.USERPROFILE || app.getPath('home'),
+    appData: process.env.APPDATA || app.getPath('appData'),
+    localAppData,
+    systemRoot: process.env.SystemRoot || process.env.windir,
+    programFiles: [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter((item): item is string => Boolean(item)),
+    installDir: app.isPackaged ? path.win32.dirname(process.resourcesPath) : process.cwd(),
+    helpersDir: helpers?.directory,
+  }
+}
+
 function windowsProjectWriteAvailable(): boolean {
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) return false
   const source = windowsHelperPaths()
@@ -159,6 +173,7 @@ function bootInfo(): BootInfo {
     sessions: manager?.list() ?? [],
     shells: shellChoices,
     ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
+    ...(process.platform === 'win32' ? { windowsProjectWriteRoots: windowsProjectRoots() } : {}),
     ...(windowsProjectWriteAvailable() ? { windowsProjectWriteAvailable: true } : {}),
     ...(windowsIsolation ? { windowsIsolation } : {}),
     limits: runtimeLimits(appConfig),
@@ -443,6 +458,7 @@ function start(): void {
         localAppData: process.env.LOCALAPPDATA,
         ...windowsHelperPaths(),
         systemRoot: process.env.SystemRoot || 'C:\\Windows',
+        roots: windowsProjectRoots(),
       },
     } : {}),
   })

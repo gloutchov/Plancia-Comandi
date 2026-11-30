@@ -8,6 +8,7 @@ release
 .vite
 out
 prebuilds/
+.plancia-tmp/
 
 # Local environment files and private keys; keep the example template trackable.
 .env

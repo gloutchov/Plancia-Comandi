@@ -480,6 +480,7 @@ function Workspace({ boot }: { boot: BootInfo }) {
           initialCwd={settings.lastCwd || boot.home}
           projectIsolationAvailable={boot.projectIsolationAvailable}
           windowsProjectWrite={boot.windowsProjectWriteAvailable}
+          windowsProjectWriteRoots={boot.windowsProjectWriteRoots}
           onCancel={() => setNewOpen(false)}
           onCreate={async (input) => {
             openingSession.current = true

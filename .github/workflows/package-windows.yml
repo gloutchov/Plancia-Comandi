@@ -63,7 +63,8 @@ jobs:
           if (-not $vs) { throw 'Visual C++ tools not found' }
           New-Item -ItemType Directory -Force -Path prebuilds/win32-x64 | Out-Null
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE /Foprebuilds\win32-x64\plancia-win-launch.obj native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch.exe /link /GUARD:CF advapi32.lib kernel32.lib && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE /DPLANCIA_LAUNCH_SMOKE /Foprebuilds\win32-x64\plancia-win-launch-smoke.obj native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch-smoke.exe /link /GUARD:CF advapi32.lib kernel32.lib"
-          node -e "const fs=require('node:fs');const crypto=require('node:crypto');const file='prebuilds/win32-x64/plancia-win-launch.exe';const hash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');fs.writeFileSync(file+'.sha256', hash+'\n');const config=fs.readFileSync('electron-builder.json5','utf8');if(config.includes('plancia-win-launch-smoke')) throw new Error('the smoke executable must not be packaged');if(!config.includes('perMachine: false')||config.includes('requestedExecutionLevel')&&config.includes('admin')) throw new Error('the NSIS package must stay per-user without an administrator execution level')"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node -e "const fs=require('node:fs');const crypto=require('node:crypto');const file='prebuilds/win32-x64/plancia-win-launch.exe';fs.writeFileSync(file+'.sha256', crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')+'\n')"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Resolve the source executable name including spaces
         working-directory: app
@@ -94,6 +95,7 @@ jobs:
         run: |
           node ../tooling/scripts/package-windows.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node -e "const fs=require('node:fs');const crypto=require('node:crypto');const path=require('node:path');const dir='release/win-unpacked/resources/helpers';const names=fs.readdirSync(dir).sort();if(names.join('|')!=='plancia-win-launch.exe|plancia-win-launch.exe.sha256') throw new Error('helpers must contain exactly the exe and the manifest');const hash=crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'plancia-win-launch.exe'))).digest('hex');const manifest=fs.readFileSync(path.join(dir,'plancia-win-launch.exe.sha256'),'utf8').trim().split(/\s+/)[0].toLowerCase();if(hash!==manifest) throw new Error('helper sha256 does not match the manifest');function walk(folder){for(const ent of fs.readdirSync(folder,{withFileTypes:true})){if(/smoke/i.test(ent.name)) throw new Error('smoke file packaged');if(ent.isDirectory()) walk(path.join(folder,ent.name));}}walk('release/win-unpacked');"
       - name: Prepare the open-fuse twin from the finished unpacked app
         run: node tooling/scripts/prepare-open-fuse-twin.mjs app/release/win-unpacked
       - name: Verify initial system language and preserved overrides on the twin

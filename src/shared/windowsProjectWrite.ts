@@ -12,8 +12,6 @@ export const LAUNCHER_TOKEN = 0x5002
 export const LAUNCHER_JOB = 0x5003
 export const LAUNCHER_PROCESS = 0x5004
 
-const BLOCKED_WIN32 = new Set([5, 1260, 4551])
-
 /**
  * Authority 9 is the SECURITY_RESOURCE_MANAGER_AUTHORITY constant in winnt.h.
  * https://learn.microsoft.com/en-us/windows/win32/secauthz/sid-components does not
@@ -39,6 +37,52 @@ export function validWriteSid(sid: string): boolean {
 /** A local `X:\` path. UNC, `\\?\` and `\\.\` are rejected. */
 export function absoluteWindowsPath(value: string): boolean {
   return /^[A-Za-z]:\\/.test(value)
+}
+
+const UNSAFE_PATH = /[*?<>|\u0000-\u001f]/
+
+export interface ProjectWriteRoots {
+  userProfile?: string
+  appData?: string
+  localAppData?: string
+  systemRoot?: string
+  programFiles?: readonly string[]
+  installDir?: string
+  helpersDir?: string
+}
+
+function windowsKey(value: string): string {
+  return path.win32.normalize(value).replace(/[\\/]+$/, '').toLowerCase()
+}
+
+function sameOrInside(candidate: string, root: string): boolean {
+  return candidate === root || candidate.startsWith(root + '\\')
+}
+
+function sameOrAncestor(candidate: string, root: string): boolean {
+  return candidate === root || root.startsWith(candidate + '\\')
+}
+
+/**
+ * The chosen folder must not be a volume root, the user profile or one of its
+ * ancestors, AppData, Windows, Program Files, the install directory, or the
+ * helper directory. Wildcards are rejected because icacls expands them.
+ */
+export function projectWriteDirectoryProblem(realPath: string, roots: ProjectWriteRoots = {}): 'wildcard' | 'path' | 'volume-root' | 'profile' | 'app-data' | 'windows' | 'program-files' | 'install' | 'helpers' | null {
+  if (UNSAFE_PATH.test(realPath)) return 'wildcard'
+  if (!absoluteWindowsPath(realPath)) return 'path'
+  const target = windowsKey(realPath)
+  if (/^[a-z]:$/.test(target)) return 'volume-root'
+  const profile = roots.userProfile && absoluteWindowsPath(roots.userProfile) ? windowsKey(roots.userProfile) : ''
+  if (profile && sameOrAncestor(target, profile)) return 'profile'
+  const contained = (value: string | undefined) => Boolean(value && absoluteWindowsPath(value) && sameOrInside(target, windowsKey(value)))
+  const covers = (value: string | undefined) => Boolean(value && absoluteWindowsPath(value) && sameOrAncestor(target, windowsKey(value)))
+  if (contained(roots.helpersDir) || covers(roots.helpersDir)) return 'helpers'
+  if (contained(roots.appData) || covers(roots.appData) || contained(roots.localAppData) || covers(roots.localAppData)) return 'app-data'
+  if (contained(roots.systemRoot)) return 'windows'
+  if ((roots.programFiles ?? []).some(item => contained(item))) return 'program-files'
+  if (contained(roots.installDir)) return 'install'
+  return null
 }
 
 export function windowsPowerShellCommand(systemRoot: string | undefined): string {
@@ -160,9 +204,17 @@ export function readStoredSid(text: string): string | null {
  * It does not reset the DACL and it does not request elevation.
  */
 export function icaclsGrantArguments(directory: string, sid: string): string[] | null {
+  if (projectWriteDirectoryProblem(directory) === 'wildcard' || projectWriteDirectoryProblem(directory) === 'path') return null
   if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
   if (directory.includes('"')) return null
   return [directory, '/grant', `*${sid}:(OI)(CI)M`]
+}
+
+/** Protected DACL: no inherited ACEs, only the current user and SYSTEM. */
+export function helpersDaclArguments(directory: string, userSid: string): string[] | null {
+  if (!absoluteWindowsPath(directory) || !/^S-1-5(?:-\d+)+$/.test(userSid)) return null
+  if (UNSAFE_PATH.test(directory) || directory.includes('"')) return null
+  return [directory, '/inheritance:r', '/grant:r', `*${userSid}:(OI)(CI)F`, '*S-1-5-18:(OI)(CI)F']
 }
 
 export function helperArguments(cwd: string, shell: string, args: readonly string[], sid: string): string[] | null {
@@ -186,10 +238,27 @@ export function helperPtyArguments(cwd: string, shell: string, args: readonly st
  * with no errno. 5 is access denied, 1260 is AppLocker policy, 4551 is a WDAC integrity block.
  * A blocked helper is a hard failure: the session is not opened as Standard.
  */
-export function helperBlocked(error: { message?: string } | null | undefined): boolean {
+/** node-pty throws this from conpty.cc during the synchronous pty.connect call. */
+export function helperBlockedCode(error: { message?: string } | null | undefined): 5 | 1260 | 4551 | null {
   const match = /Cannot create process, error code: (\d+)/.exec(error?.message ?? '')
-  if (!match) return false
-  return BLOCKED_WIN32.has(Number(match[1]))
+  if (!match) return null
+  const code = Number(match[1])
+  if (code === 5 || code === 1260 || code === 4551) return code
+  return null
+}
+
+export function helperBlocked(error: { message?: string } | null | undefined): boolean {
+  return helperBlockedCode(error) !== null
+}
+
+/** Launcher failures after the shell was created. 0x5005 is kept for an older helper. */
+export function launcherFailureCode(exitCode: number): 'launcher-usage' | 'launcher-token' | 'launcher-job' | 'launcher-process' | 'launcher-control' | null {
+  if (exitCode === 0x5001) return 'launcher-usage'
+  if (exitCode === 0x5002) return 'launcher-token'
+  if (exitCode === 0x5003) return 'launcher-job'
+  if (exitCode === 0x5004) return 'launcher-process'
+  if (exitCode === 0x5005) return 'launcher-control'
+  return null
 }
 
 export interface ProjectEntry {

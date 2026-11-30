@@ -32,6 +32,7 @@ describe('protected local diagnostics', () => {
     expect(JSON.parse(text)).toEqual({ at: expect.any(String), event: 'pty-spawn-failed', code: 'ENOENT' })
     expect(text).not.toContain(PRIVATE)
     expect(text).not.toContain(SECRET)
+    expect(diagnosticEntry('project-isolation-failed', new Error('EPERM C:\\Users\\SyntheticUser\\proj'))).not.toContain('SyntheticUser')
     expect(JSON.parse(diagnosticEntry('settings-write-failed', { code: 'EACCES', syscall: 'rename' }))).toMatchObject({ code: 'EACCES', operation: 'rename' })
   })
 

@@ -15,6 +15,8 @@ export interface ProtectedLaunch {
   env: NodeJS.ProcessEnv
   /** Prebuilt Windows command line for node-pty. An argv array would split a quoted Program Files path. */
   windowsCommandLine?: string
+  /** SHA-256 of the helper that will be started. Shown to the user if policy blocks it. */
+  helperSha?: string
   release(): Promise<void>
 }
 

@@ -122,6 +122,7 @@ export interface BootInfo {
   projectIsolationAvailable?: boolean
   /** Windows project-write can be offered. Isolated stays off. The network stays open. */
   windowsProjectWriteAvailable?: boolean
+  windowsProjectWriteRoots?: import('./windowsProjectWrite').ProjectWriteRoots
   /** Windows host facts. Protected levels stay false until a later M45 batch. */
   windowsIsolation?: {
     build: number | null

@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { SessionManager } from '../../electron/sessions'
+import { prepareWindowsProjectWrite } from '../../electron/windowsProjectLaunch'
+import { SettingsStore } from '../../electron/settings'
+import { APP_CONFIG_DEFAULTS } from './appConfig'
+
+const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+afterEach(() => {
+  Object.defineProperty(process, 'platform', platform)
+})
+
+function manager(spawn: ReturnType<typeof vi.fn>, prepare: typeof prepareWindowsProjectWrite) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-win-open-'))
+  const settings = new SettingsStore(root, { userData: path.join(root, 'profile'), appData: root, maxBytes: 262_144 })
+  const session = new SessionManager({
+    getWindow: () => null,
+    settings,
+    shells: [{ id: 'cmd', labelKey: 'shellCmd', command: 'C:\\Windows\\System32\\cmd.exe', args: ['/d'] }],
+    home: 'C:\\Users\\me',
+    notify: () => undefined,
+    maxWriteChars: 200_000,
+    statusPatternLimits: APP_CONFIG_DEFAULTS.statusPatterns,
+    childPollingLimits: APP_CONFIG_DEFAULTS.childPolling,
+    sessionLimits: APP_CONFIG_DEFAULTS.sessions,
+    processSnapshotLimits: APP_CONFIG_DEFAULTS.processSnapshot,
+    windowsProjectWrite: {
+      localAppData: 'C:\\Users\\me\\AppData\\Local',
+      sourceExe: 'C:\\source\\plancia-win-launch.exe',
+      sourceManifest: 'C:\\source\\plancia-win-launch.exe.sha256',
+      systemRoot: 'C:\\Windows',
+      roots: { userProfile: 'C:\\Users\\me' },
+      prepare,
+    },
+  }, { spawn } as unknown as typeof import('node-pty'))
+  return { session, root }
+}
+
+describe('Windows project-write session open', () => {
+  it('does not open a Standard session when the helper is blocked or the mode is isolated', async () => {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    const spawn = vi.fn(() => { throw new Error('Cannot create process, error code: 1260') })
+    const prepare = vi.fn(async () => ({
+      mode: 'project-write' as const,
+      command: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-aaaaaaaa.exe',
+      args: [],
+      windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+      helperSha: 'a'.repeat(64),
+      directory: root,
+      env: {},
+      release: async () => undefined,
+    }))
+    const { session, root } = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
+    prepare.mockImplementation(async () => ({
+      mode: 'project-write' as const,
+      command: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-aaaaaaaa.exe',
+      args: [],
+      windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+      helperSha: 'a'.repeat(64),
+      directory: root,
+      env: {},
+      release: async () => undefined,
+    }))
+    try {
+      const blocked = await session.open({ mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd' })
+      expect(blocked).toEqual({ ok: false, error: `helper-blocked:1260:${'a'.repeat(64)}` })
+      expect(session.list()).toEqual([])
+      expect(spawn).toHaveBeenCalledOnce()
+      const isolated = await session.open({ mode: 'isolated', cwd: 'D:\\work\\app', shellId: 'cmd' })
+      expect(isolated).toEqual({ ok: false, error: 'project-isolation-unavailable' })
+      expect(spawn).toHaveBeenCalledOnce()
+      expect(prepare).toHaveBeenCalledOnce()
+    } finally { session.dispose() }
+  })
+})

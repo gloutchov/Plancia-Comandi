@@ -15,9 +15,10 @@ import type { ProjectIsolation, ProtectedLaunch } from './projectIsolation'
 import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
 import { migrateWindowsShellId } from '../src/shared/shellSelection'
-import { absoluteWindowsPath, helperBlocked } from '../src/shared/windowsProjectWrite'
+import { absoluteWindowsPath, helperBlockedCode, launcherFailureCode } from '../src/shared/windowsProjectWrite'
 import { prepareWindowsProjectWrite } from './windowsProjectLaunch'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
+import type { ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
 import {
   ActivityTracker,
   TitleParser,
@@ -135,6 +136,8 @@ export class SessionManager {
         sourceExe: string
         sourceManifest: string
         systemRoot: string
+        roots: ProjectWriteRoots
+        prepare?: typeof prepareWindowsProjectWrite
       }
     },
     ptyModule: PtyModule | null = loadPty(),
@@ -233,6 +236,8 @@ export class SessionManager {
     sourceExe: string
     sourceManifest: string
     systemRoot: string
+    roots: ProjectWriteRoots
+    prepare?: typeof prepareWindowsProjectWrite
   }): Promise<CreateResult> {
     const shell = this.selectedShell(input)
     if (!shell) return { ok: false, error: 'bad-shell' }
@@ -240,7 +245,8 @@ export class SessionManager {
     if (!absoluteWindowsPath(requested)) return { ok: false, error: 'bad-cwd' }
     let launch: ProtectedLaunch | undefined
     try {
-      launch = await prepareWindowsProjectWrite({
+      const prepare = paths.prepare ?? prepareWindowsProjectWrite
+      launch = await prepare({
         cwd: requested, shell, env: childEnv(), ...paths,
       })
       if (this.projectStopping) return { ok: false, error: 'project-protection-failed' }
@@ -359,8 +365,12 @@ export class SessionManager {
     } catch (error) {
       session.screen?.dispose()
       reportDiagnostic('pty-spawn-failed', error)
-      if (launch?.windowsCommandLine && helperBlocked(error instanceof Error ? error : { message: '' })) {
-        return { ok: false, error: 'helper-blocked' }
+      // conpty.cc throws "Cannot create process, error code: N" from pty.connect
+      // before spawn returns, so this catch is the synchronous failure path.
+      const blocked = helperBlockedCode(error instanceof Error ? error : { message: '' })
+      if (launch?.windowsCommandLine && blocked) {
+        const sha = launch.helperSha ?? ''
+        return { ok: false, error: sha ? `helper-blocked:${blocked}:${sha}` : 'helper-blocked' }
       }
       return { ok: false, error: 'pty-spawn-failed' }
     }
@@ -490,6 +500,10 @@ export class SessionManager {
     session.patternWarning = undefined
     session.exited = true
     session.exitCode = exitCode
+    if (session.mode === 'project-write') {
+      const launcher = launcherFailureCode(exitCode)
+      if (launcher) session.error = launcher
+    }
     session.phase = 'exited'
     session.reason = 'process-exited'
     session.hasActiveChild = false

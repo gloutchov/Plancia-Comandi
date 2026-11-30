@@ -3,7 +3,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { ShellChoice } from '../src/shared/types'
 import { windowsPowerShellCommand } from '../src/shared/windowsProjectWrite'
-export { migrateWindowsShellId, preselectedShellId } from '../src/shared/shellSelection'
 
 function canRun(file: string): boolean {
   try {

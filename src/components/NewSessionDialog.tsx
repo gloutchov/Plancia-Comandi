@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { shellLabel, translate } from '../shared/i18n'
 import type { CreateSessionInput, Locale, SessionMode, ShellChoice } from '../shared/types'
+import { projectWriteDirectoryProblem, type ProjectWriteRoots } from '../shared/windowsProjectWrite'
 
 export function NewSessionDialog({
   locale,
@@ -9,6 +10,7 @@ export function NewSessionDialog({
   initialCwd,
   projectIsolationAvailable,
   windowsProjectWrite,
+  windowsProjectWriteRoots,
   onCancel,
   onCreate,
 }: {
@@ -18,6 +20,7 @@ export function NewSessionDialog({
   initialCwd: string
   projectIsolationAvailable?: boolean
   windowsProjectWrite?: boolean
+  windowsProjectWriteRoots?: ProjectWriteRoots
   onCancel: () => void
   onCreate: (input: CreateSessionInput) => Promise<string | null>
 }) {
@@ -28,7 +31,9 @@ export function NewSessionDialog({
   const [cwd, setCwd] = useState(initialCwd)
   const [mode, setMode] = useState<SessionMode>('standard')
   const [useWorkspaceCopy, setUseWorkspaceCopy] = useState(false)
+  const [aclConfirmed, setAclConfirmed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const folderRejected = windowsProjectWrite && mode === 'project-write' && projectWriteDirectoryProblem(cwd, windowsProjectWriteRoots) !== null
   const [pending, setPending] = useState(false)
 
   return (
@@ -84,17 +89,29 @@ export function NewSessionDialog({
             ) : null}
           </>
         ) : windowsProjectWrite ? (
+          <>
           <label className="field">
             <span>{t('sessionMode')}</span>
             <select value={mode === 'isolated' ? 'standard' : mode} disabled={pending} onChange={(event) => {
-              setMode(event.target.value as SessionMode)
+              const next = event.target.value as SessionMode
+              setMode(next)
+              setAclConfirmed(false)
               setError(null)
+              if (next === 'project-write' && projectWriteDirectoryProblem(cwd, windowsProjectWriteRoots)) setCwd('')
             }}>
               <option value="standard">{t('sessionStandard')}</option>
               <option value="project-write">{t('sessionProjectWrite')}</option>
             </select>
             {mode === 'project-write' ? <small>{t('sessionWriteHelpWindows')}</small> : null}
           </label>
+          {mode === 'project-write' ? (
+            <label className="check">
+              <input type="checkbox" checked={aclConfirmed} disabled={pending}
+                onChange={(event) => setAclConfirmed(event.target.checked)} />
+              <span>{t('sessionAclConfirm')}</span>
+            </label>
+          ) : null}
+          </>
         ) : null}
         {mode !== 'isolated' ? <label className="field">
           <span>{t('shell')}</span>
@@ -135,7 +152,7 @@ export function NewSessionDialog({
           <button type="button" className="btn" disabled={pending} onClick={onCancel}>
             {t('cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending || !cwd.trim() || !shellId}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !cwd.trim() || !shellId || folderRejected || (windowsProjectWrite && mode === 'project-write' && !aclConfirmed)}>
             {pending ? t('sessionOpening') : t('open')}
           </button>
         </div>

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
-  helperInstallDecision, helperPtyArguments, helperSource, icaclsGrantArguments, localHelperPaths,
+  helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, localHelperPaths,
+  projectWriteDirectoryProblem,
   parseSha256Manifest, projectWriteReady, readStoredSid, rejectProjectEntry, sha256Hex,
   syntheticWriteSid, validWriteSid, windowsCommandLine, windowsPowerShellCommand,
 } from './windowsProjectWrite'
@@ -88,6 +89,23 @@ describe('Windows project-write policy', () => {
     expect(grant).toEqual(['D:\\project', '/grant', `*${sid}:(OI)(CI)M`])
     expect(grant?.join(' ')).not.toMatch(/\/reset|\/T|admin/i)
     expect(icaclsGrantArguments('D:\\project', 'S-1-5-32-544')).toBeNull()
+    expect(icaclsGrantArguments('D:\\work\\*', sid)).toBeNull()
+    const roots = {
+      userProfile: 'C:\\Users\\me', appData: 'C:\\Users\\me\\AppData\\Roaming',
+      localAppData: 'C:\\Users\\me\\AppData\\Local', systemRoot: 'C:\\Windows',
+      programFiles: ['C:\\Program Files', 'C:\\Program Files (x86)'],
+      installDir: 'C:\\Users\\me\\AppData\\Local\\Programs\\Plancia Comandi',
+      helpersDir: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers',
+    }
+    expect(projectWriteDirectoryProblem('C:\\', roots)).toBe('volume-root')
+    expect(projectWriteDirectoryProblem('C:\\Users', roots)).toBe('profile')
+    expect(projectWriteDirectoryProblem('C:\\Users\\me', roots)).toBe('profile')
+    expect(projectWriteDirectoryProblem('C:\\Users\\me\\Projects\\app', roots)).toBeNull()
+    expect(projectWriteDirectoryProblem('C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers', roots)).toBe('helpers')
+    expect(projectWriteDirectoryProblem('C:\\Windows\\System32', roots)).toBe('windows')
+    expect(projectWriteDirectoryProblem('C:\\Program Files\\Git', roots)).toBe('program-files')
+    expect(projectWriteDirectoryProblem('D:\\work\\*', roots)).toBe('wildcard')
+    expect(helpersDaclArguments('C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers', 'S-1-5-21-1-2-3-1001')).toContain('/inheritance:r')
   })
 
   it('reads the Win32 code from node-pty and does not treat a generic error as a block', () => {
