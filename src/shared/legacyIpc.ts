@@ -63,7 +63,7 @@ const STATUS_NUMBERS = [
   'attentionHoldMs',
 ] as const
 const STATUS_LISTS = ['extraIdlePatterns', 'extraBusyPatterns', 'extraAttentionPatterns'] as const
-const CREATE_KEYS = new Set(['name', 'shellId', 'cwd', 'mode', 'useWorkspaceCopy'])
+const CREATE_KEYS = new Set(['name', 'shellId', 'cwd', 'mode', 'useWorkspaceCopy', 'aclConsent', 'aclConsentPath'])
 const SETTINGS_KEYS = new Set([
   'theme',
   'locale',
@@ -177,8 +177,14 @@ function createInput(value: unknown): CreateSessionInput | null {
   const mode = SESSION_MODES.find(item => item === value.mode)
   if ('mode' in value && !mode) return null
   if ('useWorkspaceCopy' in value && (typeof value.useWorkspaceCopy !== 'boolean' || !mode || mode === 'standard')) return null
+  if ('aclConsent' in value || 'aclConsentPath' in value) {
+    if (mode !== 'project-write' || value.aclConsent !== true) return null
+  }
+  const aclConsentPath = 'aclConsentPath' in value ? optionalString(value, 'aclConsentPath', PATH_MAX) : undefined
+  if (aclConsentPath === null) return null
   return { name, shellId, cwd, ...(mode ? { mode } : {}),
-    ...(typeof value.useWorkspaceCopy === 'boolean' ? { useWorkspaceCopy: value.useWorkspaceCopy } : {}) }
+    ...(typeof value.useWorkspaceCopy === 'boolean' ? { useWorkspaceCopy: value.useWorkspaceCopy } : {}),
+    ...(value.aclConsent === true ? { aclConsent: true as const, aclConsentPath } : {}) }
 }
 
 function settingsPatch(value: unknown): SettingsPatch | null {

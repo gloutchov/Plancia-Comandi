@@ -20,11 +20,14 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'project-grpc-required') return translate(locale, 'projectGrpcRequired')
   if (code === 'project-protection-failed') return translate(locale, 'projectProtectionFailed')
   if (code === 'project-acl-timeout') return translate(locale, 'projectAclTimeout')
+  if (code === 'project-acl-consent') return translate(locale, 'projectAclConsent')
+  if (code === 'project-tree-too-large') return translate(locale, 'projectTreeTooLarge')
+  if (code === 'project-hardlink') return translate(locale, 'projectHardlink')
+  if (code === 'project-reparse') return translate(locale, 'projectReparse')
   if (code === 'launcher-usage') return translate(locale, 'launcherUsage')
   if (code === 'launcher-token') return translate(locale, 'launcherToken')
   if (code === 'launcher-job') return translate(locale, 'launcherJob')
   if (code === 'launcher-process') return translate(locale, 'launcherProcess')
-  if (code === 'launcher-control') return translate(locale, 'launcherControl')
   const blocked = /^helper-blocked:(5|1260|4551):([a-f0-9]{64})$/.exec(code)
   if (blocked) {
     const key = blocked[1] === '1260' ? 'helperBlockedPolicy' : blocked[1] === '4551' ? 'helperBlockedIntegrity' : 'helperBlockedAccess'

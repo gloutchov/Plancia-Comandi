@@ -15,7 +15,7 @@ import type { ProjectIsolation, ProtectedLaunch } from './projectIsolation'
 import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
 import { migrateWindowsShellId } from '../src/shared/shellSelection'
-import { absoluteWindowsPath, helperBlockedCode, launcherFailureCode } from '../src/shared/windowsProjectWrite'
+import { absoluteWindowsPath, helperBlockedCode, launcherFailureCode, sameWindowsPath } from '../src/shared/windowsProjectWrite'
 import { prepareWindowsProjectWrite } from './windowsProjectLaunch'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
 import type { ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
@@ -137,6 +137,7 @@ export class SessionManager {
         sourceManifest: string
         systemRoot: string
         roots: ProjectWriteRoots
+        placement?: 'resources' | 'portable'
         prepare?: typeof prepareWindowsProjectWrite
       }
     },
@@ -164,6 +165,7 @@ export class SessionManager {
       } catch {
         // already gone
       }
+      this.releaseProtected(session)
       session.screen?.dispose()
     }
     this.sessions.clear()
@@ -237,12 +239,16 @@ export class SessionManager {
     sourceManifest: string
     systemRoot: string
     roots: ProjectWriteRoots
+    placement?: 'resources' | 'portable'
     prepare?: typeof prepareWindowsProjectWrite
   }): Promise<CreateResult> {
     const shell = this.selectedShell(input)
     if (!shell) return { ok: false, error: 'bad-shell' }
     const requested = input.cwd?.trim() ?? ''
     if (!absoluteWindowsPath(requested)) return { ok: false, error: 'bad-cwd' }
+    if (input.aclConsent !== true || !input.aclConsentPath || !sameWindowsPath(input.aclConsentPath, requested)) {
+      return { ok: false, error: 'project-acl-consent' }
+    }
     let launch: ProtectedLaunch | undefined
     try {
       const prepare = paths.prepare ?? prepareWindowsProjectWrite

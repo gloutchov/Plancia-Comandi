@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { prepareWindowsProjectWrite } from '../electron/windowsProjectLaunch'
 import { helperArguments, helperExecutable, helperPtyArguments, syntheticWriteSid } from '../src/shared/windowsProjectWrite'
 
 const executable = helperExecutable(process.cwd())
@@ -318,6 +319,34 @@ describe('Windows project-write helper', () => {
       stop: () => { child.kill() },
     })
   }, jobTimeout)
+
+  it.skipIf(!onWindows)('rejects a junction and a hard link before changing access', async () => {
+    const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-hard-'))
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-out-'))
+    const junctionRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-junc-'))
+    const request = (cwd: string) => prepareWindowsProjectWrite({
+      cwd,
+      shell: { id: 'cmd', labelKey: 'shellCmd', command: cmd, args: ['/d'] },
+      env: {},
+      localAppData: process.env.LOCALAPPDATA || path.win32.join(root, 'local'),
+      sourceExe: path.join(root, 'unused.exe'),
+      sourceManifest: path.join(root, 'unused.sha256'),
+      systemRoot: systemRoot(),
+    })
+    try {
+      fs.writeFileSync(path.join(root, 'file.txt'), 'x')
+      execFileSync(cmd, ['/d', '/c', 'mklink', '/H', path.join(root, 'hard.txt'), path.join(root, 'file.txt')], { windowsHide: true })
+      await expect(request(root)).rejects.toMatchObject({ code: 'project-hardlink' })
+      fs.writeFileSync(path.join(outside, 'out.txt'), 'y')
+      execFileSync(cmd, ['/d', '/c', 'mklink', '/J', path.join(junctionRoot, 'link'), outside], { windowsHide: true })
+      await expect(request(junctionRoot)).rejects.toMatchObject({ code: 'project-reparse' })
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+      fs.rmSync(outside, { recursive: true, force: true })
+      fs.rmSync(junctionRoot, { recursive: true, force: true })
+    }
+  }, windowsTimeout)
 
   it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {
     const breakaway = spawn(smokeExecutable, ['--breakaway-smoke'], { windowsHide: false })

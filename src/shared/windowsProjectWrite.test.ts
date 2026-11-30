@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
-  helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, localHelperPaths,
+  helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
   projectWriteDirectoryProblem,
-  parseSha256Manifest, projectWriteReady, readStoredSid, rejectProjectEntry, sha256Hex,
-  syntheticWriteSid, validWriteSid, windowsCommandLine, windowsPowerShellCommand,
+  parseGrantRecord, parseSha256Manifest, projectWriteReady, readStoredSid, rejectProjectEntry, sha256Hex,
+  syntheticWriteSid, validWriteSid, windowsCommandLine, windowsHelperPlacement, windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
 function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIsolationAvailability {
@@ -90,6 +90,11 @@ describe('Windows project-write policy', () => {
     expect(grant?.join(' ')).not.toMatch(/\/reset|\/T|admin/i)
     expect(icaclsGrantArguments('D:\\project', 'S-1-5-32-544')).toBeNull()
     expect(icaclsGrantArguments('D:\\work\\*', sid)).toBeNull()
+    expect(icaclsRemoveArguments('D:\\project', sid)).toEqual(['D:\\project', '/remove', `*${sid}`])
+    expect(windowsHelperPlacement(true, 'D:\\portable')).toBe('portable')
+    expect(windowsHelperPlacement(true, undefined)).toBe('resources')
+    expect(windowsHelperPlacement(false, 'D:\\portable')).toBe('resources')
+    expect(parseGrantRecord(`${sid}\r\nD:\\copy\r\n`)).toEqual({ sid, directory: 'D:\\copy' })
     const roots = {
       userProfile: 'C:\\Users\\me', appData: 'C:\\Users\\me\\AppData\\Roaming',
       localAppData: 'C:\\Users\\me\\AppData\\Local', systemRoot: 'C:\\Windows',
@@ -106,6 +111,9 @@ describe('Windows project-write policy', () => {
     expect(projectWriteDirectoryProblem('C:\\Program Files\\Git', roots)).toBe('program-files')
     expect(projectWriteDirectoryProblem('D:\\work\\*', roots)).toBe('wildcard')
     expect(helpersDaclArguments('C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers', 'S-1-5-21-1-2-3-1001')).toContain('/inheritance:r')
+    expect(helpersDaclArguments('D:\\helpers', 'S-1-12-1-2-3-4-5')).toContain('/inheritance:r')
+    expect(helpersDaclArguments('D:\\helpers', 'S-1-9-1-2-3-4')).toBeNull()
+    expect(projectWriteDirectoryProblem('C:\\ProgramData\\Vendor', { ...roots, sensitiveDirs: ['C:\\ProgramData', 'C:\\Users\\Public', 'C:\\Users\\me\\AppData\\LocalLow', 'C:\\Users\\me\\.ssh'] })).toBe('sensitive')
   })
 
   it('reads the Win32 code from node-pty and does not treat a generic error as a block', () => {

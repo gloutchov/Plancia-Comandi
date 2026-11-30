@@ -43,6 +43,7 @@ describe('Windows project-write session open', () => {
   it('does not open a Standard session when the helper is blocked or the mode is isolated', async () => {
     Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
     const spawn = vi.fn(() => { throw new Error('Cannot create process, error code: 1260') })
+    let root = ''
     const prepare = vi.fn(async () => ({
       mode: 'project-write' as const,
       command: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-aaaaaaaa.exe',
@@ -53,19 +54,20 @@ describe('Windows project-write session open', () => {
       env: {},
       release: async () => undefined,
     }))
-    const { session, root } = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
-    prepare.mockImplementation(async () => ({
-      mode: 'project-write' as const,
-      command: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-aaaaaaaa.exe',
-      args: [],
-      windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
-      helperSha: 'a'.repeat(64),
-      directory: root,
-      env: {},
-      release: async () => undefined,
-    }))
+    const created = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
+    root = created.root
+    const session = created.session
     try {
-      const blocked = await session.open({ mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd' })
+      const mismatch = await session.open({
+        mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\other',
+      })
+      expect(mismatch).toEqual({ ok: false, error: 'project-acl-consent' })
+      expect(spawn).not.toHaveBeenCalled()
+      const blocked = await session.open({
+        mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\work\\app',
+      })
       expect(blocked).toEqual({ ok: false, error: `helper-blocked:1260:${'a'.repeat(64)}` })
       expect(session.list()).toEqual([])
       expect(spawn).toHaveBeenCalledOnce()
@@ -73,6 +75,9 @@ describe('Windows project-write session open', () => {
       expect(isolated).toEqual({ ok: false, error: 'project-isolation-unavailable' })
       expect(spawn).toHaveBeenCalledOnce()
       expect(prepare).toHaveBeenCalledOnce()
-    } finally { session.dispose() }
+    } finally {
+      session.dispose()
+      fs.rmSync(root, { recursive: true, force: true })
+    }
   })
 })

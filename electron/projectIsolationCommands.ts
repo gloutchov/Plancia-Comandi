@@ -24,7 +24,8 @@ export function nativeCommand(file: string, args: readonly string[], options: {
 export type ProjectIsolationErrorCode =
   | 'bad-cwd' | 'project-isolation-unavailable' | 'project-copy-required' | 'project-copy-failed' | 'project-volume-busy'
   | 'project-docker-unavailable' | 'project-image-unavailable' | 'project-grpc-required' | 'project-protection-failed'
-  | 'helper-blocked' | 'project-acl-timeout'
+  | 'helper-blocked' | 'project-acl-timeout' | 'project-acl-consent'
+  | 'project-tree-too-large' | 'project-hardlink' | 'project-reparse'
 
 export class ProjectIsolationError extends Error {
   constructor(readonly code: ProjectIsolationErrorCode) {

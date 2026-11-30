@@ -49,7 +49,11 @@ export function NewSessionDialog({
           if (pending) return
           setPending(true)
           setError(null)
-          const input = { name, shellId, cwd, ...(mode !== 'standard' ? { mode, useWorkspaceCopy } : {}) }
+          const input = {
+            name, shellId, cwd,
+            ...(mode !== 'standard' ? { mode, useWorkspaceCopy } : {}),
+            ...(windowsProjectWrite && mode === 'project-write' ? { aclConsent: true, aclConsentPath: cwd } : {}),
+          }
           void onCreate(input).then(setError, () => setError(t('createFailed'))).finally(() => setPending(false))
         }}
       >
@@ -129,6 +133,7 @@ export function NewSessionDialog({
             <input value={cwd} disabled={pending} onChange={(event) => {
               setCwd(event.target.value)
               setUseWorkspaceCopy(false)
+              setAclConfirmed(false)
             }} spellCheck={false} />
             <button
               type="button"
@@ -139,6 +144,7 @@ export function NewSessionDialog({
                   if (picked) {
                     setCwd(picked)
                     setUseWorkspaceCopy(false)
+                    setAclConfirmed(false)
                   }
                 })
               }}

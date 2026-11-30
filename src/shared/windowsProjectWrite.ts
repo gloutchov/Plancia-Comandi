@@ -49,6 +49,8 @@ export interface ProjectWriteRoots {
   programFiles?: readonly string[]
   installDir?: string
   helpersDir?: string
+  /** Folders rejected together with everything inside them. */
+  sensitiveDirs?: readonly string[]
 }
 
 function windowsKey(value: string): string {
@@ -68,7 +70,15 @@ function sameOrAncestor(candidate: string, root: string): boolean {
  * ancestors, AppData, Windows, Program Files, the install directory, or the
  * helper directory. Wildcards are rejected because icacls expands them.
  */
-export function projectWriteDirectoryProblem(realPath: string, roots: ProjectWriteRoots = {}): 'wildcard' | 'path' | 'volume-root' | 'profile' | 'app-data' | 'windows' | 'program-files' | 'install' | 'helpers' | null {
+export function sameWindowsPath(left: string, right: string): boolean {
+  return windowsKey(left) === windowsKey(right)
+}
+
+export function acceptedUserSid(sid: string): boolean {
+  return /^S-1-(?:5|12)(?:-\d+)+$/.test(sid)
+}
+
+export function projectWriteDirectoryProblem(realPath: string, roots: ProjectWriteRoots = {}): 'wildcard' | 'path' | 'volume-root' | 'profile' | 'app-data' | 'windows' | 'program-files' | 'install' | 'helpers' | 'sensitive' | null {
   if (UNSAFE_PATH.test(realPath)) return 'wildcard'
   if (!absoluteWindowsPath(realPath)) return 'path'
   const target = windowsKey(realPath)
@@ -82,6 +92,7 @@ export function projectWriteDirectoryProblem(realPath: string, roots: ProjectWri
   if (contained(roots.systemRoot)) return 'windows'
   if ((roots.programFiles ?? []).some(item => contained(item))) return 'program-files'
   if (contained(roots.installDir)) return 'install'
+  if ((roots.sensitiveDirs ?? []).some(item => contained(item))) return 'sensitive'
   return null
 }
 
@@ -162,6 +173,25 @@ export function helperSource(resourcesRoot: string, packaged: boolean): { exe: s
   }
 }
 
+/** Installed and development builds run the checked helper in place. Only the portable build copies it. */
+export function windowsHelperPlacement(packaged: boolean, portableDirectory: string | undefined): 'resources' | 'portable' {
+  return packaged && Boolean(portableDirectory) ? 'portable' : 'resources'
+}
+
+export function projectWorkPaths(localAppData: string, id: string): { directory: string, record: string } | null {
+  if (!absoluteWindowsPath(localAppData) || !/^[a-f0-9]{8}$/.test(id)) return null
+  const directory = path.win32.join(localAppData, 'Plancia Comandi', 'work', id)
+  return { directory, record: path.win32.join(localAppData, 'Plancia Comandi', 'grants', `${id}.txt`) }
+}
+
+export function parseGrantRecord(text: string): { sid: string, directory: string } | null {
+  const [sidLine, directoryLine] = text.split(/\r?\n/)
+  const sid = sidLine?.trim() ?? ''
+  const directory = directoryLine?.trim() ?? ''
+  if (!validWriteSid(sid) || !absoluteWindowsPath(directory) || UNSAFE_PATH.test(directory)) return null
+  return { sid, directory }
+}
+
 export function localHelperPaths(localAppData: string): { directory: string, exe: string, sidFile: string } | null {
   if (!absoluteWindowsPath(localAppData)) return null
   const directory = path.win32.join(localAppData, 'Plancia Comandi', 'helpers')
@@ -210,9 +240,16 @@ export function icaclsGrantArguments(directory: string, sid: string): string[] |
   return [directory, '/grant', `*${sid}:(OI)(CI)M`]
 }
 
+/** Removes the session SID from the granted copy. It does not traverse and it does not touch the original folder. */
+export function icaclsRemoveArguments(directory: string, sid: string): string[] | null {
+  if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
+  if (UNSAFE_PATH.test(directory) || directory.includes('"')) return null
+  return [directory, '/remove', `*${sid}`]
+}
+
 /** Protected DACL: no inherited ACEs, only the current user and SYSTEM. */
 export function helpersDaclArguments(directory: string, userSid: string): string[] | null {
-  if (!absoluteWindowsPath(directory) || !/^S-1-5(?:-\d+)+$/.test(userSid)) return null
+  if (!absoluteWindowsPath(directory) || !acceptedUserSid(userSid)) return null
   if (UNSAFE_PATH.test(directory) || directory.includes('"')) return null
   return [directory, '/inheritance:r', '/grant:r', `*${userSid}:(OI)(CI)F`, '*S-1-5-18:(OI)(CI)F']
 }
@@ -251,13 +288,12 @@ export function helperBlocked(error: { message?: string } | null | undefined): b
   return helperBlockedCode(error) !== null
 }
 
-/** Launcher failures after the shell was created. 0x5005 is kept for an older helper. */
-export function launcherFailureCode(exitCode: number): 'launcher-usage' | 'launcher-token' | 'launcher-job' | 'launcher-process' | 'launcher-control' | null {
+/** Launcher failures after the shell was created. The helper defines 0x5001–0x5004. */
+export function launcherFailureCode(exitCode: number): 'launcher-usage' | 'launcher-token' | 'launcher-job' | 'launcher-process' | null {
   if (exitCode === 0x5001) return 'launcher-usage'
   if (exitCode === 0x5002) return 'launcher-token'
   if (exitCode === 0x5003) return 'launcher-job'
   if (exitCode === 0x5004) return 'launcher-process'
-  if (exitCode === 0x5005) return 'launcher-control'
   return null
 }
 

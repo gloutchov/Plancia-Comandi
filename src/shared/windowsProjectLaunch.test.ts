@@ -27,7 +27,7 @@ function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?:
     },
     async lstat(file) {
       const node = nodes.get(file)
-      return node ? { isDirectory: node.isDirectory, isSymbolicLink: node.isSymbolicLink, nlink: node.nlink } : undefined
+      return node ? { isDirectory: node.isDirectory, isSymbolicLink: node.isSymbolicLink, isReparsePoint: node.isReparsePoint, nlink: node.nlink } : undefined
     },
     async realpath(file) {
       const node = nodes.get(file)
@@ -35,7 +35,13 @@ function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?:
       return file
     },
     async readdir(dir) { return nodes.get(dir)?.children ?? [] },
+    async listReparse() { return new Set() },
     async execFile(_file, args) { calls.push(args) },
+    async remove(file) { nodes.delete(file) },
+    async removeTree(dir) {
+      const prefix = dir.endsWith('\\') ? dir : `${dir}\\`
+      for (const key of [...nodes.keys()]) if (key === dir || key.startsWith(prefix)) nodes.delete(key)
+    },
     async userSid() { return 'S-1-5-21-1-2-3-1001' },
   }
   return { io, calls, nodes }
@@ -62,16 +68,26 @@ const input = {
 }
 
 describe('Windows project-write preparation', () => {
-  it('copies the helper, protects its directory, and grants one ACE', async () => {
+  it('copies the project, grants the copy, and removes that ACE on release', async () => {
     const world = memory(baseNodes())
     const launch = await prepareWindowsProjectWrite(input, world.io)
+    expect(launch.command).toBe('C:\\source\\plancia-win-launch.exe')
+    expect(launch.directory.startsWith('C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\work\\')).toBe(true)
+    expect(launch.directory).not.toBe('D:\\work\\app')
+    expect(world.nodes.get(`${launch.directory}\\readme.txt`)?.data?.toString()).toBe('hi')
+    const grant = world.calls.find(call => call.includes('/grant'))
+    expect(grant?.[0]).toBe(launch.directory)
+    expect(world.calls.some(call => call[0] === 'D:\\work\\app')).toBe(false)
+    await launch.release()
+    expect(world.calls.some(call => call[0] === launch.directory && call.includes('/remove'))).toBe(true)
+  })
+
+  it('copies the helper only for the portable build', async () => {
+    const world = memory(baseNodes())
+    const launch = await prepareWindowsProjectWrite({ ...input, placement: 'portable' }, world.io)
     expect(launch.command).toBe(`C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-${digest.slice(0, 8)}.exe`)
-    expect(launch.windowsCommandLine?.startsWith(launch.command)).toBe(false)
-    expect(launch.helperSha).toBe(digest)
     expect(world.calls[0]).toContain('/inheritance:r')
-    expect(world.calls.some(call => call.includes('/grant') && call.some(arg => arg.includes(':(OI)(CI)M')))).toBe(true)
-    expect(world.calls.some(call => call.some(arg => arg.endsWith('.tmp')))).toBe(false)
-    expect([...world.nodes.keys()].some(name => name.endsWith('.tmp'))).toBe(false)
+    expect(world.calls.some(call => call[0] === 'D:\\work\\app')).toBe(false)
   })
 
   it('keeps a helper whose hash already matches and refuses a missing manifest', async () => {
@@ -79,7 +95,11 @@ describe('Windows project-write preparation', () => {
     world.nodes.set(`C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-${digest.slice(0, 8)}.exe`, {
       isDirectory: false, isSymbolicLink: false, nlink: 1, data: bytes,
     })
-    await prepareWindowsProjectWrite(input, world.io)
+    const written: string[] = []
+    const writeFile = world.io.writeFile
+    world.io.writeFile = async (file, data) => { written.push(file); return writeFile(file, data) }
+    await prepareWindowsProjectWrite({ ...input, placement: 'portable' }, world.io)
+    expect(written.some(file => file.includes('plancia-win-launch-'))).toBe(false)
     const broken = memory(baseNodes())
     broken.nodes.delete('C:\\source\\plancia-win-launch.exe.sha256')
     await expect(prepareWindowsProjectWrite(input, broken.io)).rejects.toMatchObject({ code: 'helper-blocked' })
@@ -89,13 +109,18 @@ describe('Windows project-write preparation', () => {
   it('rejects a hard link and an outward reparse point before icacls', async () => {
     const linked = memory(baseNodes())
     linked.nodes.set('D:\\work\\app\\readme.txt', { isDirectory: false, isSymbolicLink: false, nlink: 2, data: Buffer.from('hi') })
-    await expect(prepareWindowsProjectWrite(input, linked.io)).rejects.toMatchObject({ code: 'project-protection-failed' })
+    await expect(prepareWindowsProjectWrite(input, linked.io)).rejects.toMatchObject({ code: 'project-hardlink' })
     expect(linked.calls).toEqual([])
     const linkedOut = memory(baseNodes())
     linkedOut.nodes.set('D:\\work\\app\\outside', { isDirectory: false, isSymbolicLink: true, nlink: 1 })
     linkedOut.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'outside']
     linkedOut.io.realpath = async file => file.endsWith('\\outside') ? 'C:\\outside\\file' : file
-    await expect(prepareWindowsProjectWrite(input, linkedOut.io)).rejects.toMatchObject({ code: 'project-protection-failed' })
+    await expect(prepareWindowsProjectWrite(input, linkedOut.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    const cloud = memory({})
+    cloud.nodes.set('D:\\work\\app', { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['cloud'] })
+    cloud.nodes.set('D:\\work\\app\\cloud', { isDirectory: false, isSymbolicLink: false, isReparsePoint: true, nlink: 1 })
+    await expect(prepareWindowsProjectWrite(input, cloud.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    expect(cloud.calls).toEqual([])
   })
 
   it('rejects wildcards and reports an icacls timeout', async () => {

@@ -149,6 +149,10 @@ export interface CreateSessionInput {
   cwd?: string
   mode?: SessionMode
   useWorkspaceCopy?: boolean
+  /** Explicit confirmation before a persistent Windows ACL change. */
+  aclConsent?: boolean
+  /** The folder the confirmation applies to. It must equal cwd. */
+  aclConsentPath?: string
 }
 
 export interface TerminalSnapshot {

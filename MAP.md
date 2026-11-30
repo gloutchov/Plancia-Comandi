@@ -37,7 +37,7 @@ Plancia-Comandi/
 |-- index.html                       Documento HTML del renderer; la CSP è iniettata dal plugin Vite
 |-- config/
 |   `-- app.config.json              Limiti di appunti, trascinamento, input e pattern
-|-- native/win-launch/plancia-win-launch.c  Token WRITE_RESTRICTED e Job senza breakaway; l’exe di produzione è collegato a Nuova sessione, lo smoke no
+|-- native/win-launch/plancia-win-launch.c  Token WRITE_RESTRICTED e Job senza breakaway; la sessione scrive su una copia, lo smoke non è pacchettizzato
 |-- electron/
 |   |-- main.ts                      Finestra, lifecycle, IPC, CSP, notifiche, demo
 |   |-- permissions.ts              Negazione di controlli e richieste Chromium
@@ -384,7 +384,7 @@ Plancia-Comandi/
 |-- index.html                       Renderer HTML document; the Vite plugin injects the CSP
 |-- config/
 |   `-- app.config.json              Clipboard, drag-and-drop, input and pattern limits
-|-- native/win-launch/plancia-win-launch.c  WRITE_RESTRICTED token and a job without breakaway; the production exe is wired to New session, the smoke exe is not
+|-- native/win-launch/plancia-win-launch.c  WRITE_RESTRICTED token and a job without breakaway; the session writes to a copy, and the smoke exe is not packaged
 |-- electron/
 |   |-- main.ts                      Window, lifecycle, IPC, CSP, notifications, demo
 |   |-- permissions.ts              Denies Chromium permission checks and requests

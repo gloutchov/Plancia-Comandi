@@ -7,7 +7,8 @@ import { ProjectIsolation } from './projectIsolation'
 import { projectIsolationSupported } from './projectIsolationCommands'
 import { windowsIsolationAvailability } from './windowsIsolationProbe'
 import type { WindowsIsolationAvailability } from '../src/shared/windowsIsolationProbe'
-import { helperSource, localHelperPaths, parseSha256Manifest, projectWriteReady, type ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
+import { recoverWindowsProjectGrants } from './windowsProjectLaunch'
+import { helperSource, localHelperPaths, parseSha256Manifest, projectWriteReady, windowsHelperPlacement, type ProjectWriteRoots } from '../src/shared/windowsProjectWrite'
 import { SettingsStore } from './settings'
 import { detectInitialLocale } from './initialLocale'
 import { defaultShellId, detectShells } from './shells'
@@ -137,17 +138,39 @@ function windowsHelperPaths(): { sourceExe: string, sourceManifest: string } {
   return { sourceExe: source.exe, sourceManifest: source.manifest }
 }
 
+function resolvedWindowsPath(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  try { return fs.realpathSync.native(value) } catch { return value }
+}
+
+function originalAndResolved(value: string | undefined): string[] {
+  if (!value) return []
+  const real = resolvedWindowsPath(value)
+  return real && real !== value ? [value, real] : [value]
+}
+
 function windowsProjectRoots(): ProjectWriteRoots {
   const localAppData = process.env.LOCALAPPDATA || ''
+  const userProfile = process.env.USERPROFILE || app.getPath('home')
   const helpers = localHelperPaths(localAppData)
+  const sensitive = [
+    process.env.ProgramData,
+    process.env.PUBLIC,
+    userProfile && path.win32.join(userProfile, 'AppData', 'LocalLow'),
+    userProfile && path.win32.join(userProfile, 'Documents', 'WindowsPowerShell'),
+    userProfile && path.win32.join(userProfile, 'Documents', 'PowerShell'),
+    userProfile && path.win32.join(userProfile, '.ssh'),
+    userProfile && path.win32.join(userProfile, '.config'),
+  ].flatMap(item => originalAndResolved(item || undefined))
   return {
-    userProfile: process.env.USERPROFILE || app.getPath('home'),
-    appData: process.env.APPDATA || app.getPath('appData'),
-    localAppData,
-    systemRoot: process.env.SystemRoot || process.env.windir,
-    programFiles: [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter((item): item is string => Boolean(item)),
-    installDir: app.isPackaged ? path.win32.dirname(process.resourcesPath) : process.cwd(),
-    helpersDir: helpers?.directory,
+    userProfile: resolvedWindowsPath(userProfile),
+    appData: resolvedWindowsPath(process.env.APPDATA || app.getPath('appData')),
+    localAppData: resolvedWindowsPath(localAppData) || localAppData,
+    systemRoot: resolvedWindowsPath(process.env.SystemRoot || process.env.windir),
+    programFiles: [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].flatMap(item => originalAndResolved(item)),
+    installDir: app.isPackaged ? resolvedWindowsPath(path.win32.dirname(process.resourcesPath)) : undefined,
+    helpersDir: helpers ? resolvedWindowsPath(helpers.directory) : undefined,
+    sensitiveDirs: sensitive,
   }
 }
 
@@ -459,9 +482,14 @@ function start(): void {
         ...windowsHelperPaths(),
         systemRoot: process.env.SystemRoot || 'C:\\Windows',
         roots: windowsProjectRoots(),
+        placement: windowsHelperPlacement(app.isPackaged, process.env.PORTABLE_EXECUTABLE_DIR),
       },
     } : {}),
   })
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    void recoverWindowsProjectGrants(process.env.LOCALAPPDATA, process.env.SystemRoot || 'C:\\Windows')
+      .catch(error => reportDiagnostic('project-isolation-cleanup-failed', error))
+  }
 
   nativeTheme.on('updated', () => {
     send('theme:system', nativeTheme.shouldUseDarkColors)
