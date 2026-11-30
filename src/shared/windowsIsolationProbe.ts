@@ -28,6 +28,8 @@ export interface WindowsIsolationAvailability {
   /** A registered WSL distro, not a running engine. */
   wslRegistered: boolean
   dockerPerUser: boolean
+  /** The 1.5 s deadline won. False when the host was read, even if every feature is absent. */
+  timedOut: boolean
   /** Protected profiles stay off until a later M45 batch enables them. */
   levels: { projectWrite: false; isolated: false }
 }
@@ -67,7 +69,13 @@ export function parseWindowsVersionQuery(text: string): { currentBuild: string |
   }
 }
 
-export function interpretWindowsIsolation(facts: WindowsIsolationFacts): WindowsIsolationAvailability {
+export function emptyWindowsIsolationFacts(): WindowsIsolationFacts {
+  return {
+    currentBuild: null, updateBuildRevision: null, processModelDll: false, wslRegistered: false, dockerPerUser: false,
+  }
+}
+
+export function interpretWindowsIsolation(facts: WindowsIsolationFacts, timedOut = false): WindowsIsolationAvailability {
   const build = facts.currentBuild != null && /^\d+$/.test(facts.currentBuild) ? Number(facts.currentBuild) : null
   const updateBuildRevision = facts.updateBuildRevision != null && Number.isInteger(facts.updateBuildRevision)
     ? facts.updateBuildRevision : null
@@ -77,6 +85,25 @@ export function interpretWindowsIsolation(facts: WindowsIsolationFacts): Windows
     mxcProcessContainer: facts.processModelDll && windowsBuildMeetsMxc(build, updateBuildRevision),
     wslRegistered: facts.wslRegistered,
     dockerPerUser: facts.dockerPerUser,
+    timedOut,
     levels: { projectWrite: false, isolated: false },
   }
+}
+
+/** Resolves with timedOut when work does not settle before timeoutMs. A settled failure is not a timeout. */
+export function probeWithin(work: Promise<WindowsIsolationFacts>, timeoutMs: number): Promise<WindowsIsolationAvailability> {
+  return new Promise(resolve => {
+    let settled = false
+    const finish = (value: WindowsIsolationAvailability) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(interpretWindowsIsolation(emptyWindowsIsolationFacts(), true)), timeoutMs)
+    work.then(
+      facts => finish(interpretWindowsIsolation(facts, false)),
+      () => finish(interpretWindowsIsolation(emptyWindowsIsolationFacts(), false)),
+    )
+  })
 }

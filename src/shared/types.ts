@@ -128,6 +128,8 @@ export interface BootInfo {
     /** A registered WSL distro, not a running engine. */
     wslRegistered: boolean
     dockerPerUser: boolean
+    /** True only when the probe deadline won, not when a feature is absent. */
+    timedOut: boolean
     levels: { projectWrite: false; isolated: false }
   }
   limits: {

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
-  interpretWindowsIsolation, parseWindowsVersionQuery, perUserDockerExecutables, windowsRegExecutable,
+  parseWindowsVersionQuery, perUserDockerExecutables, probeWithin, windowsRegExecutable,
   type WindowsIsolationAvailability, type WindowsIsolationFacts,
 } from '../src/shared/windowsIsolationProbe'
 
@@ -48,23 +48,7 @@ export async function readWindowsIsolationFacts(localAppData: string, systemRoot
 
 export async function windowsIsolationAvailability(): Promise<WindowsIsolationAvailability | undefined> {
   if (process.platform !== 'win32') return undefined
-  const empty = interpretWindowsIsolation({
-    currentBuild: null, updateBuildRevision: null, processModelDll: false, wslRegistered: false, dockerPerUser: false,
-  })
   const localAppData = process.env.LOCALAPPDATA ?? path.join(process.env.USERPROFILE ?? '', 'AppData', 'Local')
   const systemRoot = process.env.SystemRoot ?? 'C:\\Windows'
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<WindowsIsolationAvailability>(resolve => {
-    timer = setTimeout(() => resolve(empty), PROBE_TIMEOUT_MS)
-  })
-  try {
-    return await Promise.race([
-      readWindowsIsolationFacts(localAppData, systemRoot).then(interpretWindowsIsolation),
-      deadline,
-    ])
-  } catch {
-    return empty
-  } finally {
-    if (timer) clearTimeout(timer)
-  }
+  return probeWithin(readWindowsIsolationFacts(localAppData, systemRoot), PROBE_TIMEOUT_MS)
 }
