@@ -122,7 +122,7 @@ Dalla release 0.3.12, su macOS puoi spostare la finestra prendendola dal titolo 
 
 ### 3.1 Profili di progetto su macOS
 
-Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano. Su Windows **Nuova sessione** non offre ancora i profili protetti. L’app annota solo build, presenza di `processmodel.dll`, se una distro WSL è registrata e il `docker.exe` per-utente in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; non avvia WSL, Docker o un container.
+Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano. Su Windows **Nuova sessione** non offre ancora i profili protetti. L’app annota solo build, presenza di `processmodel.dll`, se una distro WSL è registrata e il `docker.exe` per-utente in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; non avvia WSL, Docker o un container. Il profilo di scrittura limitata, quando sarà selezionabile, lascerà la rete aperta come su macOS. Un helper bloccato da AppLocker, App Control o SmartScreen non apre quel profilo.
 
 | Profilo | Come funziona |
 | --- | --- |

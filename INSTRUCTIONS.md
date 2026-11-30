@@ -122,7 +122,7 @@ From release 0.3.12, on macOS move the window by the session title or free space
 
 ### 3.1 Project profiles on macOS
 
-On Apple Silicon macOS, choose a **Profile** in **New session**. The profile applies to the shell, CLI tools, and the processes they start. On Windows, **New session** does not offer the protected profiles yet. The app only records the build, whether `processmodel.dll` is present, whether a WSL distro is registered, and the per-user `docker.exe` at `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; it does not start WSL, Docker or a container.
+On Apple Silicon macOS, choose a **Profile** in **New session**. The profile applies to the shell, CLI tools, and the processes they start. On Windows, **New session** does not offer the protected profiles yet. The app only records the build, whether `processmodel.dll` is present, whether a WSL distro is registered, and the per-user `docker.exe` at `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; it does not start WSL, Docker or a container. When the project-write profile becomes selectable, its network stays open, as on macOS. A helper blocked by AppLocker, App Control or SmartScreen does not open that profile.
 
 | Profile | How it works |
 | --- | --- |
