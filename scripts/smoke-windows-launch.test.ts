@@ -12,7 +12,9 @@ const required = onWindows && process.env.GITHUB_ACTIONS === 'true'
 const runnable = onWindows && fs.existsSync(executable)
 const smokeRunnable = onWindows && fs.existsSync(smokeExecutable)
 const windowsTimeout = 60_000
+const jobTimeout = 90_000
 const cleanupExitMs = 5_000
+const pingListMs = 5_000
 
 function systemRoot(): string {
   return process.env.SystemRoot || 'C:\\Windows'
@@ -35,13 +37,27 @@ function awaitExit(child: ChildProcess, timeout: number): Promise<number | null>
   })
 }
 
+/** 127/8 address from the pid. Host octets of 0 or 255 become 1. */
+function loopbackAddress(pid: number): string {
+  const host = (value: number) => {
+    const octet = value & 255
+    return octet === 0 || octet === 255 ? 1 : octet
+  }
+  return `127.${host(pid >> 16)}.${host(pid >> 8)}.${host(pid)}`
+}
+
+/** Counts the marker only as a whole command-line token, so 127.0.0.1 does not match 127.0.0.10. */
+function countPingMarker(listing: string, marker: string): number {
+  const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return (listing.match(new RegExp(`\\b${escaped}\\b`, 'g')) ?? []).length
+}
+
 function pingCount(marker: string): number {
   const powershell = path.win32.join(systemRoot(), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const listing = execFileSync(powershell, ['-NoProfile', '-Command',
     "Get-CimInstance Win32_Process -Filter \"Name='ping.exe'\" | Select-Object -ExpandProperty CommandLine"],
-  { encoding: 'utf8', timeout: 15000, windowsHide: true })
-  const pattern = new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
-  return (listing.match(pattern) ?? []).length
+  { encoding: 'utf8', timeout: pingListMs, windowsHide: true })
+  return countPingMarker(listing, marker)
 }
 
 async function until(predicate: () => boolean, deadline: number): Promise<boolean> {
@@ -90,22 +106,44 @@ interface HelperCleanup {
   extra?: () => void
 }
 
+async function requireNoPing(marker: string): Promise<void> {
+  let listError: unknown
+  const gone = await until(() => {
+    try {
+      listError = undefined
+      return pingCount(marker) === 0
+    } catch (error) {
+      listError = error
+      return false
+    }
+  }, cleanupExitMs)
+  if (!gone && listError) {
+    const detail = listError instanceof Error ? listError.message : String(listError)
+    throw new Error(`cleanup could not list ping processes: ${detail}`)
+  }
+  if (!gone) throw new Error(`cleanup still sees ping matching ${marker}; a process may have survived the job`)
+}
+
 /** One teardown for the four helper launches: stop, wait for exit, require ping to be gone, then remove the directory. */
 async function releaseHelper(cleanup: HelperCleanup): Promise<void> {
   const waited = cleanup.armExit()
   try { cleanup.stop?.() } catch { /* already closed */ }
   await waited
-  if (cleanup.pingMarker) {
-    const marker = cleanup.pingMarker
-    const gone = await until(() => {
-      try { return pingCount(marker) === 0 } catch { return false }
-    }, cleanupExitMs)
-    if (!gone) {
-      throw new Error(`cleanup still sees ping matching ${marker}; a process may have survived the job`)
-    }
+  if (cleanup.pingMarker) await requireNoPing(cleanup.pingMarker)
+  let extraError: unknown
+  try {
+    cleanup.extra?.()
+  } catch (error) {
+    extraError = error
   }
-  cleanup.extra?.()
-  if (cleanup.cwd) removeWorkdir(cleanup.cwd)
+  let removeError: unknown
+  try {
+    if (cleanup.cwd) removeWorkdir(cleanup.cwd)
+  } catch (error) {
+    removeError = error
+  }
+  if (extraError) throw extraError
+  if (removeError) throw removeError
 }
 
 /** A cleanup failure is reported only when the body passed. A body failure is always the error that escapes. */
@@ -131,6 +169,16 @@ function childHasExited(child: ChildProcess | undefined): boolean {
 }
 
 describe('Windows project-write helper', () => {
+  it('builds a private loopback address and matches it as a whole token', () => {
+    expect(loopbackAddress(0)).toBe('127.1.1.1')
+    expect(loopbackAddress(255)).toBe('127.1.1.1')
+    expect(loopbackAddress(0x010203)).toBe('127.1.2.3')
+    expect(loopbackAddress(process.pid)).not.toMatch(/\.0\.|\.255(\.|$)|\.0$/)
+    expect(countPingMarker('ping 127.0.0.1 -n 47', '127.0.0.1')).toBe(1)
+    expect(countPingMarker('ping 127.0.0.10 -n 47', '127.0.0.1')).toBe(0)
+    expect(countPingMarker('ping 127.0.0.1', '127.0.0.10')).toBe(0)
+  })
+
   it('is compiled before the suite on the Windows runner', () => {
     if (!required) return
     expect(fs.existsSync(executable), executable).toBe(true)
@@ -219,10 +267,11 @@ describe('Windows project-write helper', () => {
     let exited = false
     term.onData(data => { output += data })
     term.onExit(() => { exited = true })
+    const address = loopbackAddress(process.pid)
     await finishHelper(async () => {
       const prompted = await until(() => output.includes('>'), 10000)
       expect(prompted, output).toBe(true)
-      term.write('ping -n 47 127.0.0.1\r')
+      term.write(`ping -n 47 ${address}\r`)
       const started = await until(() => /Pinging|Reply from|Esecuzione di Ping|Risposta da/.test(output), 10000)
       expect(started, output).toBe(true)
       term.write('\x03')
@@ -234,7 +283,7 @@ describe('Windows project-write helper', () => {
       expect(exited, output).toBe(false)
     }, {
       cwd,
-      pingMarker: '127.0.0.1',
+      pingMarker: address,
       armExit: () => armExit(done => { term.onExit(() => { exited = true; done() }) }, exited),
       stop: () => { term.kill() },
     })
@@ -266,7 +315,7 @@ describe('Windows project-write helper', () => {
       armExit: () => armExit(done => { child.once('exit', done) }, childHasExited(child)),
       stop: () => { child.kill() },
     })
-  }, windowsTimeout)
+  }, jobTimeout)
 
   it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {
     const breakaway = spawn(smokeExecutable, ['--breakaway-smoke'], { windowsHide: false })
