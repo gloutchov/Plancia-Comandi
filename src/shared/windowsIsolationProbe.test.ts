@@ -11,7 +11,7 @@ describe('Windows isolation availability', () => {
     expect(projectIsolationSupported('win32', 'x64')).toBe(false)
     expect(projectIsolationSupported('darwin', 'arm64')).toBe(true)
     const availability = interpretWindowsIsolation({
-      currentBuild: '26300', updateBuildRevision: 9974, processModelDll: true, wslRegistered: false, dockerPerUser: false,
+      currentBuild: '26100', updateBuildRevision: 12000, processModelDll: true, wslRegistered: false, dockerPerUser: false,
     })
     expect(availability.levels).toEqual({ projectWrite: false, isolated: false })
     expect(availability.mxcProcessContainer).toBe(true)
@@ -24,21 +24,21 @@ describe('Windows isolation availability', () => {
     expect(windowsBuildMeetsMxc(26100, 9278)).toBe(true)
     expect(windowsBuildMeetsMxc(26200, 9278)).toBe(true)
     expect(windowsBuildMeetsMxc(27000, 99999)).toBe(false)
-    expect(windowsBuildMeetsMxc(null, 9974)).toBe(false)
+    expect(windowsBuildMeetsMxc(null, 12000)).toBe(false)
     expect(interpretWindowsIsolation({
-      currentBuild: '26300', updateBuildRevision: 9974, processModelDll: false, wslRegistered: true, dockerPerUser: true,
+      currentBuild: '26100', updateBuildRevision: 12000, processModelDll: false, wslRegistered: true, dockerPerUser: true,
     }).mxcProcessContainer).toBe(false)
   })
 
   it('reads CurrentBuild and UBR from reg query text', () => {
     const text = [
       'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion',
-      '    CurrentBuild    REG_SZ    26300',
-      '    UBR    REG_DWORD    0x26f6',
+      '    CurrentBuild    REG_SZ    26100',
+      '    UBR    REG_DWORD    0x2ee0',
     ].join('\r\n')
-    expect(parseWindowsVersionQuery(text)).toEqual({ currentBuild: '26300', updateBuildRevision: 0x26f6 })
-    expect(parseWindowsVersionQuery('UBR    REG_DWORD    9974')).toEqual({
-      currentBuild: null, updateBuildRevision: 9974,
+    expect(parseWindowsVersionQuery(text)).toEqual({ currentBuild: '26100', updateBuildRevision: 0x2ee0 })
+    expect(parseWindowsVersionQuery('UBR    REG_DWORD    12000')).toEqual({
+      currentBuild: null, updateBuildRevision: 12000,
     })
   })
 

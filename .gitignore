@@ -7,6 +7,7 @@ release
 *.log
 .vite
 out
+prebuilds/
 
 # Local environment files and private keys; keep the example template trackable.
 .env

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { ShellChoice } from '../src/shared/types'
+import { windowsPowerShellCommand } from '../src/shared/windowsProjectWrite'
 
 function canRun(file: string): boolean {
   try {
@@ -72,7 +73,11 @@ function detectWindows(): ShellChoice[] {
 
 export function detectShells(): ShellChoice[] {
   const shells = process.platform === 'win32' ? detectWindows() : detectUnix()
-  return shells.length > 0 ? shells : [{ id: 'login', command: process.platform === 'win32' ? 'powershell.exe' : '/bin/bash', args: process.platform === 'win32' ? ['-NoLogo'] : ['-l'], labelKey: process.platform === 'win32' ? 'shellPowershell' : 'shellLogin' }]
+  if (shells.length > 0) return shells
+  if (process.platform === 'win32') {
+    return [{ id: 'powershell', command: windowsPowerShellCommand(process.env.SystemRoot), args: ['-NoLogo'], labelKey: 'shellPowershell' }]
+  }
+  return [{ id: 'login', command: '/bin/bash', args: ['-l'], labelKey: 'shellLogin' }]
 }
 
 export function defaultShellId(shells: ShellChoice[]): string {

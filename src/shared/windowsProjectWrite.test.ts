@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
-  filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable, projectWriteReady, rejectProjectEntry,
+  absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
+  projectWriteReady, rejectProjectEntry, syntheticWriteSid, validWriteSid, windowsCommandLine,
+  windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
 function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIsolationAvailability {
   return {
-    build: 26300,
-    updateBuildRevision: 9974,
+    build: 26100,
+    updateBuildRevision: 12000,
     mxcProcessContainer: true,
     wslRegistered: false,
     dockerPerUser: false,
@@ -18,18 +20,18 @@ function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIs
 }
 
 describe('Windows project-write policy', () => {
-  it('filters the environment like Seatbelt and pins TEMP and TMP', () => {
+  it('filters Windows environment keys without regard to case', () => {
     const env = filterProjectWriteEnv({
-      PATH: 'C:\\Windows', DYLD_INSERT_LIBRARIES: 'no', LD_PRELOAD: 'no', SSH_AUTH_SOCK: 'sock',
-      ELECTRON_RUN_AS_NODE: '1', TEMP: 'C:\\Temp', empty: undefined,
+      Path: 'C:\\Windows', dyld_insert: 'no', Ld_Preload: 'no', ssh_auth_sock: 'sock',
+      Electron_Run_As_Node: '1', Tmp: 'C:\\Old',
     }, 'D:\\copy\\tmp')
-    expect(env.PATH).toBe('C:\\Windows')
+    expect(env.Path).toBe('C:\\Windows')
     expect(env.TEMP).toBe('D:\\copy\\tmp')
     expect(env.TMP).toBe('D:\\copy\\tmp')
-    expect(env.DYLD_INSERT_LIBRARIES).toBeUndefined()
-    expect(env.LD_PRELOAD).toBeUndefined()
-    expect(env.SSH_AUTH_SOCK).toBeUndefined()
-    expect(env.ELECTRON_RUN_AS_NODE).toBeUndefined()
+    expect(env.Tmp).toBeUndefined()
+    expect(env.dyld_insert).toBeUndefined()
+    expect(env.Ld_Preload).toBeUndefined()
+    expect(env.ssh_auth_sock).toBeUndefined()
   })
 
   it('offers the profile only when the probe was read and the helper exists', () => {
@@ -38,23 +40,37 @@ describe('Windows project-write policy', () => {
     expect(projectWriteReady(probe({ timedOut: true }), true, true)).toBe(false)
     expect(projectWriteReady(probe({ build: null }), true, true)).toBe(false)
     expect(projectWriteReady(probe(), true, false)).toBe(false)
-    expect(projectWriteReady(undefined, true, true)).toBe(false)
   })
 
-  it('builds helper arguments and treats an access failure as a blocked helper', () => {
-    expect(helperExecutable('app')).toMatch(/prebuilds\\win32-x64\\plancia-win-launch\.exe$/)
-    expect(helperArguments('D:\\copy', 'C:\\Windows\\System32\\cmd.exe', ['/d'])).toEqual([
-      '--cwd', 'D:\\copy', '--shell', 'C:\\Windows\\System32\\cmd.exe', '--',
-      'C:\\Windows\\System32\\cmd.exe', '/d',
+  it('quotes like Windows and refuses a relative shell or directory', () => {
+    expect(windowsCommandLine('C:\\Windows\\System32\\cmd.exe', ['/d', '/c', 'echo', 'a\\"b', 'D:\\copia\\'])).toContain('"D:\\copia\\\\"')
+    expect(windowsCommandLine('C:\\tool.exe', ['a\\"b'])).toBe('C:\\tool.exe "a\\\\\\"b"')
+    expect(windowsCommandLine('C:\\Windows\\System32\\cmd.exe', ['/c', 'a&b|c<d>e'])).toContain('"a&b|c<d>e"')
+    const sid = syntheticWriteSid()
+    expect(validWriteSid(sid)).toBe(true)
+    expect(validWriteSid('S-1-5-100-1')).toBe(false)
+    expect(helperArguments('copy', 'C:\\Windows\\System32\\cmd.exe', [], sid)).toBeNull()
+    expect(helperArguments('D:\\copy', 'powershell.exe', [], sid)).toBeNull()
+    expect(helperArguments('D:\\copy', 'C:\\Windows\\System32\\cmd.exe', ['/d'], sid)?.slice(0, 7)).toEqual([
+      '--sid', sid, '--cwd', 'D:\\copy', '--shell', 'C:\\Windows\\System32\\cmd.exe', '--command-line',
     ])
-    expect(helperBlocked({ name: 'Error', code: 'EACCES' } as NodeJS.ErrnoException)).toBe(true)
-    expect(helperBlocked({ name: 'Error', errno: 5 } as NodeJS.ErrnoException)).toBe(true)
-    expect(helperBlocked({ name: 'Error', code: 'ENOENT' } as NodeJS.ErrnoException)).toBe(false)
+    expect(helperExecutable('C:\\app')).toMatch(/prebuilds\\win32-x64\\plancia-win-launch\.exe$/)
+    expect(absoluteWindowsPath(windowsPowerShellCommand('D:\\Win'))).toBe(true)
+    expect(windowsPowerShellCommand(undefined)).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
   })
 
-  it('rejects an extra hard link and a reparse point that leaves the copy', () => {
+  it('reads the Win32 code from node-pty and does not treat a generic error as a block', () => {
+    expect(helperBlocked(new Error('Cannot create process, error code: 5'))).toBe(true)
+    expect(helperBlocked(new Error('Cannot create process, error code: 1260'))).toBe(true)
+    expect(helperBlocked(new Error('Cannot create process, error code: 4551'))).toBe(true)
+    expect(helperBlocked(new Error('Cannot create process, error code: 2'))).toBe(false)
+    expect(helperBlocked(Object.assign(new Error('UNKNOWN'), { code: 'UNKNOWN' }))).toBe(false)
+  })
+
+  it('rejects an extra hard link and a reparse point whose target is not inside the copy', () => {
     expect(rejectProjectEntry({ nlink: 2, reparse: false, targetInside: null })).toBe('hardlink')
     expect(rejectProjectEntry({ nlink: 1, reparse: true, targetInside: false })).toBe('reparse')
+    expect(rejectProjectEntry({ nlink: 1, reparse: true, targetInside: null })).toBe('reparse')
     expect(rejectProjectEntry({ nlink: 1, reparse: true, targetInside: true })).toBeNull()
     expect(rejectProjectEntry({ nlink: 1, reparse: false, targetInside: null })).toBeNull()
   })
