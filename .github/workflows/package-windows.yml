@@ -67,7 +67,10 @@ jobs:
           "PLANCIA_APP_EXE=$appExe" >> $env:GITHUB_ENV
       - name: Verify full suite including native PowerShell 5.1 and 7 quoting
         working-directory: app
-        run: npm test
+        run: |
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npx vitest run scripts/smoke-windows-isolation.test.ts
       - name: TypeScript and production build
         working-directory: app
         run: npm run build

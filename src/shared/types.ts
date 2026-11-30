@@ -125,7 +125,8 @@ export interface BootInfo {
     build: number | null
     updateBuildRevision: number | null
     mxcProcessContainer: boolean
-    wsl: boolean
+    /** A registered WSL distro, not a running engine. */
+    wslRegistered: boolean
     dockerPerUser: boolean
     levels: { projectWrite: false; isolated: false }
   }

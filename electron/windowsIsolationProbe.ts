@@ -1,58 +1,70 @@
-import { execFileSync } from 'node:child_process'
-import fs from 'node:fs'
+import { execFile } from 'node:child_process'
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
-  interpretWindowsIsolation, parseWindowsVersionQuery, perUserDockerExecutables,
+  interpretWindowsIsolation, parseWindowsVersionQuery, perUserDockerExecutables, windowsRegExecutable,
   type WindowsIsolationAvailability, type WindowsIsolationFacts,
 } from '../src/shared/windowsIsolationProbe'
 
-function query(args: string[]): string {
-  return execFileSync('reg.exe', args, {
-    timeout: 3000, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+const PROBE_TIMEOUT_MS = 1500
+
+function query(systemRoot: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(windowsRegExecutable(systemRoot), args, {
+      timeout: PROBE_TIMEOUT_MS, encoding: 'utf8', windowsHide: true,
+    }, (error, stdout) => {
+      if (error) reject(error)
+      else resolve(stdout)
+    })
   })
 }
 
-export function readWindowsIsolationFacts(localAppData: string, systemRoot: string): WindowsIsolationFacts {
-  const key = 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion'
-  let text = ''
+async function fileExists(file: string): Promise<boolean> {
   try {
-    text = query(['query', key, '/v', 'CurrentBuild']) + query(['query', key, '/v', 'UBR'])
+    return (await fs.stat(file)).isFile()
   } catch {
-    text = ''
+    return false
   }
-  const version = parseWindowsVersionQuery(text)
-  let wslReady = false
-  try {
-    query(['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss'])
-    wslReady = true
-  } catch {
-    wslReady = false
-  }
-  const dockerPerUser = perUserDockerExecutables(localAppData).some(file => {
-    try { return fs.statSync(file).isFile() } catch { return false }
-  })
-  let processModelDll = false
-  try {
-    processModelDll = fs.statSync(path.join(systemRoot, 'System32', 'processmodel.dll')).isFile()
-  } catch {
-    processModelDll = false
-  }
+}
+
+export async function readWindowsIsolationFacts(localAppData: string, systemRoot: string): Promise<WindowsIsolationFacts> {
+  const versionKey = 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion'
+  const [buildText, ubrText, wslRegistered, processModelDll, dockerPerUser] = await Promise.all([
+    query(systemRoot, ['query', versionKey, '/v', 'CurrentBuild']).catch(() => ''),
+    query(systemRoot, ['query', versionKey, '/v', 'UBR']).catch(() => ''),
+    query(systemRoot, ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss']).then(() => true, () => false),
+    fileExists(path.join(systemRoot, 'System32', 'processmodel.dll')),
+    Promise.all(perUserDockerExecutables(localAppData).map(fileExists)).then(found => found.some(Boolean)),
+  ])
+  const version = parseWindowsVersionQuery(buildText + ubrText)
   return {
     currentBuild: version.currentBuild,
     updateBuildRevision: version.updateBuildRevision,
     processModelDll,
-    wslReady,
+    wslRegistered,
     dockerPerUser,
   }
 }
 
-export function windowsIsolationAvailability(): WindowsIsolationAvailability | undefined {
+export async function windowsIsolationAvailability(): Promise<WindowsIsolationAvailability | undefined> {
   if (process.platform !== 'win32') return undefined
+  const empty = interpretWindowsIsolation({
+    currentBuild: null, updateBuildRevision: null, processModelDll: false, wslRegistered: false, dockerPerUser: false,
+  })
+  const localAppData = process.env.LOCALAPPDATA ?? path.join(process.env.USERPROFILE ?? '', 'AppData', 'Local')
+  const systemRoot = process.env.SystemRoot ?? 'C:\\Windows'
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<WindowsIsolationAvailability>(resolve => {
+    timer = setTimeout(() => resolve(empty), PROBE_TIMEOUT_MS)
+  })
   try {
-    const localAppData = process.env.LOCALAPPDATA ?? path.join(process.env.USERPROFILE ?? '', 'AppData', 'Local')
-    const systemRoot = process.env.SystemRoot ?? 'C:\\Windows'
-    return interpretWindowsIsolation(readWindowsIsolationFacts(localAppData, systemRoot))
+    return await Promise.race([
+      readWindowsIsolationFacts(localAppData, systemRoot).then(interpretWindowsIsolation),
+      deadline,
+    ])
   } catch {
-    return undefined
+    return empty
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }

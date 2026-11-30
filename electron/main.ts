@@ -89,6 +89,7 @@ let manager: SessionManager | null = null
 let settings: SettingsStore | null = null
 let shellChoices: ShellChoice[] = []
 let windowsIsolation: WindowsIsolationAvailability | undefined
+let windowsIsolationReady: Promise<void> = Promise.resolve()
 let demoStarted = false
 let appConfig: AppConfig = validateAppConfig(null)
 
@@ -177,7 +178,10 @@ function registerIpc(): void {
     appContents: () => currentWindow()?.webContents ?? null,
     maxWriteChars: () => appConfig.terminal.maxWriteChars,
     effects: {
-      boot: () => bootInfo(),
+      boot: async () => {
+        await windowsIsolationReady
+        return bootInfo()
+      },
       create: async (input) => {
         const result = await manager?.open(input) ?? { ok: false, error: 'pty-missing' }
         publishSettings()
@@ -400,8 +404,9 @@ function start(): void {
   shellChoices = detectShells()
   if (!settings.data.lastShellId) settings.data.lastShellId = defaultShellId(shellChoices)
 
-  startupStep = 'windows-isolation'
-  windowsIsolation = windowsIsolationAvailability()
+  windowsIsolationReady = windowsIsolationAvailability().then(value => {
+    windowsIsolation = value
+  })
   startupStep = 'sessions'
   manager = new SessionManager({
     getWindow: currentWindow,
