@@ -54,8 +54,16 @@
 #define LAUNCHER_JOB 0x5003
 #define LAUNCHER_PROCESS 0x5004
 
-static void fail(const wchar_t *step, DWORD error, int code) {
-  fwprintf(stderr, L"plancia-win-launch: launcher 0x%X %ls (%lu)\n", code, step, error);
+/* WriteFile, not fwprintf: a wide printf writes nothing when stderr is a pipe. */
+static void fail(const char *step, DWORD error, int code) {
+  char line[192];
+  HANDLE handle = GetStdHandle(STD_ERROR_HANDLE);
+  DWORD written = 0;
+  int length = snprintf(line, sizeof line, "plancia-win-launch: launcher 0x%X %s (%lu)\n",
+    code, step, (unsigned long)error);
+  if (length < 0 || !handle || handle == INVALID_HANDLE_VALUE) return;
+  if (length >= (int)sizeof line) length = (int)sizeof line - 1;
+  WriteFile(handle, line, (DWORD)length, &written, NULL);
 }
 
 /* Local drive only. UNC, \\?\ and \\.\ are rejected. */
@@ -102,36 +110,46 @@ static BOOL restricted_token(const DWORD sub[4], HANDLE *out) {
   PSID writeSid = NULL;
   BOOL ok = FALSE;
   if (!OpenProcessToken(GetCurrentProcess(), TOKEN_DUPLICATE | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY, &current)) {
-    fail(L"OpenProcessToken", GetLastError(), LAUNCHER_TOKEN);
+    fail("OpenProcessToken", GetLastError(), LAUNCHER_TOKEN);
     return FALSE;
   }
-  GetTokenInformation(current, TokenLogonSid, NULL, 0, &needed);
-  logon = (PTOKEN_GROUPS)LocalAlloc(LMEM_FIXED, needed ? needed : sizeof(TOKEN_GROUPS));
-  if (!logon || !GetTokenInformation(current, TokenLogonSid, logon, needed, &needed) || logon->GroupCount < 1) {
-    fail(L"TokenLogonSid", GetLastError(), LAUNCHER_TOKEN);
+  /* An interactive logon has a logon SID. A service session may not: that is a
+   * closed failure, not a token without the logon SID. */
+  if (!GetTokenInformation(current, TokenLogonSid, NULL, 0, &needed)) {
+    DWORD error = GetLastError();
+    if (error != ERROR_INSUFFICIENT_BUFFER || needed < sizeof(TOKEN_GROUPS)) {
+      fail("TokenLogonSid", error, LAUNCHER_TOKEN);
+      goto done;
+    }
+  }
+  logon = (PTOKEN_GROUPS)LocalAlloc(LMEM_FIXED, needed);
+  if (!logon || !GetTokenInformation(current, TokenLogonSid, logon, needed, &needed)) {
+    fail("TokenLogonSid", GetLastError(), LAUNCHER_TOKEN);
     goto done;
   }
-  needed = 0;
-  CreateWellKnownSid(WinWorldSid, NULL, NULL, &needed);
-  everyone = (PSID)LocalAlloc(LMEM_FIXED, needed);
-  if (!needed || !everyone || !CreateWellKnownSid(WinWorldSid, NULL, everyone, &needed)) {
-    fail(L"Everyone", GetLastError(), LAUNCHER_TOKEN);
+  if (logon->GroupCount < 1 || !IsValidSid(logon->Groups[0].Sid)) {
+    fail("TokenLogonSid", ERROR_NOT_FOUND, LAUNCHER_TOKEN);
     goto done;
   }
-  if (!create_write_sid(sub, &writeSid)) {
-    fail(L"AllocateAndInitializeSid", GetLastError(), LAUNCHER_TOKEN);
+  everyone = (PSID)LocalAlloc(LMEM_FIXED, SECURITY_MAX_SID_SIZE);
+  needed = SECURITY_MAX_SID_SIZE;
+  if (!everyone || !CreateWellKnownSid(WinWorldSid, NULL, everyone, &needed)) {
+    fail("Everyone", GetLastError(), LAUNCHER_TOKEN);
     goto done;
   }
+  if (!create_write_sid(sub, &writeSid) || !IsValidSid(writeSid)) {
+    fail("AllocateAndInitializeSid", GetLastError(), LAUNCHER_TOKEN);
+    goto done;
+  }
+  /* CreateRestrictedToken requires Attributes == 0 on restricting SIDs.
+   * https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken */
   ZeroMemory(restrictors, sizeof restrictors);
   restrictors[0].Sid = everyone;
-  restrictors[0].Attributes = SE_GROUP_ENABLED | SE_GROUP_ENABLED_BY_DEFAULT;
   restrictors[1].Sid = logon->Groups[0].Sid;
-  restrictors[1].Attributes = SE_GROUP_ENABLED | SE_GROUP_ENABLED_BY_DEFAULT;
   restrictors[2].Sid = writeSid;
-  restrictors[2].Attributes = SE_GROUP_ENABLED | SE_GROUP_ENABLED_BY_DEFAULT;
   if (!CreateRestrictedToken(current, DISABLE_MAX_PRIVILEGE | WRITE_RESTRICTED,
       0, NULL, 0, NULL, 3, restrictors, out)) {
-    fail(L"CreateRestrictedToken", GetLastError(), LAUNCHER_TOKEN);
+    fail("CreateRestrictedToken", GetLastError(), LAUNCHER_TOKEN);
     goto done;
   }
   ok = TRUE;
@@ -148,13 +166,13 @@ static HANDLE create_job(void) {
   JOBOBJECT_EXTENDED_LIMIT_INFORMATION info;
   JOBOBJECT_BASIC_UI_RESTRICTIONS ui;
   if (!job) {
-    fail(L"CreateJobObject", GetLastError(), LAUNCHER_JOB);
+    fail("CreateJobObject", GetLastError(), LAUNCHER_JOB);
     return NULL;
   }
   ZeroMemory(&info, sizeof info);
   info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
   if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof info)) {
-    fail(L"SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
+    fail("SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
     CloseHandle(job);
     return NULL;
   }
@@ -165,7 +183,7 @@ static HANDLE create_job(void) {
     JOB_OBJECT_UILIMIT_GLOBALATOMS |
     JOB_OBJECT_UILIMIT_EXITWINDOWS;
   if (!SetInformationJobObject(job, JobObjectBasicUIRestrictions, &ui, sizeof ui)) {
-    fail(L"SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
+    fail("SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
     CloseHandle(job);
     return NULL;
   }
@@ -202,7 +220,7 @@ static int probe(const DWORD sub[4]) {
     return LAUNCHER_JOB;
   }
   if (!query_job(job, &limit, &ui)) {
-    fail(L"QueryInformationJobObject", GetLastError(), LAUNCHER_JOB);
+    fail("QueryInformationJobObject", GetLastError(), LAUNCHER_JOB);
     CloseHandle(job);
     CloseHandle(token);
     return LAUNCHER_JOB;
@@ -221,11 +239,11 @@ static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t 
   DWORD wait = WAIT_FAILED;
   int code = LAUNCHER_PROCESS;
   if (!absolute_path(cwd) || !absolute_path(shell)) {
-    fail(L"absolute-path", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    fail("absolute-path", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
     return LAUNCHER_USAGE;
   }
   if (!SetConsoleCtrlHandler(ignore_interrupt, TRUE)) {
-    fail(L"SetConsoleCtrlHandler", GetLastError(), LAUNCHER_PROCESS);
+    fail("SetConsoleCtrlHandler", GetLastError(), LAUNCHER_PROCESS);
     return LAUNCHER_PROCESS;
   }
   if (!restricted_token(sub, &token)) return LAUNCHER_TOKEN;
@@ -239,11 +257,11 @@ static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t 
   if (!CreateProcessAsUserW(token, shell, command, NULL, NULL, FALSE,
       CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
       NULL, cwd, &startup, &process)) {
-    fail(L"CreateProcessAsUser", GetLastError(), LAUNCHER_PROCESS);
+    fail("CreateProcessAsUser", GetLastError(), LAUNCHER_PROCESS);
     goto done;
   }
   if (!AssignProcessToJobObject(job, process.hProcess)) {
-    fail(L"AssignProcessToJobObject", GetLastError(), LAUNCHER_JOB);
+    fail("AssignProcessToJobObject", GetLastError(), LAUNCHER_JOB);
     TerminateProcess(process.hProcess, 1);
     WaitForSingleObject(process.hProcess, 3000);
     CloseHandle(process.hThread);
@@ -252,7 +270,7 @@ static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t 
     goto done;
   }
   if (ResumeThread(process.hThread) == (DWORD)-1) {
-    fail(L"ResumeThread", GetLastError(), LAUNCHER_PROCESS);
+    fail("ResumeThread", GetLastError(), LAUNCHER_PROCESS);
     TerminateProcess(process.hProcess, 1);
     WaitForSingleObject(process.hProcess, 3000);
     CloseHandle(process.hThread);
@@ -264,12 +282,12 @@ static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t 
   wait = WaitForSingleObject(process.hProcess, INFINITE);
   if (wait != WAIT_OBJECT_0) {
     TerminateProcess(process.hProcess, 1);
-    fail(L"WaitForSingleObject", GetLastError(), LAUNCHER_PROCESS);
+    fail("WaitForSingleObject", GetLastError(), LAUNCHER_PROCESS);
     code = LAUNCHER_PROCESS;
   } else {
     DWORD status = 1;
     if (!GetExitCodeProcess(process.hProcess, &status)) {
-      fail(L"GetExitCodeProcess", GetLastError(), LAUNCHER_PROCESS);
+      fail("GetExitCodeProcess", GetLastError(), LAUNCHER_PROCESS);
       code = LAUNCHER_PROCESS;
     } else {
       code = (int)status;
@@ -295,12 +313,12 @@ static int breakaway_child(void) {
   UINT length = GetSystemDirectoryW(directory, MAX_PATH);
   DWORD error = ERROR_SUCCESS;
   if (length == 0 || length >= MAX_PATH) {
-    fail(L"GetSystemDirectory", GetLastError(), LAUNCHER_PROCESS);
+    fail("GetSystemDirectory", GetLastError(), LAUNCHER_PROCESS);
     return LAUNCHER_PROCESS;
   }
   if (swprintf(cmd, MAX_PATH + 16, L"%ls\\cmd.exe", directory) < 0 ||
       swprintf(command, MAX_PATH + 64, L"\"%ls\" /d /c exit 0", cmd) < 0) {
-    fail(L"command", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    fail("command", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
     return LAUNCHER_USAGE;
   }
   ZeroMemory(&startup, sizeof startup);
@@ -314,7 +332,7 @@ static int breakaway_child(void) {
   }
   error = GetLastError();
   if (error == ERROR_ACCESS_DENIED) return 0;
-  fail(L"CreateProcessW", error, LAUNCHER_PROCESS);
+  fail("CreateProcessW", error, LAUNCHER_PROCESS);
   return LAUNCHER_PROCESS;
 }
 
@@ -337,7 +355,7 @@ static int breakaway_smoke(void) {
   startup.cb = sizeof startup;
   ZeroMemory(&process, sizeof process);
   if (!CreateProcessW(self, command, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &startup, &process)) {
-    fail(L"breakaway-spawn", GetLastError(), LAUNCHER_PROCESS);
+    fail("breakaway-spawn", GetLastError(), LAUNCHER_PROCESS);
     CloseHandle(job);
     return LAUNCHER_PROCESS;
   }
@@ -383,17 +401,17 @@ int wmain(int argc, wchar_t **argv) {
     else if (wcscmp(argv[index], L"--command-line") == 0 && index + 1 < argc) commandLine = argv[++index];
     else if (wcscmp(argv[index], L"--probe") == 0) {
       if (!sidText || !parse_sid(sidText, sub)) {
-        fail(L"sid", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+        fail("sid", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
         return LAUNCHER_USAGE;
       }
       return probe(sub);
     } else {
-      fail(L"argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+      fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
       return LAUNCHER_USAGE;
     }
   }
   if (!sidText || !parse_sid(sidText, sub) || !cwd || !shell || !commandLine) {
-    fail(L"argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
     return LAUNCHER_USAGE;
   }
   writable = _wcsdup(commandLine);

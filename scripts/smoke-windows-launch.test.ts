@@ -17,6 +17,10 @@ function systemRoot(): string {
   return process.env.SystemRoot || 'C:\\Windows'
 }
 
+function expectExit(code: number | null, expected: number, stderr: string): void {
+  expect(code, stderr.trim() || 'helper stderr empty').toBe(expected)
+}
+
 function awaitExit(child: ReturnType<typeof spawn>, timeout: number): Promise<number | null> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -57,8 +61,10 @@ describe('Windows project-write helper', () => {
   it.skipIf(!runnable)('reports KILL_ON_JOB_CLOSE and the UI restriction class', async () => {
     const child = spawn(executable, ['--sid', syntheticWriteSid(), '--probe'], { windowsHide: true })
     let stdout = ''
+    let stderr = ''
     child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
-    expect(await awaitExit(child, 15000)).toBe(0)
+    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+    expectExit(await awaitExit(child, 15000), 0, stderr)
     const match = /probe-ok limit=0x([0-9a-fA-F]+) ui=0x([0-9a-fA-F]+)/.exec(stdout)
     expect(match).not.toBeNull()
     const limit = Number.parseInt(match?.[1] ?? '', 16)
@@ -81,22 +87,22 @@ describe('Windows project-write helper', () => {
     const marker = path.win32.join(process.env.USERPROFILE || cwd, `plancia-m45-deny-${process.pid}.txt`)
     const key = 'HKCU\\Software\\PlanciaM45Deny'
     const keyExists = () => spawnSync(reg, ['query', key], { windowsHide: true, timeout: 5000 }).status === 0
+    const run = async (args: string[]) => {
+      const child = spawn(executable, args, { windowsHide: false })
+      let stderr = ''
+      child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+      return { code: await awaitExit(child, 15000), stderr }
+    }
     try {
-      const exitCode = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'exit', '7'], sid) ?? [], {
-        windowsHide: false,
-      }), 15000)
-      expect(exitCode).toBe(7)
+      const exitCode = await run(helperArguments(cwd, cmd, ['/d', '/c', 'exit', '7'], sid) ?? [])
+      expectExit(exitCode.code, 7, exitCode.stderr)
 
-      const deniedFile = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'copy', '/y', 'NUL', marker], sid) ?? [], {
-        windowsHide: false,
-      }), 15000)
-      expect(deniedFile).not.toBe(0)
+      const deniedFile = await run(helperArguments(cwd, cmd, ['/d', '/c', 'copy', '/y', 'NUL', marker], sid) ?? [])
+      expect(deniedFile.code, deniedFile.stderr.trim() || 'helper stderr empty').not.toBe(0)
       expect(fs.existsSync(marker)).toBe(false)
 
-      const deniedKey = await awaitExit(spawn(executable, helperArguments(cwd, reg, ['add', key, '/f'], sid) ?? [], {
-        windowsHide: false,
-      }), 15000)
-      expect(deniedKey).not.toBe(0)
+      const deniedKey = await run(helperArguments(cwd, reg, ['add', key, '/f'], sid) ?? [])
+      expect(deniedKey.code, deniedKey.stderr.trim() || 'helper stderr empty').not.toBe(0)
     } finally {
       try {
         if (keyExists()) execFileSync(reg, ['delete', key, '/f'], { windowsHide: true, timeout: 5000 })
@@ -128,17 +134,17 @@ describe('Windows project-write helper', () => {
     term.onExit(() => { exited = true })
     try {
       const prompted = await until(() => output.includes('>'), 10000)
-      expect(prompted).toBe(true)
-      term.write('ping -n 30 127.0.0.1\r')
+      expect(prompted, output).toBe(true)
+      term.write('ping -n 47 127.0.0.1\r')
       const started = await until(() => /Pinging|Reply from|Esecuzione di Ping|Risposta da/.test(output), 10000)
-      expect(started).toBe(true)
+      expect(started, output).toBe(true)
       term.write('\x03')
       const interrupted = await until(() => output.includes('^C') || output.includes('\u0003'), 8000)
-      expect(interrupted).toBe(true)
-      term.write('echo ctrl-smoke-ok\r')
+      expect(interrupted, output).toBe(true)
+      term.write('echo ctrl-smoke-^ok\r')
       const marked = await until(() => output.includes('ctrl-smoke-ok'), 8000)
-      expect(marked).toBe(true)
-      expect(exited).toBe(false)
+      expect(marked, output).toBe(true)
+      expect(exited, output).toBe(false)
     } finally {
       try { term.kill() } catch { /* already closed */ }
       fs.rmSync(cwd, { recursive: true, force: true })
@@ -152,11 +158,13 @@ describe('Windows project-write helper', () => {
     const child = spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'start /b ping -n 40 203.0.113.9 & ping -n 40 203.0.113.9'], sid) ?? [], {
       windowsHide: false, stdio: ['ignore', 'ignore', 'pipe'],
     })
+    let stderr = ''
+    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
     try {
       const visible = await until(() => {
         try { return pingCount() >= 2 } catch { return false }
       }, 20000)
-      expect(visible).toBe(true)
+      expect(visible, stderr.trim() || 'helper stderr empty').toBe(true)
       child.kill()
       await awaitExit(child, 8000)
       const gone = await until(() => {
