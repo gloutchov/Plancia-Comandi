@@ -62,7 +62,7 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (-not $vs) { throw 'Visual C++ tools not found' }
           New-Item -ItemType Directory -Force -Path prebuilds/win32-x64 | Out-Null
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch.exe /link /GUARD:CF advapi32.lib kernel32.lib"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch.exe /link /GUARD:CF advapi32.lib kernel32.lib && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE /DPLANCIA_LAUNCH_SMOKE native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch-smoke.exe /link /GUARD:CF advapi32.lib kernel32.lib"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Resolve the source executable name including spaces
         working-directory: app

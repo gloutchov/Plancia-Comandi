@@ -1,9 +1,18 @@
 import fs from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { detectShells } from '../../electron/shells'
+import { detectShells, migrateWindowsShellId } from '../../electron/shells'
 import { shellQuoteKind } from './shellQuote'
 
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+describe('saved shell id', () => {
+  it('maps the old Windows login fallback to Windows PowerShell and leaves Unix login alone', () => {
+    expect(migrateWindowsShellId('login', 'win32')).toBe('powershell')
+    expect(migrateWindowsShellId('pwsh', 'win32')).toBe('pwsh')
+    expect(migrateWindowsShellId('login', 'darwin')).toBe('login')
+    expect(migrateWindowsShellId('login', 'linux')).toBe('login')
+  })
+})
 
 describe('fish shell discovery', () => {
   beforeEach(() => {

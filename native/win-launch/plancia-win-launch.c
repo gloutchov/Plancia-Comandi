@@ -18,10 +18,28 @@
  * node-pty does not give us the ConPTY handle, and bInheritHandles is FALSE
  * because the token and the job are not inheritable.
  *
- * Launcher failures use 0x5001-0x5005 and print "plancia-win-launch: launcher".
- * A shell exit code is returned unchanged and without that line.
+ * LimitFlags carries only KILL_ON_JOB_CLOSE. UI limits are a second
+ * SetInformationJobObject(JobObjectBasicUIRestrictions). --probe reads both
+ * back with QueryInformationJobObject.
+ *
+ * Launcher failures print "plancia-win-launch: launcher 0x...." on stderr:
+ *   0x5001 usage (arguments or a path that is not a local X:\ path)
+ *   0x5002 token
+ *   0x5003 job (create, limits, or AssignProcessToJobObject)
+ *   0x5004 process (create, resume, or an unreadable exit code)
+ * A shell can exit with the same number. The stderr line is the distinction.
+ * A shell exit is returned unchanged and without that line.
+ *
+ * --try-breakaway and --breakaway-smoke are compiled only with
+ * PLANCIA_LAUNCH_SMOKE, into plancia-win-launch-smoke.exe. That binary is not
+ * the one that would ship. Ctrl+C is not generated here: the Windows smoke
+ * writes it through node-pty so the CI console is left alone.
+ *
  * Everyone (S-1-1-0) stays in the restricting list for now, with the logon SID.
  * A later prototype may drop Everyone and try S-1-5-33.
+ * Authority 9 is the SECURITY_RESOURCE_MANAGER_AUTHORITY value in winnt.h.
+ * The SID Components page does not document S-1-9 or say that applications
+ * may mint it. Four subauthorities come from the parent process.
  */
 #include <windows.h>
 #include <stdio.h>
@@ -35,15 +53,14 @@
 #define LAUNCHER_TOKEN 0x5002
 #define LAUNCHER_JOB 0x5003
 #define LAUNCHER_PROCESS 0x5004
-#define LAUNCHER_CTRL 0x5005
 
 static void fail(const wchar_t *step, DWORD error, int code) {
   fwprintf(stderr, L"plancia-win-launch: launcher 0x%X %ls (%lu)\n", code, step, error);
 }
 
+/* Local drive only. UNC, \\?\ and \\.\ are rejected. */
 static BOOL absolute_path(const wchar_t *value) {
-  if (!value || !value[0]) return FALSE;
-  if (value[0] == L'\\' && value[1] == L'\\') return value[2] != L'\0';
+  if (!value || !value[0] || value[0] == L'\\') return FALSE;
   return ((value[0] >= L'A' && value[0] <= L'Z') || (value[0] >= L'a' && value[0] <= L'z'))
     && value[1] == L':' && value[2] == L'\\';
 }
@@ -129,23 +146,43 @@ done:
 static HANDLE create_job(void) {
   HANDLE job = CreateJobObjectW(NULL, NULL);
   JOBOBJECT_EXTENDED_LIMIT_INFORMATION info;
+  JOBOBJECT_BASIC_UI_RESTRICTIONS ui;
   if (!job) {
     fail(L"CreateJobObject", GetLastError(), LAUNCHER_JOB);
     return NULL;
   }
   ZeroMemory(&info, sizeof info);
-  info.BasicLimitInformation.LimitFlags =
-    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
-    JOB_OBJECT_UILIMIT_HANDLES |
-    JOB_OBJECT_UILIMIT_DESKTOP |
-    JOB_OBJECT_UILIMIT_GLOBALATOMS |
-    JOB_OBJECT_UILIMIT_EXITWINDOWS;
+  info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
   if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof info)) {
     fail(L"SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
     CloseHandle(job);
     return NULL;
   }
+  ZeroMemory(&ui, sizeof ui);
+  ui.UIRestrictionsClass =
+    JOB_OBJECT_UILIMIT_HANDLES |
+    JOB_OBJECT_UILIMIT_DESKTOP |
+    JOB_OBJECT_UILIMIT_GLOBALATOMS |
+    JOB_OBJECT_UILIMIT_EXITWINDOWS;
+  if (!SetInformationJobObject(job, JobObjectBasicUIRestrictions, &ui, sizeof ui)) {
+    fail(L"SetInformationJobObject", GetLastError(), LAUNCHER_JOB);
+    CloseHandle(job);
+    return NULL;
+  }
   return job;
+}
+
+static BOOL query_job(HANDLE job, DWORD *limit, DWORD *uiFlags) {
+  JOBOBJECT_EXTENDED_LIMIT_INFORMATION info;
+  JOBOBJECT_BASIC_UI_RESTRICTIONS ui;
+  DWORD returned = 0;
+  ZeroMemory(&info, sizeof info);
+  ZeroMemory(&ui, sizeof ui);
+  if (!QueryInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof info, &returned)) return FALSE;
+  if (!QueryInformationJobObject(job, JobObjectBasicUIRestrictions, &ui, sizeof ui, &returned)) return FALSE;
+  *limit = info.BasicLimitInformation.LimitFlags;
+  *uiFlags = ui.UIRestrictionsClass;
+  return TRUE;
 }
 
 static BOOL WINAPI ignore_interrupt(DWORD kind) {
@@ -156,18 +193,27 @@ static BOOL WINAPI ignore_interrupt(DWORD kind) {
 static int probe(const DWORD sub[4]) {
   HANDLE token = NULL;
   HANDLE job = NULL;
-  if (!restricted_token(sub, &token) || !(job = create_job())) {
-    if (token) CloseHandle(token);
-    if (job) CloseHandle(job);
-    return LAUNCHER_TOKEN;
+  DWORD limit = 0;
+  DWORD ui = 0;
+  if (!restricted_token(sub, &token)) return LAUNCHER_TOKEN;
+  job = create_job();
+  if (!job) {
+    CloseHandle(token);
+    return LAUNCHER_JOB;
+  }
+  if (!query_job(job, &limit, &ui)) {
+    fail(L"QueryInformationJobObject", GetLastError(), LAUNCHER_JOB);
+    CloseHandle(job);
+    CloseHandle(token);
+    return LAUNCHER_JOB;
   }
   CloseHandle(token);
   CloseHandle(job);
-  fputws(L"probe-ok\n", stdout);
+  fwprintf(stdout, L"probe-ok limit=0x%lX ui=0x%lX\n", limit, ui);
   return 0;
 }
 
-static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t *shell, wchar_t *command, BOOL signalChild) {
+static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t *shell, wchar_t *command) {
   HANDLE token = NULL;
   HANDLE job = NULL;
   STARTUPINFOW startup;
@@ -206,29 +252,28 @@ static int launch_command(const DWORD sub[4], const wchar_t *cwd, const wchar_t 
     goto done;
   }
   if (ResumeThread(process.hThread) == (DWORD)-1) {
-    fail(L"ResumeThread", GetLastError(), LAUNCHER_JOB);
+    fail(L"ResumeThread", GetLastError(), LAUNCHER_PROCESS);
     TerminateProcess(process.hProcess, 1);
     WaitForSingleObject(process.hProcess, 3000);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    code = LAUNCHER_JOB;
+    code = LAUNCHER_PROCESS;
     goto done;
   }
   CloseHandle(process.hThread);
-  fwprintf(stderr, L"plancia-win-launch: shell %lu\n", process.dwProcessId);
-  if (signalChild) {
-    Sleep(400);
-    GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
-  }
-  wait = WaitForSingleObject(process.hProcess, signalChild ? 8000 : INFINITE);
+  wait = WaitForSingleObject(process.hProcess, INFINITE);
   if (wait != WAIT_OBJECT_0) {
     TerminateProcess(process.hProcess, 1);
-    fail(L"child-timeout", wait, LAUNCHER_CTRL);
-    code = LAUNCHER_CTRL;
+    fail(L"WaitForSingleObject", GetLastError(), LAUNCHER_PROCESS);
+    code = LAUNCHER_PROCESS;
   } else {
     DWORD status = 1;
-    if (!GetExitCodeProcess(process.hProcess, &status)) status = LAUNCHER_PROCESS;
-    code = (int)status;
+    if (!GetExitCodeProcess(process.hProcess, &status)) {
+      fail(L"GetExitCodeProcess", GetLastError(), LAUNCHER_PROCESS);
+      code = LAUNCHER_PROCESS;
+    } else {
+      code = (int)status;
+    }
   }
   CloseHandle(process.hProcess);
 done:
@@ -237,21 +282,40 @@ done:
   return code;
 }
 
+#ifdef PLANCIA_LAUNCH_SMOKE
+/* 0 means the breakaway was denied with ERROR_ACCESS_DENIED.
+ * 9 means CreateProcessW succeeded, which is a failed check.
+ * Any other Win32 error returns 0x5004. */
 static int breakaway_child(void) {
+  wchar_t directory[MAX_PATH];
+  wchar_t cmd[MAX_PATH + 16];
+  wchar_t command[MAX_PATH + 64];
   STARTUPINFOW startup;
   PROCESS_INFORMATION process;
-  wchar_t command[] = L"C:\\Windows\\System32\\cmd.exe /d /c exit 0";
+  UINT length = GetSystemDirectoryW(directory, MAX_PATH);
+  DWORD error = ERROR_SUCCESS;
+  if (length == 0 || length >= MAX_PATH) {
+    fail(L"GetSystemDirectory", GetLastError(), LAUNCHER_PROCESS);
+    return LAUNCHER_PROCESS;
+  }
+  if (swprintf(cmd, MAX_PATH + 16, L"%ls\\cmd.exe", directory) < 0 ||
+      swprintf(command, MAX_PATH + 64, L"\"%ls\" /d /c exit 0", cmd) < 0) {
+    fail(L"command", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
   ZeroMemory(&startup, sizeof startup);
   startup.cb = sizeof startup;
   ZeroMemory(&process, sizeof process);
-  if (CreateProcessW(L"C:\\Windows\\System32\\cmd.exe", command, NULL, NULL, FALSE,
-      CREATE_BREAKAWAY_FROM_JOB, NULL, NULL, &startup, &process)) {
+  if (CreateProcessW(cmd, command, NULL, NULL, FALSE, CREATE_BREAKAWAY_FROM_JOB, NULL, NULL, &startup, &process)) {
     TerminateProcess(process.hProcess, 1);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     return 9;
   }
-  return 0;
+  error = GetLastError();
+  if (error == ERROR_ACCESS_DENIED) return 0;
+  fail(L"CreateProcessW", error, LAUNCHER_PROCESS);
+  return LAUNCHER_PROCESS;
 }
 
 static int breakaway_smoke(void) {
@@ -288,13 +352,17 @@ static int breakaway_smoke(void) {
   CloseHandle(process.hThread);
   if (WaitForSingleObject(process.hProcess, 8000) == WAIT_OBJECT_0) {
     DWORD status = LAUNCHER_PROCESS;
-    GetExitCodeProcess(process.hProcess, &status);
+    if (!GetExitCodeProcess(process.hProcess, &status)) status = LAUNCHER_PROCESS;
     code = (int)status;
+  } else {
+    TerminateProcess(process.hProcess, 1);
+    code = LAUNCHER_PROCESS;
   }
   CloseHandle(process.hProcess);
   CloseHandle(job);
   return code;
 }
+#endif
 
 int wmain(int argc, wchar_t **argv) {
   const wchar_t *cwd = NULL;
@@ -304,8 +372,10 @@ int wmain(int argc, wchar_t **argv) {
   DWORD sub[4];
   wchar_t *writable = NULL;
   int code = LAUNCHER_USAGE;
+#ifdef PLANCIA_LAUNCH_SMOKE
   if (argc == 2 && wcscmp(argv[1], L"--try-breakaway") == 0) return breakaway_child();
   if (argc == 2 && wcscmp(argv[1], L"--breakaway-smoke") == 0) return breakaway_smoke();
+#endif
   for (int index = 1; index < argc; index++) {
     if (wcscmp(argv[index], L"--sid") == 0 && index + 1 < argc) sidText = argv[++index];
     else if (wcscmp(argv[index], L"--cwd") == 0 && index + 1 < argc) cwd = argv[++index];
@@ -317,16 +387,6 @@ int wmain(int argc, wchar_t **argv) {
         return LAUNCHER_USAGE;
       }
       return probe(sub);
-    } else if (wcscmp(argv[index], L"--ctrl-smoke") == 0) {
-      if (!sidText || !parse_sid(sidText, sub) || !cwd || !shell || !commandLine) {
-        fail(L"ctrl-smoke", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
-        return LAUNCHER_USAGE;
-      }
-      writable = _wcsdup(commandLine);
-      if (!writable) return LAUNCHER_PROCESS;
-      code = launch_command(sub, cwd, shell, writable, TRUE);
-      free(writable);
-      return code;
     } else {
       fail(L"argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
       return LAUNCHER_USAGE;
@@ -338,7 +398,7 @@ int wmain(int argc, wchar_t **argv) {
   }
   writable = _wcsdup(commandLine);
   if (!writable) return LAUNCHER_PROCESS;
-  code = launch_command(sub, cwd, shell, writable, FALSE);
+  code = launch_command(sub, cwd, shell, writable);
   free(writable);
   return code;
 }

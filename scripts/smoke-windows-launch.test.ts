@@ -1,14 +1,17 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { helperArguments, helperExecutable, syntheticWriteSid } from '../src/shared/windowsProjectWrite'
+import { helperArguments, helperExecutable, helperPtyArguments, syntheticWriteSid } from '../src/shared/windowsProjectWrite'
 
 const executable = helperExecutable(process.cwd())
+const smokeExecutable = path.win32.join(process.cwd(), 'prebuilds', 'win32-x64', 'plancia-win-launch-smoke.exe')
 const onWindows = process.platform === 'win32'
 const required = onWindows && process.env.GITHUB_ACTIONS === 'true'
 const runnable = onWindows && fs.existsSync(executable)
+const smokeRunnable = onWindows && fs.existsSync(smokeExecutable)
+const windowsTimeout = 60_000
 
 function systemRoot(): string {
   return process.env.SystemRoot || 'C:\\Windows'
@@ -27,11 +30,47 @@ function awaitExit(child: ReturnType<typeof spawn>, timeout: number): Promise<nu
   })
 }
 
+function pingCount(): number {
+  const powershell = path.win32.join(systemRoot(), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const listing = execFileSync(powershell, ['-NoProfile', '-Command',
+    "Get-CimInstance Win32_Process -Filter \"Name='ping.exe'\" | Select-Object -ExpandProperty CommandLine"],
+  { encoding: 'utf8', timeout: 15000, windowsHide: true })
+  return (listing.match(/203\.0\.113\.9/g) ?? []).length
+}
+
+async function until(predicate: () => boolean, deadline: number): Promise<boolean> {
+  const started = Date.now()
+  while (Date.now() - started < deadline) {
+    if (predicate()) return true
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  return predicate()
+}
+
 describe('Windows project-write helper', () => {
   it('is compiled before the suite on the Windows runner', () => {
     if (!required) return
     expect(fs.existsSync(executable), executable).toBe(true)
-  })
+    expect(fs.existsSync(smokeExecutable), smokeExecutable).toBe(true)
+  }, windowsTimeout)
+
+  it.skipIf(!runnable)('reports KILL_ON_JOB_CLOSE and the UI restriction class', async () => {
+    const child = spawn(executable, ['--sid', syntheticWriteSid(), '--probe'], { windowsHide: true })
+    let stdout = ''
+    child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
+    expect(await awaitExit(child, 15000)).toBe(0)
+    const match = /probe-ok limit=0x([0-9a-fA-F]+) ui=0x([0-9a-fA-F]+)/.exec(stdout)
+    expect(match).not.toBeNull()
+    const limit = Number.parseInt(match?.[1] ?? '', 16)
+    const ui = Number.parseInt(match?.[2] ?? '', 16)
+    expect(limit & 0x2000).toBe(0x2000)
+    expect(limit & 0x1).toBe(0)
+    expect(limit & 0x20).toBe(0)
+    expect(limit & 0x40).toBe(0)
+    expect(limit & 0x80).toBe(0)
+    expect(limit & 0x1800).toBe(0)
+    expect(ui).toBe(0xe1)
+  }, windowsTimeout)
 
   it.skipIf(!runnable)('returns 7 from cmd and denies a user file and HKCU', async () => {
     const root = systemRoot()
@@ -39,65 +78,99 @@ describe('Windows project-write helper', () => {
     const reg = path.win32.join(root, 'System32', 'reg.exe')
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-launch-'))
     const sid = syntheticWriteSid()
-    const exitCode = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'exit', '7'], sid) ?? [], {
-      windowsHide: false,
-    }), 15000)
-    expect(exitCode).toBe(7)
-
     const marker = path.win32.join(process.env.USERPROFILE || cwd, `plancia-m45-deny-${process.pid}.txt`)
-    const deniedFile = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'copy', '/y', 'NUL', marker], sid) ?? [], {
-      windowsHide: false,
-    }), 15000)
-    expect(deniedFile).not.toBe(0)
-    expect(fs.existsSync(marker)).toBe(false)
+    const key = 'HKCU\\Software\\PlanciaM45Deny'
+    const keyExists = () => spawnSync(reg, ['query', key], { windowsHide: true, timeout: 5000 }).status === 0
+    try {
+      const exitCode = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'exit', '7'], sid) ?? [], {
+        windowsHide: false,
+      }), 15000)
+      expect(exitCode).toBe(7)
 
-    const deniedKey = await awaitExit(spawn(executable, helperArguments(cwd, reg, ['add', 'HKCU\\Software\\PlanciaM45Deny', '/f'], sid) ?? [], {
-      windowsHide: false,
-    }), 15000)
-    expect(deniedKey).not.toBe(0)
-    execFileSync(reg, ['delete', 'HKCU\\Software\\PlanciaM45Deny', '/f'], { windowsHide: true, timeout: 5000 })
-    fs.rmSync(cwd, { recursive: true, force: true })
-  })
+      const deniedFile = await awaitExit(spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'copy', '/y', 'NUL', marker], sid) ?? [], {
+        windowsHide: false,
+      }), 15000)
+      expect(deniedFile).not.toBe(0)
+      expect(fs.existsSync(marker)).toBe(false)
 
-  it.skipIf(!runnable)('lets Ctrl+C stop ping without leaving the helper on the deadline', async () => {
+      const deniedKey = await awaitExit(spawn(executable, helperArguments(cwd, reg, ['add', key, '/f'], sid) ?? [], {
+        windowsHide: false,
+      }), 15000)
+      expect(deniedKey).not.toBe(0)
+    } finally {
+      try {
+        if (keyExists()) execFileSync(reg, ['delete', key, '/f'], { windowsHide: true, timeout: 5000 })
+      } catch {
+        // The key is removed only when it exists. A failed delete must not hide the assertion.
+      }
+      fs.rmSync(marker, { force: true })
+      fs.rmSync(cwd, { recursive: true, force: true })
+    }
+  }, windowsTimeout)
+
+  it.skipIf(!runnable)('keeps the shell and the helper alive after Ctrl+C through ConPTY', async () => {
     const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-ctrl-'))
     const sid = syntheticWriteSid()
-    const started = Date.now()
-    const child = spawn(executable, [
-      '--sid', sid, '--cwd', cwd, '--shell', cmd,
-      '--command-line', `${cmd} /d /c ping -n 30 127.0.0.1`,
-      '--ctrl-smoke',
-    ], { windowsHide: false })
-    const code = await awaitExit(child, 12000)
-    expect(Date.now() - started).toBeLessThan(10000)
-    expect(code).not.toBe(0x5005)
-    fs.rmSync(cwd, { recursive: true, force: true })
-  })
+    const ptyArgs = helperPtyArguments(cwd, cmd, ['/d'], sid)
+    const imported = await import('node-pty') as {
+      spawn?: typeof import('node-pty').spawn
+      default?: { spawn?: typeof import('node-pty').spawn }
+    }
+    const spawnPty = imported.spawn ?? imported.default?.spawn
+    if (!spawnPty || !ptyArgs) throw new Error('node-pty spawn missing')
+    const term = spawnPty(executable, ptyArgs, {
+      name: 'xterm-256color', cols: 80, rows: 24, cwd, useConptyDll: true,
+    })
+    let output = ''
+    let exited = false
+    term.onData(data => { output += data })
+    term.onExit(() => { exited = true })
+    try {
+      const prompted = await until(() => output.includes('>'), 10000)
+      expect(prompted).toBe(true)
+      term.write('ping -n 30 127.0.0.1\r')
+      const started = await until(() => /Pinging|Reply from|Esecuzione di Ping|Risposta da/.test(output), 10000)
+      expect(started).toBe(true)
+      term.write('\x03')
+      const interrupted = await until(() => output.includes('^C') || output.includes('\u0003'), 8000)
+      expect(interrupted).toBe(true)
+      term.write('echo ctrl-smoke-ok\r')
+      const marked = await until(() => output.includes('ctrl-smoke-ok'), 8000)
+      expect(marked).toBe(true)
+      expect(exited).toBe(false)
+    } finally {
+      try { term.kill() } catch { /* already closed */ }
+      fs.rmSync(cwd, { recursive: true, force: true })
+    }
+  }, windowsTimeout)
 
-  it.skipIf(!runnable)('kills a background child with the job and rejects breakaway', async () => {
+  it.skipIf(!runnable)('kills background pings when the helper dies', async () => {
     const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-job-'))
     const sid = syntheticWriteSid()
     const child = spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'start /b ping -n 40 203.0.113.9 & ping -n 40 203.0.113.9'], sid) ?? [], {
       windowsHide: false, stdio: ['ignore', 'ignore', 'pipe'],
     })
-    let stderr = ''
-    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-    const started = Date.now()
-    while (!/shell \d+/.test(stderr)) {
-      if (Date.now() - started > 8000) throw new Error(`shell pid missing: ${stderr}`)
-      await new Promise(resolve => setTimeout(resolve, 50))
+    try {
+      const visible = await until(() => {
+        try { return pingCount() >= 2 } catch { return false }
+      }, 20000)
+      expect(visible).toBe(true)
+      child.kill()
+      await awaitExit(child, 8000)
+      const gone = await until(() => {
+        try { return pingCount() === 0 } catch { return false }
+      }, 15000)
+      expect(gone).toBe(true)
+    } finally {
+      try { child.kill() } catch { /* already closed */ }
+      fs.rmSync(cwd, { recursive: true, force: true })
     }
-    child.kill()
-    await awaitExit(child, 8000)
-    const powershell = path.win32.join(systemRoot(), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-    const listing = execFileSync(powershell, ['-NoProfile', '-Command',
-      "Get-CimInstance Win32_Process -Filter \"Name='ping.exe'\" | Select-Object -ExpandProperty CommandLine"],
-    { encoding: 'utf8', timeout: 10000, windowsHide: true })
-    expect(listing).not.toContain('203.0.113.9')
-    const breakaway = spawn(executable, ['--breakaway-smoke'], { windowsHide: false })
-    expect(await awaitExit(breakaway, 10000)).toBe(0)
-    fs.rmSync(cwd, { recursive: true, force: true })
-  })
+  }, windowsTimeout)
+
+  it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {
+    const breakaway = spawn(smokeExecutable, ['--breakaway-smoke'], { windowsHide: false })
+    expect(await awaitExit(breakaway, 15000)).toBe(0)
+  }, windowsTimeout)
 })

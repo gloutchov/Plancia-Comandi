@@ -14,6 +14,7 @@ import { reportDiagnostic } from './diagnostics'
 import type { ProjectIsolation, ProtectedLaunch } from './projectIsolation'
 import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
+import { migrateWindowsShellId } from './shells'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
 import {
   ActivityTracker,
@@ -235,7 +236,7 @@ export class SessionManager {
   }
 
   private selectedShell(input: CreateSessionInput): ShellChoice | undefined {
-    const requestedId = input.shellId || this.deps.settings.data.lastShellId
+    const requestedId = migrateWindowsShellId(input.shellId || this.deps.settings.data.lastShellId)
     return this.deps.shells.find(item => item.id === requestedId) ?? this.deps.shells[0]
   }
 

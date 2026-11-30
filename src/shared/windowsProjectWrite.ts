@@ -2,21 +2,23 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 
-/** Launcher failures. A shell exit code is never one of these. */
+/**
+ * Launcher failures. Each one also prints `plancia-win-launch: launcher 0x....` on stderr.
+ * A shell can exit with the same number; that exit has no such line.
+ * 0x5001 usage, 0x5002 token, 0x5003 job, 0x5004 process.
+ */
 export const LAUNCHER_USAGE = 0x5001
 export const LAUNCHER_TOKEN = 0x5002
 export const LAUNCHER_JOB = 0x5003
 export const LAUNCHER_PROCESS = 0x5004
-export const LAUNCHER_CTRL = 0x5005
 
 const BLOCKED_WIN32 = new Set([5, 1260, 4551])
 
 /**
- * S-1-9 is SECURITY_RESOURCE_MANAGER_AUTHORITY. Windows does not assign those
- * SIDs; applications may.
- * https://learn.microsoft.com/en-us/windows/win32/secauthz/sid-components
- * S-1-5-100 is under the NT authority, whose relative IDs are assigned by Windows,
- * so it is not used.
+ * Authority 9 is the SECURITY_RESOURCE_MANAGER_AUTHORITY constant in winnt.h.
+ * https://learn.microsoft.com/en-us/windows/win32/secauthz/sid-components does not
+ * document S-1-9, and it does not say that applications may assign it.
+ * Four random subauthorities make a collision negligible. S-1-5-100 is not used.
  */
 export function syntheticWriteSid(): string {
   const bytes = crypto.randomBytes(16)
@@ -34,8 +36,9 @@ export function validWriteSid(sid: string): boolean {
   })
 }
 
+/** A local `X:\` path. UNC, `\\?\` and `\\.\` are rejected. */
 export function absoluteWindowsPath(value: string): boolean {
-  return /^[A-Za-z]:\\/.test(value) || value.startsWith('\\\\')
+  return /^[A-Za-z]:\\/.test(value)
 }
 
 export function windowsPowerShellCommand(systemRoot: string | undefined): string {
@@ -43,30 +46,33 @@ export function windowsPowerShellCommand(systemRoot: string | undefined): string
   return path.win32.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
 }
 
-/** CommandLineToArgvW escaping from node-pty's argsToCommandLine, plus cmd metacharacters. */
-export function windowsCommandLine(file: string, args: readonly string[]): string {
-  const argv = [file, ...args]
-  let result = ''
-  for (let argIndex = 0; argIndex < argv.length; argIndex++) {
-    if (argIndex > 0) result += ' '
-    const arg = argv[argIndex] ?? ''
-    const quote = arg === '' || /[\s"&|<>^]/.test(arg) || arg.endsWith('\\')
-    if (quote) result += '"'
-    let slashes = 0
-    for (const character of arg) {
-      if (character === '\\') {
-        slashes++
-      } else if (character === '"') {
-        result += '\\'.repeat(slashes * 2 + 1) + '"'
-        slashes = 0
-      } else {
-        result += '\\'.repeat(slashes) + character
-        slashes = 0
-      }
+/**
+ * CommandLineToArgvW escaping, the same shape as node-pty's argsToCommandLine.
+ * An argument is also quoted when it contains `& | < > ^` or ends with a backslash,
+ * so cmd.exe does not treat those as operators in the usual case.
+ * cmd.exe still expands `%VAR%` inside quotes and does not treat `\"` as an escaped quote.
+ * Do not pass untrusted arguments to cmd.
+ */
+function quoteWindowsArgument(arg: string): string {
+  const quote = arg === '' || /[\s"&|<>^]/.test(arg) || arg.endsWith('\\')
+  let result = quote ? '"' : ''
+  let slashes = 0
+  for (const character of arg) {
+    if (character === '\\') {
+      slashes++
+    } else if (character === '"') {
+      result += '\\'.repeat(slashes * 2 + 1) + '"'
+      slashes = 0
+    } else {
+      result += '\\'.repeat(slashes) + character
+      slashes = 0
     }
-    result += quote ? '\\'.repeat(slashes * 2) + '"' : '\\'.repeat(slashes)
   }
-  return result
+  return result + (quote ? '\\'.repeat(slashes * 2) + '"' : '\\'.repeat(slashes))
+}
+
+export function windowsCommandLine(file: string, args: readonly string[]): string {
+  return [file, ...args].map(argument => quoteWindowsArgument(argument ?? '')).join(' ')
 }
 
 /** Windows env keys are case-insensitive. TEMP and TMP always name the copy. */
@@ -101,6 +107,17 @@ export function helperExecutable(resourcesRoot: string): string {
 export function helperArguments(cwd: string, shell: string, args: readonly string[], sid: string): string[] | null {
   if (!absoluteWindowsPath(cwd) || !absoluteWindowsPath(shell) || !validWriteSid(sid)) return null
   return ['--sid', sid, '--cwd', cwd, '--shell', shell, '--command-line', windowsCommandLine(shell, args)]
+}
+
+/**
+ * The argument string node-pty must receive as a string, not as an array.
+ * node-pty appends a string command line unchanged. An array element that already
+ * starts and ends with `"` is not quoted again, which splits a pwsh path in Program Files.
+ */
+export function helperPtyArguments(cwd: string, shell: string, args: readonly string[], sid: string): string | null {
+  const argv = helperArguments(cwd, shell, args, sid)
+  if (!argv) return null
+  return argv.map(quoteWindowsArgument).join(' ')
 }
 
 /**

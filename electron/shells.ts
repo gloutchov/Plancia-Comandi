@@ -80,6 +80,15 @@ export function detectShells(): ShellChoice[] {
   return [{ id: 'login', command: '/bin/bash', args: ['-l'], labelKey: 'shellLogin' }]
 }
 
+/**
+ * A saved Windows `login` id is the old empty-list fallback, which launched Windows PowerShell.
+ * Unix keeps `login`. Detection still falls back to the first shell when the id is unknown.
+ */
+export function migrateWindowsShellId(shellId: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32' && shellId === 'login') return 'powershell'
+  return shellId
+}
+
 export function defaultShellId(shells: ShellChoice[]): string {
   if (process.platform === 'win32') {
     return shells.find((shell) => shell.id === 'powershell')?.id ?? shells[0]?.id ?? 'powershell'

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
-  projectWriteReady, rejectProjectEntry, syntheticWriteSid, validWriteSid, windowsCommandLine,
-  windowsPowerShellCommand,
+  helperPtyArguments, projectWriteReady, rejectProjectEntry, syntheticWriteSid, validWriteSid,
+  windowsCommandLine, windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
 function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIsolationAvailability {
@@ -35,6 +35,7 @@ describe('Windows project-write policy', () => {
   })
 
   it('offers the profile only when the probe was read and the helper exists', () => {
+    expect(projectWriteReady(undefined, true, true)).toBe(false)
     expect(projectWriteReady(probe(), true, true)).toBe(true)
     expect(projectWriteReady(probe(), false, true)).toBe(false)
     expect(projectWriteReady(probe({ timedOut: true }), true, true)).toBe(false)
@@ -56,7 +57,16 @@ describe('Windows project-write policy', () => {
     ])
     expect(helperExecutable('C:\\app')).toMatch(/prebuilds\\win32-x64\\plancia-win-launch\.exe$/)
     expect(absoluteWindowsPath(windowsPowerShellCommand('D:\\Win'))).toBe(true)
+    expect(absoluteWindowsPath('\\\\server\\share')).toBe(false)
+    expect(absoluteWindowsPath('\\\\?\\C:\\Windows')).toBe(false)
+    expect(absoluteWindowsPath('C:relative')).toBe(false)
     expect(windowsPowerShellCommand(undefined)).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
+    const shell = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+    const inner = windowsCommandLine(shell, ['-NoLogo', '-Command', 'a b'])
+    expect(inner).toBe('"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoLogo -Command "a b"')
+    const ptyArgs = helperPtyArguments('D:\\copy', shell, ['-NoLogo', '-Command', 'a b'], sid)
+    expect(ptyArgs).toContain('--command-line "\\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\\" -NoLogo -Command \\"a b\\""')
+    expect(ptyArgs?.includes('--shell "C:\\Program Files\\PowerShell\\7\\pwsh.exe"')).toBe(true)
   })
 
   it('reads the Win32 code from node-pty and does not treat a generic error as a block', () => {
