@@ -782,7 +782,7 @@ Per una patch senza voce `M`, non inventare una milestone: si applicano congelam
 
 #### 4.5 Esiti C14, già M14 — 15 novembre 2026
 
-- [x] Identità Git `Glauco Silvestri <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati. Main locale/remoto: `2b9161d9a72ca908e0fc4d8ef6590a7888d88b63`. Checkpoint annotato remoto C13: `81cb36d8da15576cf11b96815408c2bd362d7531`, antenato di main.
+- [x] Identità Git `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati. Main locale/remoto: `2b9161d9a72ca908e0fc4d8ef6590a7888d88b63`. Checkpoint annotato remoto C13: `81cb36d8da15576cf11b96815408c2bd362d7531`, antenato di main.
 - [x] Branch `milestone/14-fish-quoting` da main in un worktree separato. Modifiche preesistenti ai due file package del checkout principale preservate ed escluse dalla milestone.
 - [x] Quotatura fish dedicata, test dei quattro percorsi di rilevamento, trascinamento e immagini con appunti simulati. Nessuna nuova dipendenza, regola IPC o modifica visiva. Versione sorgenti **0.3.4** nel manifest, nelle due radici del lockfile e nei documenti correnti; download e storia delle release conservati a 0.3.3.
 - [x] `npm ci` dal lockfile riuscito con Node.js 24.18.1 e rebuild node-pty per Electron 45.3.2; risoluzioni invariate. Primo tentativo nel sandbox fallito per DNS (`ENOTFOUND`); ripetuto con rete autorizzata. Test mirati **128/128**; suite **274 riusciti, 2 saltati** su 276. Build riuscita con avviso esistente del renderer oltre 500 kB; controllo sito riuscito.
@@ -803,7 +803,7 @@ Per una patch senza voce `M`, non inventare una milestone: si applicano congelam
 
 #### 4.6 Verifiche C6, già M6 — 15 novembre 2026
 
-- [x] Identità Git `Glauco Silvestri <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati. Branch `milestone/6-toolchain-security` in `/private/tmp/plancia-m6-20261115`, da main `79f2cd2145845d397e81ef904a40cf04cb132787`; checkpoint remoto C14 verificato, antenato di main.
+- [x] Identità Git `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati. Branch `milestone/6-toolchain-security` in `/private/tmp/plancia-m6-20261115`, da main `79f2cd2145845d397e81ef904a40cf04cb132787`; checkpoint remoto C14 verificato, antenato di main.
 - [x] I manifest modificati dall’utente nel checkout principale sono preservati e controllati con SHA-256. M6 parte dai manifest canonici di main. Le vecchie scelte locali electron-builder/Vitest non vanno ripristinate automaticamente sul nuovo lockfile: reintrodurrebbero il grafo precedente; un eventuale riallineamento richiede preservazione e confronto espliciti.
 - [x] Audit npm completo: 9 pacchetti segnalati (2 critici, 7 moderati) prima, zero dopo. Audit produzione: zero prima/dopo. Vitest e mocker 5.1.0, Tinypool rimosso, electron-builder 26.18.0 invariato; override minimatch 11.0.1 limitato alle serie vulnerabili 7–11.0.0. Le serie legacy 3 e 5 restano invariate. Nessuna nuova dipendenza diretta.
 - [x] Node.js 24.18.1/npm 11.16.0: `npm ci` dal lockfile e rebuild node-pty riusciti. Binario Electron installato esplicitamente con l’installer ufficiale per la verifica locale. Requisiti Node dei sorgenti e documenti allineati alla toolchain.
@@ -825,7 +825,7 @@ Per una patch senza voce `M`, non inventare una milestone: si applicano congelam
 
 #### 4.7 Verifiche C7, già M7 — 15 novembre 2026
 
-- [x] Identità Git `Glauco Silvestri <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati. Main locale/remoto `45499111782c1c2c5df8f698cd4b41b49ce91519`; checkpoint annotato remoto C6 `eb7cb16ee9dffb86dd05c249712d2d73a333501d`, antenato di main. Branch `milestone/7-regex-resilience` in `/private/tmp/plancia-m7-20261115`; checkout principale preservato e pulito.
+- [x] Identità Git `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati. Main locale/remoto `45499111782c1c2c5df8f698cd4b41b49ce91519`; checkpoint annotato remoto C6 `eb7cb16ee9dffb86dd05c249712d2d73a333501d`, antenato di main. Branch `milestone/7-regex-resilience` in `/private/tmp/plancia-m7-20261115`; checkout principale preservato e pulito.
 - [x] Regex personalizzate tolte dal rilevatore sincrono e trasferite in un worker cancellabile. Una richiesta attiva e una schermata pendente per sessione, capacità 12; cache, scarto risultati superati e nessun riavvio continuo dopo timeout/errore. Cancellazione su chiusura/uscita PTY, liste vuote e dispose; riapertura verificata.
 - [x] Nuova sezione `statusPatterns` con budget 50 ms (10–250), avvio 2000 ms (500–10000), testo 4096 unità (256–32768), memoria old-generation 32 MB (16–128). Default per campi mancanti/corrotti, arrotondamento e clamp numerici testati; limiti preesistenti 40 pattern/lista e 1–299 caratteri preservati. Nessuna nuova dipendenza.
 - [x] Avviso IT/EN sopra i terminali per pattern invalidi, timeout o servizio non disponibile. Fallback alle regole integrate; sospensione delle tre liste fino a modifica delle liste/riavvio. Il pulsante esistente Ripristina i tempi/Reset timings ripristina anche le liste. Nessuna modifica ai canali IPC, alla CSP, allo storage o alla rete dell’app; worker con ambiente/execArgv vuoti e soli dati di matching limitati.
@@ -847,7 +847,7 @@ Per una patch senza voce `M`, non inventare una milestone: si applicano congelam
 
 #### 4.8 Verifiche C8, già M8 — 15 novembre 2026
 
-- [x] Identità `Glauco Silvestri <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati. Main locale/remoto `9b21c082cd78414d6bfa597b8fe34cc917599186`; checkpoint remoto C7 e v0.3.5 sul commit `641e129e76afe0cf0f6638ae456c70908a35bf95`, antenato di main. Worktree principale preservato e pulito; branch `milestone/8-settings-diagnostics` in `/private/tmp/plancia-m8-20261115`.
+- [x] Identità `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati. Main locale/remoto `9b21c082cd78414d6bfa597b8fe34cc917599186`; checkpoint remoto C7 e v0.3.5 sul commit `641e129e76afe0cf0f6638ae456c70908a35bf95`, antenato di main. Worktree principale preservato e pulito; branch `milestone/8-settings-diagnostics` in `/private/tmp/plancia-m8-20261115`.
 - [x] Scrittura su temporaneo esclusivo nella stessa cartella, fsync e rename senza cancellare prima il file valido. In caso di errore prima della sostituzione resta l’ultima configurazione; modifiche in memoria e avviso localizzato, senza eccezione nativa IPC. Temporanei della chiamata ripuliti; quelli lasciati da una terminazione improvvisa sono ignorati al riavvio.
 - [x] Lettura di soli file regolari, stat prima del JSON e lettura limitata a massimo+1, UTF-8 rigoroso e radice oggetto. File attuale invalido/eccessivo spostato in `.bak` esclusivo; nomi univoci senza sovrascrivere copie. Se lettura/backup falliscono, scritture bloccate per la sessione e originale preservato. Migrazione Molo/molo atomica e normalizzata, senza modificare l’originale; legacy corrotto entro limite copiato in `.bak`, legacy eccessivo conservato in posizione con scritture bloccate.
 - [x] Limiti centrali `settings.maxBytes` 262144 (16384–1048576), `diagnostics.maxBytes` 65536 (4096–1048576); numeri finiti arrotondati/limitati, altri tipi ai default. Nuovi file 0600 e cartelle 0700 su Unix, ACL su Windows. Link simbolici sul file rifiutati; cartella del profilo fidata e nessuna promessa di isolamento da processi dello stesso utente.
@@ -1151,7 +1151,7 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 
 #### 4.28 Verifiche locali M36 — 21 novembre 2026
 
-- [x] Avvio esplicito di Glauco; identità Git `Glauco Silvestri <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati. Main/C32 remoti riletti prima del branch dedicato da main. File utente preservato; nessuna M37/M38 avviata.
+- [x] Avvio esplicito di Glauco; identità Git `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati. Main/C32 remoti riletti prima del branch dedicato da main. File utente preservato; nessuna M37/M38 avviata.
 - [x] Predicato LF/CR, controller di una sola richiesta, dialogo IT/EN con Annulla iniziale e focus confinato; percorso comune di incolla/drop, intercettazione nativa e ack Modifica prima della lettura appunti. Testo già limitato, catturato una volta, senza anteprima, log o rete; annullamento e chiusura del destinatario non inviano. Nessun refactor estraneo, nuova dipendenza o API privilegiata.
 - [x] Node 24: 582 test riusciti e 3 saltati (585 totali, 59 file), inclusi 28 nuovi test di decisione/controller/ciclo di vita/limiti/ack. I 3 saltati sono i confronti PowerShell 5.1/7 non disponibili e il caso dei fuse non applicabile a macOS. Build TypeScript/Vite riuscita; warning dimensione renderer preesistente.
 - [x] Renderer Electron/xterm reali con fixture, bridge e appunti sintetici: LF, CR e a capo finale; Annulla/Esc/Invio iniziale, Tab, focus, menu Modifica/contestuale/paste nativo, snapshot appunti, rifiuto delle richieste aggiuntive, bracketed paste immediato con marcatori e singola riga, drop e chiusura del destinatario. 12 combinazioni IT/EN, temi chiaro/scuro, 1440×900, 1280×820 e 860×560, nomi lunghi e terminali/sottoscrizioni conservati. Regressione C28/C32 terminal-stream passata. Le prime due prove del nuovo driver hanno richiesto correzioni al solo harness (evento Invio completo e restituzione booleana al posto del DOM); evidenze conservate.
@@ -1221,7 +1221,7 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 
 #### 4.37 Revisione PR Dependabot — 24 novembre 2026
 
-- [x] Identità autore `Gloutchov <gloutchov@gmail.com>` e account del connettore GitHub `gloutchov` verificati. La verifica di `gh` nel sandbox ha segnalato il token non valido: nessuna modifica alle credenziali; per la lettura remota usato il connettore autenticato. Main remoto invariato alla base sopra; worktree iniziale pulito e nessuna modifica utente rimossa.
+- [x] Identità autore `Gloutchov <48152702+gloutchov@users.noreply.github.com>` e account del connettore GitHub `gloutchov` verificati. La verifica di `gh` nel sandbox ha segnalato il token non valido: nessuna modifica alle credenziali; per la lettura remota usato il connettore autenticato. Main remoto invariato alla base sopra; worktree iniziale pulito e nessuna modifica utente rimossa.
 - [x] Diff #22 applicato sul branch dedicato, senza alterare i branch Dependabot. Verifica di manifest e lockfile: nessuna modifica di runtime, override o requisito Node.
 - [x] Copia di verifica in `out/dependabot-review-20261124/`, con `npm ci --ignore-scripts`, installazione Electron 45.4.1 verificata dal suo file versione e preparazione esplicita delle prebuild Windows node-pty. `node_modules` del checkout principale preservata. Download Electron riuscito con `--use-system-ca`, TLS attivo; il primo tentativo senza trust di sistema era fallito.
 - [x] Suite completa con Vitest 5.1.1 su Windows/Node 24.18.1: **611 test riusciti e 5 saltati, 62 file**. Compresi entrambi i confronti PowerShell 5.1/7; i cinque skip riguardano prove POSIX/macOS non applicabili a Windows. Il primo avvio aveva superato 600 test ma non caricato la suite fuse per il download Electron mancante; dopo la preparazione, la suite completa è riuscita senza modificare codice o test.
@@ -1234,7 +1234,7 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 
 #### 4.38 Allineamento documentale delle release — 24 novembre 2026
 
-- [x] Identità Git `Gloutchov <gloutchov@gmail.com>` e account GitHub `gloutchov` verificati; branch dedicato da main locale/remoto `e4384c220ecbe45f39866883926f7d379f4d91c5`, worktree iniziale pulito.
+- [x] Identità Git `Gloutchov <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificati; branch dedicato da main locale/remoto `e4384c220ecbe45f39866883926f7d379f4d91c5`, worktree iniziale pulito.
 - [x] Letture del connettore GitHub: PR #24/#25/#26 integrate; #20/#21/#22/#23 chiuse senza merge, #22 assorbita da #26. Main e risultati delle cinque run finali di packaging/Pages citate in 4.35–4.37 verificati; nessun nuovo dispatch.
 - [x] Tag annotati `v0.3.17` e `v0.3.18` risolti ai commit delle rispettive release; latest 0.3.18 non draft/non prerelease, con quattro pacchetti e due manifest. I checksum ricalcolati sono quelli registrati nelle note delle release; questa patch non riscarica né riprova i binari.
 - [x] README, manuali, quick start, modello, mappa, regole operative e piano allineati IT/EN. HOME, sorgenti applicativi, dipendenze, versione, landing, screenshot e workflow preservati. Nessuna nuova milestone o modifica alle proposte.
@@ -1245,7 +1245,7 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 
 #### 4.39 Icona della barra delle applicazioni Windows — 25 novembre 2026
 
-- [x] Identità Git `Gloutchov <gloutchov@gmail.com>` e account GitHub `gloutchov` verificato tramite connettore; worktree inizialmente pulito su main, branch dedicato. Modifiche e temporanei storici preservati.
+- [x] Identità Git `Gloutchov <48152702+gloutchov@users.noreply.github.com>` e account GitHub `gloutchov` verificato tramite connettore; worktree inizialmente pulito su main, branch dedicato. Modifiche e temporanei storici preservati.
 - [x] Finestra Windows con metadati taskbar espliciti e ICO ufficiale esterno all’ASAR. AppId, nome, preferenze, fuse e IPC invariati. Nuova regressione solo esterna; controllo della copia ICO nell’ispettore da 0.3.19. Nessuna nuova dipendenza o API di prova nel prodotto.
 - [x] Dipendenze riallineate con `npm ci` al lockfile dopo due ECONNRESET, usando la cache npm già presente; audit dell’installazione: zero rilievi. Suite finale `npm test -- --reporter=verbose`: 612 riusciti/5 saltati, 62 file; saltati cinque casi POSIX/symlink non abilitati su Windows. PowerShell 5.1.26100.9818 e 7.5.2: 46 casi ciascuno riusciti. Il primo tentativo finale nel sandbox era bloccato da EPERM; ripetizione con processi consentiti riuscita.
 - [x] `npm run build` riuscito con Node 24.18.1 e Electron 45.4.1; resta l’avviso preesistente sul renderer oltre 500 kB. Pacchetto Windows x64 di prova costruito da Electron già installato (`electronDist`), senza disabilitare TLS: il primo download del builder era impedito dalla CA della rete. Ispezione ASAR/risorse/ConPTY e lettura dei nove fuse riuscite.
@@ -2109,7 +2109,7 @@ For a patch without an `M` entry, do not invent a milestone: freezing, final-com
 
 #### 4.5 C14 results, formerly M14 — 15 November 2026
 
-- [x] Git identity `Glauco Silvestri <gloutchov@gmail.com>` and GitHub account `gloutchov` verified. Local/remote main: `2b9161d9a72ca908e0fc4d8ef6590a7888d88b63`. Annotated remote C13 checkpoint: `81cb36d8da15576cf11b96815408c2bd362d7531`, an ancestor of main.
+- [x] Git identity `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified. Local/remote main: `2b9161d9a72ca908e0fc4d8ef6590a7888d88b63`. Annotated remote C13 checkpoint: `81cb36d8da15576cf11b96815408c2bd362d7531`, an ancestor of main.
 - [x] Branch `milestone/14-fish-quoting` from main in a separate worktree. Pre-existing changes to both package files in the main checkout preserved and excluded from the milestone.
 - [x] Dedicated fish quoting, tests for all four discovery paths, drops and images with a clipboard stub. No new dependency, IPC rule or visual change. Source version **0.3.4** in the manifest, both lockfile roots and current documents; downloads and release history kept at 0.3.3.
 - [x] Lockfile `npm ci` passed using Node.js 24.18.1 and node-pty rebuild for Electron 45.3.2; resolutions unchanged. First sandbox attempt failed on DNS (`ENOTFOUND`); repeated with authorized network access. Targeted tests **128/128**; suite **274 passed, 2 skipped** out of 276. Build passed with the existing renderer warning above 500 kB; site check passed.
@@ -2130,7 +2130,7 @@ For a patch without an `M` entry, do not invent a milestone: freezing, final-com
 
 #### 4.6 C6 checks, formerly M6 — 15 November 2026
 
-- [x] Git identity `Glauco Silvestri <gloutchov@gmail.com>` and GitHub account `gloutchov` verified. Branch `milestone/6-toolchain-security` in `/private/tmp/plancia-m6-20261115`, from main `79f2cd2145845d397e81ef904a40cf04cb132787`; remote C14 checkpoint verified, an ancestor of main.
+- [x] Git identity `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified. Branch `milestone/6-toolchain-security` in `/private/tmp/plancia-m6-20261115`, from main `79f2cd2145845d397e81ef904a40cf04cb132787`; remote C14 checkpoint verified, an ancestor of main.
 - [x] User-modified manifests in the primary checkout are preserved and checked with SHA-256. M6 starts from main’s canonical manifests. The old local electron-builder/Vitest choices must not be restored automatically over the new lockfile: that would reintroduce the previous graph; any reconciliation requires explicit preservation and comparison.
 - [x] Full npm audit: 9 affected packages (2 critical, 7 moderate) before, zero after. Production audit: zero before/after. Vitest and mocker 5.1.0, Tinypool removed, electron-builder 26.18.0 unchanged; minimatch 11.0.1 override limited to vulnerable versions 7–11.0.0. Legacy lines 3 and 5 unchanged. No new direct dependency.
 - [x] Node.js 24.18.1/npm 11.16.0: lockfile-based `npm ci` and node-pty rebuild passed. Electron binary installed explicitly with its official installer for local verification. Source Node requirements and documents aligned with the toolchain.
@@ -2152,7 +2152,7 @@ For a patch without an `M` entry, do not invent a milestone: freezing, final-com
 
 #### 4.7 C7 checks, formerly M7 — 15 November 2026
 
-- [x] Git identity `Glauco Silvestri <gloutchov@gmail.com>` and GitHub account `gloutchov` verified. Local/remote main `45499111782c1c2c5df8f698cd4b41b49ce91519`; remote annotated C6 checkpoint `eb7cb16ee9dffb86dd05c249712d2d73a333501d`, an ancestor of main. Branch `milestone/7-regex-resilience` in `/private/tmp/plancia-m7-20261115`; primary checkout preserved and clean.
+- [x] Git identity `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified. Local/remote main `45499111782c1c2c5df8f698cd4b41b49ce91519`; remote annotated C6 checkpoint `eb7cb16ee9dffb86dd05c249712d2d73a333501d`, an ancestor of main. Branch `milestone/7-regex-resilience` in `/private/tmp/plancia-m7-20261115`; primary checkout preserved and clean.
 - [x] Custom regexes removed from the synchronous detector and moved into a cancellable worker. One active request and one pending screen per session, capacity 12; cache, stale-result rejection and no continuous restart after timeout/error. Cancellation on PTY close/exit, empty lists and dispose; reopening checked.
 - [x] New `statusPatterns` section with 50 ms budget (10–250), 2000 ms startup (500–10000), 4096 text units (256–32768), 32 MB old-generation memory (16–128). Missing/corrupt defaults, rounding and numeric clamps tested; existing 40 patterns/list and 1–299-character limits preserved. No new dependency.
 - [x] IT/EN warning above terminals for invalid patterns, timeout or unavailable service. Built-in fallback; all three lists suspended until lists change/restart. Existing Ripristina i tempi/Reset timings button also resets the lists. No app IPC channel, CSP, storage or networking changes; worker with empty environment/execArgv and only bounded matching data.
@@ -2174,7 +2174,7 @@ For a patch without an `M` entry, do not invent a milestone: freezing, final-com
 
 #### 4.8 C8 checks, formerly M8 — 15 November 2026
 
-- [x] Git identity `Glauco Silvestri <gloutchov@gmail.com>` and GitHub account `gloutchov` verified. Local/remote main `9b21c082cd78414d6bfa597b8fe34cc917599186`; remote C7 checkpoint and v0.3.5 at `641e129e76afe0cf0f6638ae456c70908a35bf95`, an ancestor of main. Primary worktree preserved and clean; branch `milestone/8-settings-diagnostics` in `/private/tmp/plancia-m8-20261115`.
+- [x] Git identity `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified. Local/remote main `9b21c082cd78414d6bfa597b8fe34cc917599186`; remote C7 checkpoint and v0.3.5 at `641e129e76afe0cf0f6638ae456c70908a35bf95`, an ancestor of main. Primary worktree preserved and clean; branch `milestone/8-settings-diagnostics` in `/private/tmp/plancia-m8-20261115`.
 - [x] Exclusive same-directory temporary file, fsync and rename without deleting the valid target first. A failure before replacement preserves the last configuration; in-memory changes and localized warning, without native IPC exceptions. Incomplete files from the call cleaned up; temporary files left by abrupt termination ignored at restart.
 - [x] Regular-file-only reading, stat before JSON and maximum+1 bounded read, strict UTF-8 and object root. Invalid/oversized current file moved to an exclusive `.bak`; unique names without overwriting copies. If reading/backup fails, writes blocked for the session and original preserved. Atomic normalized Molo/molo migration without changing the original; corrupt legacy bytes within the limit copied to `.bak`, oversized legacy file kept in place with writes blocked.
 - [x] Central limits `settings.maxBytes` 262144 (16384–1048576), `diagnostics.maxBytes` 65536 (4096–1048576); finite numbers rounded/clamped, other types receive defaults. New files 0600 and directories 0700 on Unix, ACLs on Windows. Leaf symlinks refused; trusted profile directory and no promise of isolation from same-user processes.
@@ -2478,7 +2478,7 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 
 #### 4.28 Local M36 checks — 21 November 2026
 
-- [x] Explicit start request from Glauco; Git identity `Glauco Silvestri <gloutchov@gmail.com>` and GitHub account `gloutchov` verified. Remote main/C32 reread before the dedicated branch from main. User file preserved; M37/M38 unstarted.
+- [x] Explicit start request from Glauco; Git identity `Glauco Silvestri <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified. Remote main/C32 reread before the dedicated branch from main. User file preserved; M37/M38 unstarted.
 - [x] LF/CR predicate, single-request controller, IT/EN dialog with initial Cancel and trapped focus; shared paste/drop path, native interception and Edit acknowledgment before clipboard reads. Already limited text, captured once without preview, logging or network; cancellation and destination closure send no text. No unrelated refactor, new dependency or privileged API.
 - [x] Node 24: 582 passed and 3 skipped tests (585 total, 59 files), including 28 new predicate/controller/lifecycle/limit/ack tests. The 3 skips are unavailable native PowerShell 5.1/7 comparisons and the fuse case not applicable to macOS. TypeScript/Vite build passed; existing renderer-size warning.
 - [x] Real Electron/xterm renderer with external fixture, bridge and synthetic clipboard: LF, CR and trailing newline; Cancel/Esc/default Enter, Tab, focus, Edit/context/native paste, clipboard snapshot, rejection of extra requests, immediate bracketed paste with delimiters and single line, drop and destination closure. 12 combinations of IT/EN, light/dark, 1440×900, 1280×820 and 860×560, long names and preserved terminals/subscriptions. C28/C32 terminal-stream regression passed. The first two runs of the new driver required harness-only corrections (complete Enter event and returning a boolean rather than DOM); evidence retained.
@@ -2548,7 +2548,7 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 
 #### 4.37 Dependabot PR review — 24 November 2026
 
-- [x] Author identity `Gloutchov <gloutchov@gmail.com>` and GitHub connector account `gloutchov` verified. The sandboxed `gh` check reported an invalid token: no credential changes; the authenticated connector was used for remote reads. Remote main unchanged from the base above; initial worktree clean and no user changes removed.
+- [x] Author identity `Gloutchov <48152702+gloutchov@users.noreply.github.com>` and GitHub connector account `gloutchov` verified. The sandboxed `gh` check reported an invalid token: no credential changes; the authenticated connector was used for remote reads. Remote main unchanged from the base above; initial worktree clean and no user changes removed.
 - [x] Applied #22's diff on the dedicated branch, without changing Dependabot branches. Manifest and lockfile check: no runtime, override or Node requirement changes.
 - [x] Validation copy in `out/dependabot-review-20261124/`, with `npm ci --ignore-scripts`, Electron 45.4.1 installation checked against its version file and explicit preparation of Windows node-pty prebuilds. Main checkout `node_modules` preserved. Electron download succeeded with `--use-system-ca`, TLS enabled; the first attempt without system trust had failed.
 - [x] Full suite with Vitest 5.1.1 on Windows/Node 24.18.1: **611 tests passed and 5 skipped, 62 files**. Includes both PowerShell 5.1/7 comparisons; the five skips are POSIX/macOS checks that do not apply on Windows. The first run passed 600 tests but could not load the fuse suite because Electron had not downloaded; after preparation, the full suite passed without code or test changes.
@@ -2561,7 +2561,7 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 
 #### 4.38 Release documentation alignment — 24 November 2026
 
-- [x] Git identity `Gloutchov <gloutchov@gmail.com>` and GitHub account `gloutchov` verified; dedicated branch from local/remote main `e4384c220ecbe45f39866883926f7d379f4d91c5`, initially clean worktree.
+- [x] Git identity `Gloutchov <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified; dedicated branch from local/remote main `e4384c220ecbe45f39866883926f7d379f4d91c5`, initially clean worktree.
 - [x] GitHub connector reads: PRs #24/#25/#26 merged; #20/#21/#22/#23 closed without merging, #22 absorbed by #26. Main and results of the five final packaging/Pages runs cited in 4.35–4.37 verified; no new dispatch.
 - [x] Annotated `v0.3.17` and `v0.3.18` tags resolved to their release commits; latest 0.3.18 is neither draft nor prerelease, with four packages and two manifests. Recomputed checksums are those recorded in the release notes; this patch does not download or test the binaries again.
 - [x] README, manuals, quick start, model, map, operating rules and plan aligned IT/EN. HOME, application source, dependencies, version, landing, screenshots and workflows preserved. No new milestone or proposal changes.
@@ -2572,7 +2572,7 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 
 #### 4.39 Windows taskbar icon — 25 November 2026
 
-- [x] Git identity `Gloutchov <gloutchov@gmail.com>` and GitHub account `gloutchov` verified through the connector; initially clean worktree on main, dedicated branch. Historical changes and temporary files preserved.
+- [x] Git identity `Gloutchov <48152702+gloutchov@users.noreply.github.com>` and GitHub account `gloutchov` verified through the connector; initially clean worktree on main, dedicated branch. Historical changes and temporary files preserved.
 - [x] Windows window with explicit taskbar metadata and official ICO outside ASAR. AppId, name, preferences, fuses and IPC unchanged. New external-only regression; inspector checks the ICO copy from 0.3.19. No new dependency or in-product test API.
 - [x] Dependencies aligned with the lockfile using `npm ci` after two ECONNRESET failures, using the existing npm cache; installation audit: zero findings. Final `npm test -- --reporter=verbose`: 612 passed/5 skipped, 62 files; five POSIX/symlink cases not enabled on Windows skipped. PowerShell 5.1.26100.9818 and 7.5.2: 46 cases each passed. The first final attempt in the sandbox was blocked by EPERM; retry with process spawning allowed passed.
 - [x] `npm run build` passed with Node 24.18.1 and Electron 45.4.1; existing renderer warning over 500 kB remains. Windows x64 test package built from installed Electron (`electronDist`), without disabling TLS: the first builder download was blocked by the network CA. ASAR/resources/ConPTY inspection and reads of all nine fuses passed.

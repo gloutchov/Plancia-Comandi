@@ -68,7 +68,7 @@ La checklist minima di chiusura in `PLAN.md` deve coprire implementazione, test 
 
 - All'inizio del progetto, verificare se esiste una repository Git locale; inizializzarla solo se assente. Preparare `.gitignore` e un commit iniziale che fissi la base del progetto.
 - Verificare che esista un repository remoto associato al progetto; se manca, crearlo e configurarlo sull'account GitHub previsto, senza sostituire un remoto esistente. Pubblicare e verificare `main` sul remoto prima di avviare le milestone.
-- Per impostazione predefinita, tutte le attivita' Git e GitHub devono essere registrate sull'utenza privata GitHub `gloutchov`, associata all'indirizzo `gloutchov@gmail.com`.
+- Per impostazione predefinita, tutte le attivita' Git e GitHub devono essere registrate sull'utenza privata GitHub `gloutchov`, associata all'indirizzo `48152702+gloutchov@users.noreply.github.com`.
 - Prima di eseguire operazioni Git o GitHub, verificare che l'identita' autore configurata e l'account GitHub autenticato corrispondano all'utenza privata prevista. La verifica si applica anche a commit, push, PR, issue, tag, release e avvii manuali di workflow.
 - Usare l'utenza personale GitHub indicata per le operazioni Git previste da queste preferenze. Se il progetto richiede un'altra utenza, fermarsi e chiedere istruzioni al progettista prima di procedere.
 - Se non e' possibile verificare con certezza l'identita' configurata, se le configurazioni locali e remote non coincidono oppure se vi e' qualunque dubbio sull'utenza da usare, fermarsi e chiedere conferma al progettista prima di eseguire qualsiasi operazione Git o GitHub.
@@ -611,8 +611,8 @@ This appendix adapts the rules above to work done by cloud agents (Cursor) opera
    The cloud agent pushes the branch and opens a PR, which counts as presenting hash and diff. The PLAN.md entry stays **M** until the designer approves in the PR; the M→C commit follows on the same branch, and the designer's second approval precedes any merge.
 2. **Workflow automatici / Automatic workflows.** Prima di pubblicare, l'agente controlla `.github/workflows`: se un push o una PR avvierebbero un workflow, non pubblica e riporta hash e diff per istruzioni.
    Before pushing, the agent checks `.github/workflows`; if a push or PR would trigger a workflow, it does not publish and reports hash and diff for instructions.
-3. **Identità Git / Git identity.** Commit firmati "Cursor Agent" con `Co-authored-by: gloutchov <gloutchov@gmail.com>` sono considerati equivalenti all'identità richiesta.
-   Commits authored by "Cursor Agent" with a `Co-authored-by: gloutchov` trailer are accepted as equivalent.
+3. **Identità Git / Git identity.** Commit firmati "Cursor Agent" con un trailer `Co-authored-by` che usa l'indirizzo noreply `48152702+gloutchov@users.noreply.github.com`, con qualsiasi nome, sono considerati equivalenti all'identità richiesta. I commit precedenti al 30/11/2026 restano validi.
+   Commits signed "Cursor Agent" with a `Co-authored-by` trailer that uses the noreply address `48152702+gloutchov@users.noreply.github.com`, under any name, are equivalent to the required identity. Commits from before 30/11/2026 remain valid.
 4. **Merge, tag, release.** Gli agenti non fanno merge, tag, release né cancellano branch di propria iniziativa. Possono preparare tag, release, artifact e checksum SHA-256 solo dopo un sì esplicito del progettista per quella specifica release.
    Agents never merge, tag, release or delete branches on their own; they may prepare tags, releases, artifacts and SHA-256 checksums only after the designer's explicit yes for that specific release.
 5. **Revisione tecnica / Technical review.** La revisione dell'agente revisore (sola lettura) è solo tecnica e non sostituisce le approvazioni del progettista.
