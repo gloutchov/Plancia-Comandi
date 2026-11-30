@@ -122,7 +122,7 @@ From release 0.3.12, on macOS move the window by the session title or free space
 
 ### 3.1 Project profiles on macOS
 
-On Apple Silicon macOS, choose a **Profile** in **New session**. The profile applies to the shell, CLI tools, and the processes they start. On Windows, **New session** does not offer the protected profiles yet. The app only records the build, whether `processmodel.dll` is present, whether a WSL distro is registered, and the per-user `docker.exe` at `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; it does not start WSL, Docker or a container. When the project-write profile becomes selectable, its network stays open, as on macOS. A helper blocked by AppLocker, App Control or SmartScreen does not open that profile.
+On Apple Silicon macOS, choose a **Profile** in **New session**. The profile applies to the shell, CLI tools, and the processes they start. On Windows, when the production helper and its SHA-256 manifest are present, **New session** can offer **Project-only writes**. The app copies the helper to `%LOCALAPPDATA%\Plancia Comandi\helpers` and adds one inheritable ACE for the synthetic SID on the chosen folder, without replacing the DACL. This profile leaves the network open. **Isolated environment** is not available. A helper blocked by AppLocker, App Control or SmartScreen does not open a Standard session. The app also records the build, whether `processmodel.dll` is present, whether a WSL distro is registered, and the per-user `docker.exe` at `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; it does not start WSL, Docker or a container.
 
 | Profile | How it works |
 | --- | --- |
@@ -135,6 +135,18 @@ A **dedicated APFS volume** is a filesystem with its own root. It can live on th
 Copies persist in `protected-workspaces`, inside Plancia’s application data directory. To reopen one, select the original folder and tick the same option. Close the current session before reopening the same copy with the other profile. Edits and commits stay in the copy, which has its own Git repository. The initial copy includes commits, tags, branches, and working-tree files. Recreate the staging state as needed.
 
 In `projectIsolation`, you can configure the copy’s maximum capacity (`imageSizeMiB`, 8192 MiB), command timeouts (`commandTimeoutMs`, 15000 ms, and `gitTimeoutMs`, 120000 ms), and the Docker image (`dockerImage`).
+
+### 3.2 Manual check on Windows 11 as a standard user
+
+The `windows-2025` CI runner is an administrator. A green run does not prove the behavior of a standard account. On Windows 11, with an account that is not an administrator:
+
+1. Install the per-user NSIS package. The installer must not ask for UAC elevation: `perMachine` is false and the package does not request an administrator execution level.
+2. Open **New session**, choose **Project-only writes**, a local folder you own, and **Command Prompt**.
+3. Run `exit 7`. The shell’s exit code is 7.
+4. A write in a user-profile folder outside the chosen one, and a write to `HKCU\Software\…`, must be denied.
+5. During `ping`, Ctrl+C stops `ping` and leaves the shell usable (`echo ok`).
+6. Close the session and, in Task Manager, confirm that neither `ping.exe` nor `plancia-win-launch.exe` remains.
+7. If the helper is blocked, the dialog shows the blocked message and does not open a **Standard** session.
 
 Follow the [example with a project cloned from GitHub](#81-edit-a-github-project-in-a-sandbox) to open both profiles and bring a commit back to the original clone.
 

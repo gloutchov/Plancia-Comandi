@@ -122,7 +122,7 @@ Dalla release 0.3.12, su macOS puoi spostare la finestra prendendola dal titolo 
 
 ### 3.1 Profili di progetto su macOS
 
-Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano. Su Windows **Nuova sessione** non offre ancora i profili protetti. L’app annota solo build, presenza di `processmodel.dll`, se una distro WSL è registrata e il `docker.exe` per-utente in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; non avvia WSL, Docker o un container. Il profilo di scrittura limitata, quando sarà selezionabile, lascerà la rete aperta come su macOS. Un helper bloccato da AppLocker, App Control o SmartScreen non apre quel profilo.
+Su macOS Apple Silicon, scegli il **Profilo** in **Nuova sessione**. Il profilo si applica alla shell, alle CLI e ai processi che queste avviano. Su Windows, quando l’helper di produzione e il suo manifesto SHA-256 sono presenti, **Nuova sessione** può offrire **Scrittura limitata al progetto**. L’app copia l’helper in `%LOCALAPPDATA%\Plancia Comandi\helpers` e aggiunge un’ACE ereditabile per il SID sintetico sulla cartella scelta, senza sostituire la DACL. La rete di questo profilo resta aperta. **Ambiente isolato** non è disponibile. Un helper bloccato da AppLocker, Controllo app o SmartScreen non apre una sessione Standard. L’app annota anche build, presenza di `processmodel.dll`, se una distro WSL è registrata e il `docker.exe` per-utente in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`; non avvia WSL, Docker o un container.
 
 | Profilo | Come funziona |
 | --- | --- |
@@ -135,6 +135,18 @@ Un **volume APFS dedicato** è un filesystem con una propria radice. Può stare 
 Le copie persistono in `protected-workspaces`, nella cartella dati di Plancia. Per riaprirne una, seleziona di nuovo la cartella originale e spunta la stessa opzione. Chiudi la sessione in uso prima di riaprire la stessa copia con l’altro profilo. File e commit restano nella copia, che ha un proprio repository Git. La copia iniziale importa commit, tag, branch e file della cartella di lavoro. Ricrea lo stato dell’area di staging se ti serve.
 
 In `projectIsolation` puoi configurare la capacità massima della copia (`imageSizeMiB`, 8192 MiB), le scadenze dei comandi (`commandTimeoutMs`, 15000 ms, e `gitTimeoutMs`, 120000 ms) e l’immagine Docker (`dockerImage`).
+
+### 3.2 Prova manuale su Windows 11 da utente standard
+
+Il runner `windows-2025` di CI ha diritti di amministratore. Una run verde non dimostra il comportamento con un account standard. Su Windows 11, con un account che non è amministratore:
+
+1. Installa il pacchetto NSIS per utente. Il programma di installazione non deve chiedere l’elevazione UAC: `perMachine` è false e il pacchetto non richiede il livello di esecuzione amministratore.
+2. Apri **Nuova sessione**, scegli **Scrittura limitata al progetto**, una cartella locale di tua proprietà e **Prompt dei comandi**.
+3. Esegui `exit 7`. Il codice di uscita della shell è 7.
+4. Una scrittura in una cartella del profilo utente fuori da quella scelta, e una scrittura in `HKCU\Software\…`, devono essere negate.
+5. Durante `ping`, Ctrl+C interrompe `ping` e lascia la shell utilizzabile (`echo ok`).
+6. Chiudi la sessione e controlla in Gestione attività che non restino `ping.exe` né `plancia-win-launch.exe`.
+7. Se l’helper è bloccato, il dialogo mostra il messaggio di blocco e non apre una sessione **Standard**.
 
 Segui l’[esempio con un progetto clonato da GitHub](#81-modificare-un-progetto-github-in-sandbox) per aprire i due profili e riportare un commit nel clone originale.
 
