@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,6 +12,7 @@ const required = onWindows && process.env.GITHUB_ACTIONS === 'true'
 const runnable = onWindows && fs.existsSync(executable)
 const smokeRunnable = onWindows && fs.existsSync(smokeExecutable)
 const windowsTimeout = 60_000
+const cleanupExitMs = 5_000
 
 function systemRoot(): string {
   return process.env.SystemRoot || 'C:\\Windows'
@@ -21,7 +22,7 @@ function expectExit(code: number | null, expected: number, stderr: string): void
   expect(code, stderr.trim() || 'helper stderr empty').toBe(expected)
 }
 
-function awaitExit(child: ReturnType<typeof spawn>, timeout: number): Promise<number | null> {
+function awaitExit(child: ChildProcess, timeout: number): Promise<number | null> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       child.kill()
@@ -34,12 +35,13 @@ function awaitExit(child: ReturnType<typeof spawn>, timeout: number): Promise<nu
   })
 }
 
-function pingCount(): number {
+function pingCount(marker: string): number {
   const powershell = path.win32.join(systemRoot(), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const listing = execFileSync(powershell, ['-NoProfile', '-Command',
     "Get-CimInstance Win32_Process -Filter \"Name='ping.exe'\" | Select-Object -ExpandProperty CommandLine"],
   { encoding: 'utf8', timeout: 15000, windowsHide: true })
-  return (listing.match(/203\.0\.113\.9/g) ?? []).length
+  const pattern = new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
+  return (listing.match(pattern) ?? []).length
 }
 
 async function until(predicate: () => boolean, deadline: number): Promise<boolean> {
@@ -51,6 +53,83 @@ async function until(predicate: () => boolean, deadline: number): Promise<boolea
   return predicate()
 }
 
+/** Registers the exit listener before the caller stops the process. Resolves on exit or after 5 s. */
+function armExit(listen: (done: () => void) => void, alreadyExited: boolean): Promise<void> {
+  return new Promise(resolve => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(finish, cleanupExitMs)
+    listen(finish)
+    if (alreadyExited) finish()
+  })
+}
+
+function removeWorkdir(cwd: string): void {
+  try {
+    fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : ''
+    if (code === 'EPERM' || code === 'EBUSY' || code === 'ENOTEMPTY') {
+      throw new Error(`cleanup left ${cwd} locked (${code}) after 10 retries; a process may have survived the job`)
+    }
+    throw error
+  }
+}
+
+interface HelperCleanup {
+  armExit: () => Promise<void>
+  stop?: () => void
+  /** Ping command-line marker started by this test. Checked before the directory is removed. */
+  pingMarker?: string
+  cwd?: string
+  extra?: () => void
+}
+
+/** One teardown for the four helper launches: stop, wait for exit, require ping to be gone, then remove the directory. */
+async function releaseHelper(cleanup: HelperCleanup): Promise<void> {
+  const waited = cleanup.armExit()
+  try { cleanup.stop?.() } catch { /* already closed */ }
+  await waited
+  if (cleanup.pingMarker) {
+    const marker = cleanup.pingMarker
+    const gone = await until(() => {
+      try { return pingCount(marker) === 0 } catch { return false }
+    }, cleanupExitMs)
+    if (!gone) {
+      throw new Error(`cleanup still sees ping matching ${marker}; a process may have survived the job`)
+    }
+  }
+  cleanup.extra?.()
+  if (cleanup.cwd) removeWorkdir(cleanup.cwd)
+}
+
+/** A cleanup failure is reported only when the body passed. A body failure is always the error that escapes. */
+async function finishHelper(body: () => Promise<void>, cleanup: HelperCleanup): Promise<void> {
+  let bodyError: unknown
+  try {
+    await body()
+  } catch (error) {
+    bodyError = error
+  }
+  let cleanupError: unknown
+  try {
+    await releaseHelper(cleanup)
+  } catch (error) {
+    cleanupError = error
+  }
+  if (bodyError) throw bodyError
+  if (cleanupError) throw cleanupError
+}
+
+function childHasExited(child: ChildProcess | undefined): boolean {
+  return !child || child.exitCode !== null || child.signalCode !== null
+}
+
 describe('Windows project-write helper', () => {
   it('is compiled before the suite on the Windows runner', () => {
     if (!required) return
@@ -60,22 +139,27 @@ describe('Windows project-write helper', () => {
 
   it.skipIf(!runnable)('reports KILL_ON_JOB_CLOSE and the UI restriction class', async () => {
     const child = spawn(executable, ['--sid', syntheticWriteSid(), '--probe'], { windowsHide: true })
-    let stdout = ''
-    let stderr = ''
-    child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
-    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-    expectExit(await awaitExit(child, 15000), 0, stderr)
-    const match = /probe-ok limit=0x([0-9a-fA-F]+) ui=0x([0-9a-fA-F]+)/.exec(stdout)
-    expect(match).not.toBeNull()
-    const limit = Number.parseInt(match?.[1] ?? '', 16)
-    const ui = Number.parseInt(match?.[2] ?? '', 16)
-    expect(limit & 0x2000).toBe(0x2000)
-    expect(limit & 0x1).toBe(0)
-    expect(limit & 0x20).toBe(0)
-    expect(limit & 0x40).toBe(0)
-    expect(limit & 0x80).toBe(0)
-    expect(limit & 0x1800).toBe(0)
-    expect(ui).toBe(0xe1)
+    await finishHelper(async () => {
+      let stdout = ''
+      let stderr = ''
+      child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
+      child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+      expectExit(await awaitExit(child, 15000), 0, stderr)
+      const match = /probe-ok limit=0x([0-9a-fA-F]+) ui=0x([0-9a-fA-F]+)/.exec(stdout)
+      expect(match).not.toBeNull()
+      const limit = Number.parseInt(match?.[1] ?? '', 16)
+      const ui = Number.parseInt(match?.[2] ?? '', 16)
+      expect(limit & 0x2000).toBe(0x2000)
+      expect(limit & 0x1).toBe(0)
+      expect(limit & 0x20).toBe(0)
+      expect(limit & 0x40).toBe(0)
+      expect(limit & 0x80).toBe(0)
+      expect(limit & 0x1800).toBe(0)
+      expect(ui).toBe(0xe1)
+    }, {
+      armExit: () => armExit(done => { child.once('exit', done) }, childHasExited(child)),
+      stop: () => { child.kill() },
+    })
   }, windowsTimeout)
 
   it.skipIf(!runnable)('returns 7 from cmd and denies a user file and HKCU', async () => {
@@ -86,14 +170,15 @@ describe('Windows project-write helper', () => {
     const sid = syntheticWriteSid()
     const marker = path.win32.join(process.env.USERPROFILE || cwd, `plancia-m45-deny-${process.pid}.txt`)
     const key = 'HKCU\\Software\\PlanciaM45Deny'
-    const keyExists = () => spawnSync(reg, ['query', key], { windowsHide: true, timeout: 5000 }).status === 0
-    const run = async (args: string[]) => {
-      const child = spawn(executable, args, { windowsHide: false })
-      let stderr = ''
-      child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-      return { code: await awaitExit(child, 15000), stderr }
-    }
-    try {
+    let active: ChildProcess | undefined
+    await finishHelper(async () => {
+      const run = async (args: string[]) => {
+        const child = spawn(executable, args, { windowsHide: false })
+        active = child
+        let stderr = ''
+        child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+        return { code: await awaitExit(child, 15000), stderr }
+      }
       const exitCode = await run(helperArguments(cwd, cmd, ['/d', '/c', 'exit', '7'], sid) ?? [])
       expectExit(exitCode.code, 7, exitCode.stderr)
 
@@ -103,15 +188,17 @@ describe('Windows project-write helper', () => {
 
       const deniedKey = await run(helperArguments(cwd, reg, ['add', key, '/f'], sid) ?? [])
       expect(deniedKey.code, deniedKey.stderr.trim() || 'helper stderr empty').not.toBe(0)
-    } finally {
-      try {
-        if (keyExists()) execFileSync(reg, ['delete', key, '/f'], { windowsHide: true, timeout: 5000 })
-      } catch {
-        // The key is removed only when it exists. A failed delete must not hide the assertion.
-      }
-      fs.rmSync(marker, { force: true })
-      fs.rmSync(cwd, { recursive: true, force: true })
-    }
+    }, {
+      cwd,
+      armExit: () => armExit(done => { active?.once('exit', done) }, childHasExited(active)),
+      stop: () => { active?.kill() },
+      extra: () => {
+        if (spawnSync(reg, ['query', key], { windowsHide: true, timeout: 5000 }).status === 0) {
+          execFileSync(reg, ['delete', key, '/f'], { windowsHide: true, timeout: 5000 })
+        }
+        fs.rmSync(marker, { force: true, maxRetries: 10, retryDelay: 200 })
+      },
+    })
   }, windowsTimeout)
 
   it.skipIf(!runnable)('keeps the shell and the helper alive after Ctrl+C through ConPTY', async () => {
@@ -132,7 +219,7 @@ describe('Windows project-write helper', () => {
     let exited = false
     term.onData(data => { output += data })
     term.onExit(() => { exited = true })
-    try {
+    await finishHelper(async () => {
       const prompted = await until(() => output.includes('>'), 10000)
       expect(prompted, output).toBe(true)
       term.write('ping -n 47 127.0.0.1\r')
@@ -145,10 +232,12 @@ describe('Windows project-write helper', () => {
       const marked = await until(() => output.includes('ctrl-smoke-ok'), 8000)
       expect(marked, output).toBe(true)
       expect(exited, output).toBe(false)
-    } finally {
-      try { term.kill() } catch { /* already closed */ }
-      fs.rmSync(cwd, { recursive: true, force: true })
-    }
+    }, {
+      cwd,
+      pingMarker: '127.0.0.1',
+      armExit: () => armExit(done => { term.onExit(() => { exited = true; done() }) }, exited),
+      stop: () => { term.kill() },
+    })
   }, windowsTimeout)
 
   it.skipIf(!runnable)('kills background pings when the helper dies', async () => {
@@ -160,21 +249,23 @@ describe('Windows project-write helper', () => {
     })
     let stderr = ''
     child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-    try {
+    await finishHelper(async () => {
       const visible = await until(() => {
-        try { return pingCount() >= 2 } catch { return false }
+        try { return pingCount('203.0.113.9') >= 2 } catch { return false }
       }, 20000)
       expect(visible, stderr.trim() || 'helper stderr empty').toBe(true)
       child.kill()
       await awaitExit(child, 8000)
       const gone = await until(() => {
-        try { return pingCount() === 0 } catch { return false }
+        try { return pingCount('203.0.113.9') === 0 } catch { return false }
       }, 15000)
       expect(gone).toBe(true)
-    } finally {
-      try { child.kill() } catch { /* already closed */ }
-      fs.rmSync(cwd, { recursive: true, force: true })
-    }
+    }, {
+      cwd,
+      pingMarker: '203.0.113.9',
+      armExit: () => armExit(done => { child.once('exit', done) }, childHasExited(child)),
+      stop: () => { child.kill() },
+    })
   }, windowsTimeout)
 
   it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {
