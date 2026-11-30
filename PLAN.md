@@ -2,7 +2,9 @@
 
 ## Italiano
 
-**Ultima milestone approvata.** [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) aggiunge su macOS Apple Silicon una scelta per ogni nuova sessione tra terminale standard, scrittura limitata al progetto e ambiente isolato. Il supporto Windows x64 è pianificato in [M45](#m45--isolamento-delle-sessioni-di-progetto-su-windows).
+**Intervento corrente — 30 novembre 2026:** M45 avviata su `milestone/45-windows-session-isolation` da `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. Versione di sviluppo **0.5.0**. La voce resta `M45`. La chiusura di C44 è registrata in questo avvio. Dettaglio in 2.2 e 4.41.
+
+**Ultima milestone pubblicata.** [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) è pubblicata: tag `milestone/C44` e `v0.4.0` su `163507faffd8d88942f5d9b895753bcfaeabf8d7`, release macOS ARM64. [M45](#m45--isolamento-delle-sessioni-di-progetto-su-windows) è avviata e non è ancora `C45`.
 
 **Intervento applicativo completato — 26 novembre 2026.** Il commit approvato `c2537da020a67408e620a32944d0487e2a1c3267` è stato integrato con fast-forward su `main`. Il tag annotato `v0.3.20` e la release stabile sono pubblicati e verificati. Il branch applicativo è stato rimosso in locale e su GitHub. Questo consuntivo su `patch/0.3.20-release-docs` aggiorna la documentazione della 0.3.20. Dettagli in 1.8 e 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -376,7 +378,7 @@ Questa patch usa `patch/0.3.1-security-roadmap`, da main `d954c2eaee23276d5c5bad
 
 Riordino richiesto da Glauco il 18 novembre 2026 dopo i test della 0.3.8 su Windows e macOS. M18 conserva numero, branch previsto e ambito perché completa C27. Seguono i tre nuovi difetti e gli altri problemi d’uso; configurazione, packaging e manutenzione del repository passano in fondo. Le voci concluse e i loro tag non cambiano. Le altre attività aperte assumono M28–M43, senza riutilizzare numeri di checkpoint storici.
 
-**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 approvata, pubblicazione da completare → M45 pianificata.
+**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → M45 avviata.
 
 **Decisione del 21 novembre 2026.** Su richiesta di Glauco, M39 (già M16/PC-07) è rimossa dal piano esecutivo: la configurazione di sicurezza e manutenzione sarà ripensata insieme per tutti i suoi repository, con uno standard comune. L'esigenza resta valida, ma non viene aperta una nuova proposta o milestone locale. Nessuna impostazione GitHub viene modificata; non sono previsti branch o checkpoint C39. Le altre milestone conservano il proprio numero. La successiva richiesta di Glauco nella stessa sessione accorpa M40–M43 e le anticipa a M32 sul branch attuale: M40 segue C33, M32 segue il futuro checkpoint C40.
 
@@ -395,7 +397,7 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | 8 | C36, già M36 — Conferma dell’incolla e del trascinamento multilinea | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, già M37 unificata — Limiti configurabili e installazione macOS (M38 assorbita) | M20/M24 | PC-14/PC-18 | `v0.3.16` pubblicata |
 | 10 | [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) | M44 | macOS ARM64 | `v0.4.0` confermata |
-| 11 | [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | Incremento minore proposto |
+| 11 | [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | `0.5.0` in sviluppo |
 
 | Campo | C18, già M18 — DevTools e demo solo fuori dal pacchetto |
 | --- | --- |
@@ -579,7 +581,7 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | Numero e obiettivo | M44 — Scegliere in **Nuova sessione**, su macOS ARM64, quali file può leggere o modificare il terminale. Il profilo vale per i comandi digitati, per quelli eseguiti dagli agenti e per i processi figli. |
 | Dipendenza e branch previsto | `milestone/44-project-session-isolation` da `main` allineato a GitHub, dopo verifica di `milestone/C37`. Base di pianificazione 0.3.20. |
 | Checkpoint e versione | `milestone/C44` previsto. Incremento minore `+0.1.0` e release `v0.4.0` per macOS ARM64 confermati. |
-| Stato | Implementazione approvata sul commit `2a27a9d6a8260ca2d095fc546138ea148ff7c364`. Su macOS ARM64 verificati entrambi i profili, la copia APFS persistente, il flusso Git e i pacchetti candidati. La pubblicazione segue la seconda approvazione. Windows x64 passa a M45. [Verifiche e checklist C44](#441-checklist-c44). |
+| Stato | Pubblicata. Tag `milestone/C44` e `v0.4.0` su `163507faffd8d88942f5d9b895753bcfaeabf8d7`. Chiusura confermata da Glauco il 30 novembre 2026. Windows x64 è M45. [Verifiche e checklist C44](#441-checklist-c44). |
 
 | Modalità | Comportamento previsto |
 | --- | --- |
@@ -604,13 +606,13 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | Campo | Pianificazione |
 | --- | --- |
 | Numero e obiettivo | M45 — Estendere **Scrittura limitata al progetto** e **Ambiente isolato** a Windows x64. |
-| Dipendenza e branch previsto | Checkpoint remoto `milestone/C44` verificato e ambiente Windows x64 disponibile. Branch `milestone/45-windows-session-isolation` da `main` verificato. |
-| Checkpoint e versione previsti | `milestone/C45`. Incremento minore `+0.1.0` e release proposti; versione da confermare all'avvio. |
-| Attività | Valutare separatamente il launcher nativo e il runtime isolato; integrarli con il flusso M44 e con ConPTY. Definire i prerequisiti e mostrare un errore quando non si può avviare il profilo selezionato. |
-| Criteri di accettazione | Applicare i confini di lettura, scrittura e rete di M44 su Windows x64, anche per i processi figli. Conservare il flusso Git, la copia indipendente e il funzionamento della sessione Standard. |
-| Test richiesti | Verifiche native Windows con progetto Git e file esterni sintetici, PowerShell, ConPTY, junction, link simbolici e hard link preesistenti e nuovi. Verificare integrazione e chiusura, errori di avvio, installer e portabile, checksum e regressioni del codice condiviso. |
-| Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa, regole operative e piano. |
-| Stato | Pianificata, da avviare dopo C44 con una richiesta separata. |
+| Dipendenza e branch | Checkpoint remoto `milestone/C44` verificato. Branch `milestone/45-windows-session-isolation` da `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. |
+| Checkpoint e versione | `milestone/C45` previsto. Versione di sviluppo **0.5.0**, incremento `+0.1.0`. Nessuna release finché i profili non sono verificati. |
+| Attività | Piano v2 del 30 novembre 2026. Batch 0: probe di build, MXC ProcessContainer, WSL e Docker per-user, esposti come disponibilità senza abilitare i profili; Job Object con `KILL_ON_JOB_CLOSE` per ogni sessione Windows, anche Standard. Batch 1: token write-restricted, SID sintetico, ACL e Job Object, helper nativo in prebuild CI, copia in `%LOCALAPPDATA%`, rifiuto di `nlink>1` e dei reparse point verso l'esterno, `TEMP`/`TMP` nella copia; la rete resta aperta e va dichiarata. Batch 2: MXC ProcessContainer solo se il probe e un prototipo ConPTY con stdio ereditato riescono; altrimenti resta il batch 1. Batch 3: Docker Desktop per-user su WSL 2, con i prerequisiti dichiarati. Batch 4: documentazione IT/EN dei confini verificati. |
+| Criteri di accettazione | I profili restano spenti finché il batch corrispondente non è verificato. I confini di M44 valgono anche per i processi figli. La sessione Standard resta disponibile. Gli smoke `conptyHost` e degli orfani non si allentano. |
+| Test richiesti | Sul runner `windows-2025`, quando il batch lo consente: scritture negate, junction, symlink, hard link, figli, pipe, Job e ConPTY. Smoke esistenti invariati. `package-windows.yml` resta `workflow_dispatch`. |
+| Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa, regole operative e piano. Non annunciare la 0.5.0 come release pubblicata. |
+| Stato | `M45`, avviata il 30 novembre 2026 su approvazione diretta di Glauco. Non è `C45`. |
 
 #### 2.3 Proposte e parti residue
 
@@ -683,7 +685,7 @@ Il 14 novembre 2026, ore 10:54 (Europe/Rome), Glauco ha confermato l'eccezione: 
 ### 3. Convenzioni delle milestone
 
 - `P<n>`: proposta facoltativa, non eseguibile senza decisione esplicita del progettista.
-- `M<n>`: milestone pianificata su branch dedicato da `main`, dopo verifica del checkpoint precedente e richiesta di avvio separata. Ordine: C29 chiusa, C31 chiusa, poi C33 chiusa → C40 chiusa → C32 chiusa → C36 chiusa → C37 unificata chiusa e pubblicata, M38 assorbita (M41–M43 assorbite in C40; M39 rimossa; M34/M35 assorbite in C33; M30 in C29) come in 2.2, dopo C28 chiusa. C44 segue C37. M45 segue la verifica del checkpoint remoto di C44. C18, già M18, conserva il numero 18 per continuità con C27. Voci concluse e tag storici non cambiano; le vecchie eccezioni di ordine restano cronologia.
+- `M<n>`: milestone pianificata su branch dedicato da `main`, dopo verifica del checkpoint precedente e richiesta di avvio separata. Ordine: C29 chiusa, C31 chiusa, poi C33 chiusa → C40 chiusa → C32 chiusa → C36 chiusa → C37 unificata chiusa e pubblicata, M38 assorbita (M41–M43 assorbite in C40; M39 rimossa; M34/M35 assorbite in C33; M30 in C29) come in 2.2, dopo C28 chiusa. C44 segue C37 ed è pubblicata. M45 è avviata dopo quel checkpoint. C18, già M18, conserva il numero 18 per continuità con C27. Voci concluse e tag storici non cambiano; le vecchie eccezioni di ordine restano cronologia.
 - `C<n>`: lavoro approvato dal progettista, con lo stesso numero della relativa `M`; pubblicazione e chiusura operativa possono essere ancora pendenti.
 
 Le numerazioni `P` e `M` sono indipendenti. Ogni futura `M` deve specificare obiettivo funzionale, branch, checkpoint `milestone/C<n>`, incremento di versione, attività, criteri di accettazione, test, documenti e stato. Non iniziare la milestone successiva finché `main` e il checkpoint della precedente non sono verificati sul remoto.
@@ -1311,13 +1313,13 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - [x] Commit locali sul branch dedicato e branch congelato con voce `M44`.
 - [x] Hash, diff rispetto a `main`, test, esiti e limiti presentati. Prima approvazione esplicita sul commit `2a27a9d6a8260ca2d095fc546138ea148ff7c364`.
 - [x] Voce rinominata `C44` dopo la prima approvazione. Esiti, limiti, versione e checkpoint registrati in un nuovo commit locale.
-- [ ] Nuovo hash e diff presentati. Secondo controllo personale e approvazione esplicita ottenuti prima di push, merge o tag.
-- [ ] Branch o PR pubblicati quando necessari. CI necessaria verificata prima del merge. Eventuali fix sottoposti a nuova approvazione.
-- [ ] Merge, push e commit remoto di `main` verificati. CI su `main` verificata quando necessaria.
-- [ ] Pacchetti, smoke e SHA-256 verificati sul commit finale prima dei tag.
-- [ ] Checkpoint annotato `milestone/C44` e tag versione previsti creati e verificati sul remoto.
-- [ ] Release prevista pubblicata e verificata. Branch obsoleto rimosso dopo approvazione e verifiche.
-- [ ] Temporanei presentati per conferma separata prima della pulizia. Worktree finale controllato.
+- [x] Chiusura approvata da Glauco il 30 novembre 2026. Il commit `163507faffd8d88942f5d9b895753bcfaeabf8d7` è su `main`.
+- [x] Nessuna PR di C44 è rimasta aperta. Pages `46163903257` è riuscita su quel commit. `package-windows.yml` e `package-macos.yml` non partono al merge.
+- [x] `main` remoto contiene `163507faffd8d88942f5d9b895753bcfaeabf8d7`. Pages `46163903257` riuscita. Il commit successivo `2777dfd8d7122a3c4e729adf10881c386a34de4a` ha Pages `46247887298` riuscita.
+- [x] Glauco ha confermato il 30 novembre 2026 che bastano i pacchetti macOS già nella release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0): DMG, ZIP e `SHA256SUMS-macOS.txt`. Non c'è una run di packaging su `163507fa`. Windows x64 resta 0.3.20.
+- [x] Tag annotati `milestone/C44` (oggetto `ebb75163c0882f8ff557533f4835f8eeef5f9e0c`) e `v0.4.0` (oggetto `4d8b83dcfb71c726a177d450a78f5ee28c3ad4cf`) verificati sul remoto: entrambi puntano a `163507faffd8d88942f5d9b895753bcfaeabf8d7`.
+- [x] Release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0) pubblicata il 28 novembre 2026 alle 16:16 UTC, non in bozza. Nessun branch `milestone/44-*` resta sul remoto.
+- [x] Glauco ha confermato il 30 novembre 2026 che i temporanei di C44 sono già puliti.
 
 ### 5. Versioni, CI e distribuzione
 
@@ -1327,7 +1329,9 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Latest approved milestone.** [C44 — Project session isolation](#c44--project-session-isolation) adds a choice on Apple Silicon macOS for each new session between a standard terminal, project-only writes, and an isolated environment. Windows x64 support is planned in [M45](#m45--project-session-isolation-on-windows).
+**Current work — 30 November 2026:** M45 started on `milestone/45-windows-session-isolation` from `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. Development version **0.5.0**. The entry stays `M45`. The C44 closeout is recorded in this start. Detail in 2.2 and 4.41.
+
+**Latest published milestone.** [C44 — Project session isolation](#c44--project-session-isolation) is published: tags `milestone/C44` and `v0.4.0` at `163507faffd8d88942f5d9b895753bcfaeabf8d7`, macOS ARM64 release. [M45](#m45--project-session-isolation-on-windows) is started and is not yet `C45`.
 
 **Application work completed — 26 November 2026.** Approved commit `c2537da020a67408e620a32944d0487e2a1c3267` was fast-forward merged into `main`. The annotated `v0.3.20` tag and stable release were published and verified. The application branch was removed locally and on GitHub. This closeout on `patch/0.3.20-release-docs` updates the 0.3.20 documentation. Details in 1.8 and 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -1701,7 +1705,7 @@ This patch uses `patch/0.3.1-security-roadmap`, from main `d954c2eaee23276d5c5ba
 
 Reordering requested by Glauco on 18 November 2026 after testing 0.3.8 on Windows and macOS. M18 keeps its number, planned branch and scope because it completes C27. The three new defects and other usability problems follow; configuration, packaging and repository maintenance move to the end. Completed entries and their tags do not change. Other open work becomes M28–M43, without reusing historical checkpoint numbers.
 
-**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 approved, publication pending → M45 planned.
+**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → M45 started.
 
 **Decision of 21 November 2026.** At Glauco's request, M39 (formerly M16/PC-07) is removed from the execution plan: security and maintenance configuration will be reconsidered together for all his repositories, using one common standard. The need remains valid, but no new local proposal or milestone is opened. No GitHub setting is changed; no C39 branch or checkpoint is planned. Other milestones retain their numbers. Glauco's subsequent request in the same session combines M40–M43 and brings them forward before M32 on the current branch: M40 follows C33, M32 follows the future C40 checkpoint.
 
@@ -1720,7 +1724,7 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | 8 | C36, formerly M36 — Confirm multiline paste and drop | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, formerly unified M37 — Configurable limits and macOS installation (M38 absorbed) | M20/M24 | PC-14/PC-18 | `v0.3.16` published |
 | 10 | [C44 — Project session isolation](#c44--project-session-isolation) | M44 | macOS ARM64 | `v0.4.0` confirmed |
-| 11 | [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows) | From C44 | Windows x64 | Proposed minor increment |
+| 11 | [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows) | From C44 | Windows x64 | `0.5.0` in development |
 
 | Field | C18, formerly M18 — DevTools and demo only outside the package |
 | --- | --- |
@@ -1904,7 +1908,7 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | Number and goal | M44 — On macOS ARM64, choose in **New session** which files the terminal can read or modify. The profile applies to typed commands, commands run by agents, and child processes. |
 | Dependency and planned branch | `milestone/44-project-session-isolation` from `main` synchronized with GitHub, after verifying `milestone/C37`. Planning baseline 0.3.20. |
 | Checkpoint and version | Planned checkpoint `milestone/C44`. Minor increment `+0.1.0` and `v0.4.0` for macOS ARM64 confirmed. |
-| Status | Implementation approved at commit `2a27a9d6a8260ca2d095fc546138ea148ff7c364`. Both profiles, the persistent APFS copy, the Git workflow, and candidate packages were verified on macOS ARM64. Publication follows the second approval. Windows x64 moves to M45. [C44 checks and checklist](#441-c44-checklist). |
+| Status | Published. Tags `milestone/C44` and `v0.4.0` at `163507faffd8d88942f5d9b895753bcfaeabf8d7`. Closure confirmed by Glauco on 30 November 2026. Windows x64 is M45. [C44 checks and checklist](#441-c44-checklist). |
 
 | Mode | Planned behavior |
 | --- | --- |
@@ -1929,13 +1933,13 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | Field | Plan |
 | --- | --- |
 | Number and goal | M45 — Extend **Project-only writes** and **Isolated environment** to Windows x64. |
-| Dependency and planned branch | Verified remote `milestone/C44` checkpoint and an available Windows x64 environment. `milestone/45-windows-session-isolation` from verified `main`. |
-| Planned checkpoint and version | `milestone/C45`. Proposed minor increment `+0.1.0` and release, with the version to confirm at kickoff. |
-| Tasks | Evaluate the native launcher and the isolated runtime independently and integrate them with the M44 flow and ConPTY. Define prerequisites and show an error when the selected profile cannot launch. |
-| Acceptance criteria | Enforce the M44 read, write, and network boundaries on Windows x64, including for child processes. Preserve the Git workflow, the independent copy, and Standard sessions. |
-| Required tests | Native Windows checks with a synthetic Git project and external files, PowerShell, ConPTY, junctions, symbolic links, and existing and new hard links. Verify integration and cleanup, startup errors, installer and portable packages, checksums, and shared-code regressions. |
-| Documentation | README, IT/EN manuals, quick start, security model, map, operating rules, and plan. |
-| Status | Planned, to start after C44 with a separate request. |
+| Dependency and branch | Verified remote `milestone/C44` checkpoint. Branch `milestone/45-windows-session-isolation` from `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. |
+| Checkpoint and version | Planned `milestone/C45`. Development version **0.5.0**, increment `+0.1.0`. No release until the profiles are verified. |
+| Tasks | Plan v2 of 30 November 2026. Batch 0: Windows build, MXC ProcessContainer, WSL and per-user Docker probes, exposed as availability without enabling the profiles; a `KILL_ON_JOB_CLOSE` Job Object for every Windows session, including Standard. Batch 1: write-restricted token, synthetic SID, ACL and Job Object, native helper from a CI prebuild, copy under `%LOCALAPPDATA%`, rejection of `nlink>1` and outward reparse points, `TEMP`/`TMP` inside the copy; networking stays open and is disclosed. Batch 2: MXC ProcessContainer only if the probe and a ConPTY prototype with inherited stdio succeed; otherwise batch 1 remains. Batch 3: per-user Docker Desktop on WSL 2, with the stated prerequisites. Batch 4: IT/EN documentation of the verified boundaries. |
+| Acceptance criteria | Profiles stay off until the corresponding batch is verified. The M44 boundaries also apply to child processes. Standard sessions remain available. The `conptyHost` and orphan smokes are not relaxed. |
+| Required tests | On the `windows-2025` runner, when the batch allows it: denied writes, junctions, symlinks, hard links, children, pipes, Job and ConPTY. Existing smokes stay unchanged. `package-windows.yml` remains `workflow_dispatch`. |
+| Documentation | README, IT/EN manuals, quick start, security model, map, operating rules, and plan. Do not announce 0.5.0 as a published release. |
+| Status | `M45`, started on 30 November 2026 with Glauco's direct approval. It is not `C45`. |
 
 #### 2.3 Proposals and remaining work
 
@@ -2008,7 +2012,7 @@ On 14 November 2026, at 10:54 (Europe/Rome), Glauco confirmed the exception: M26
 ### 3. Milestone conventions
 
 - `P<n>`: optional proposal, not executable without an explicit designer decision.
-- `M<n>`: planned milestone on a dedicated branch from `main`, after verification of the preceding checkpoint and a separate start request. Order: closed C29, closed C31, then closed C33 → closed C40 → closed C32 → closed C36 → closed and published unified C37, M38 absorbed (M41–M43 absorbed into C40; M39 removed; M34/M35 absorbed into C33; M30 into C29) as in 2.2, after closed C28. C44 follows C37. M45 follows verification of the remote C44 checkpoint. C18, formerly M18, retains number 18 for continuity with C27. Completed entries and historical tags do not change; earlier order exceptions remain history.
+- `M<n>`: planned milestone on a dedicated branch from `main`, after verification of the preceding checkpoint and a separate start request. Order: closed C29, closed C31, then closed C33 → closed C40 → closed C32 → closed C36 → closed and published unified C37, M38 absorbed (M41–M43 absorbed into C40; M39 removed; M34/M35 absorbed into C33; M30 into C29) as in 2.2, after closed C28. C44 follows C37 and is published. M45 is started after that checkpoint. C18, formerly M18, retains number 18 for continuity with C27. Completed entries and historical tags do not change; earlier order exceptions remain history.
 - `C<n>`: work approved by the designer, retaining its `M` number; publication and operational closure may still be pending.
 
 `P` and `M` numbering is independent. Each future `M` must specify a functional goal, branch, `milestone/C<n>` checkpoint, version increment, tasks, acceptance criteria, tests, documentation and status. Do not start the next milestone until the preceding `main` and checkpoint are verified on the remote.
@@ -2636,13 +2640,13 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - [x] Local commits on the dedicated branch and branch frozen with the `M44` entry.
 - [x] Hash, diff against `main`, tests, results, and limitations presented. First explicit approval for commit `2a27a9d6a8260ca2d095fc546138ea148ff7c364`.
 - [x] Entry renamed to `C44` after the first approval. Results, limitations, version, and checkpoint recorded in a new local commit.
-- [ ] New hash and diff presented. Second personal review and explicit approval obtained before push, merge, or tagging.
-- [ ] Branch or PR published when necessary. Required CI verified before merge. Any fixes submitted for renewed approval.
-- [ ] Merge, push, and remote `main` commit verified. CI on `main` verified when necessary.
-- [ ] Packages, smoke tests, and SHA-256 verified on the final commit before tagging.
-- [ ] Planned annotated `milestone/C44` checkpoint and version tag created and verified on the remote.
-- [ ] Planned release published and verified. Obsolete branch removed after approval and verification.
-- [ ] Temporary paths presented for separate confirmation before cleanup. Final worktree checked.
+- [x] Closure approved by Glauco on 30 November 2026. Commit `163507faffd8d88942f5d9b895753bcfaeabf8d7` is on `main`.
+- [x] No C44 pull request remains open. Pages `46163903257` succeeded on that commit. `package-windows.yml` and `package-macos.yml` do not start on merge.
+- [x] Remote `main` contains `163507faffd8d88942f5d9b895753bcfaeabf8d7`. Pages `46163903257` succeeded. The later commit `2777dfd8d7122a3c4e729adf10881c386a34de4a` has Pages `46247887298` succeeded.
+- [x] On 30 November 2026 Glauco confirmed that the macOS packages already in release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0) satisfy this item: DMG, ZIP and `SHA256SUMS-macOS.txt`. There is no packaging run on `163507fa`. Windows x64 remains 0.3.20.
+- [x] Annotated tags `milestone/C44` (object `ebb75163c0882f8ff557533f4835f8eeef5f9e0c`) and `v0.4.0` (object `4d8b83dcfb71c726a177d450a78f5ee28c3ad4cf`) verified on the remote: both point at `163507faffd8d88942f5d9b895753bcfaeabf8d7`.
+- [x] Release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0) published on 28 November 2026 at 16:16 UTC, not a draft. No `milestone/44-*` branch remains on the remote.
+- [x] On 30 November 2026 Glauco confirmed that the C44 temporary files are already cleaned up.
 
 ### 5. Versions, CI and distribution
 
