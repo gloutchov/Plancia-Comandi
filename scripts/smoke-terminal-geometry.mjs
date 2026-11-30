@@ -11,7 +11,7 @@ import { connectProtocol, prepareIsolatedSmokeRoot } from './smoke-driver.mjs'
 const project = path.resolve(process.argv[2] ?? '.')
 // Optional packaged app.asar: test the exact distributed renderer with the same fixture.
 const renderer = path.resolve(process.argv[3] ?? project)
-const root = await mkdtemp(path.join(os.tmpdir(), 'plancia-terminal-geometry-'))
+const root = await mkdtemp(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'plancia-terminal-geometry-'))
 const { env } = await prepareIsolatedSmokeRoot(root)
 const server = net.createServer()
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))

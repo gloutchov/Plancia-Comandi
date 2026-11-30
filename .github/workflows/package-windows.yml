@@ -80,7 +80,7 @@ jobs:
         run: npm run build
       - name: Verify terminal scrolling and geometry with a synthetic bridge
         working-directory: app
-        run: node ../tooling/scripts/smoke-terminal-geometry.mjs .
+        run: node scripts/smoke-terminal-geometry.mjs .
       - name: Verify window chrome and interactive exclusions
         working-directory: app
         run: node ../tooling/scripts/smoke-window-chrome.mjs .

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { shellLabel, translate } from '../shared/i18n'
 import type { CreateSessionInput, Locale, SessionMode, ShellChoice } from '../shared/types'
-import { projectWriteDirectoryProblem, type ProjectWriteRoots } from '../shared/windowsProjectWrite'
+import { projectWriteDirectoryProblem, type ProjectWriteRoots } from '../shared/windowsPathPolicy'
 
 export function NewSessionDialog({
   locale,

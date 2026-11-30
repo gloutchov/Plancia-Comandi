@@ -1,6 +1,9 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
+import { absoluteWindowsPath, projectWriteDirectoryProblem, unsafeWindowsPath } from './windowsPathPolicy'
+
+export { absoluteWindowsPath, projectWriteDirectoryProblem, sameWindowsPath, type ProjectWriteRoots } from './windowsPathPolicy'
 
 /**
  * Launcher failures. Each one also prints `plancia-win-launch: launcher 0x....` on stderr.
@@ -34,66 +37,8 @@ export function validWriteSid(sid: string): boolean {
   })
 }
 
-/** A local `X:\` path. UNC, `\\?\` and `\\.\` are rejected. */
-export function absoluteWindowsPath(value: string): boolean {
-  return /^[A-Za-z]:\\/.test(value)
-}
-
-const UNSAFE_PATH = /[*?<>|\u0000-\u001f]/
-
-export interface ProjectWriteRoots {
-  userProfile?: string
-  appData?: string
-  localAppData?: string
-  systemRoot?: string
-  programFiles?: readonly string[]
-  installDir?: string
-  helpersDir?: string
-  /** Folders rejected together with everything inside them. */
-  sensitiveDirs?: readonly string[]
-}
-
-function windowsKey(value: string): string {
-  return path.win32.normalize(value).replace(/[\\/]+$/, '').toLowerCase()
-}
-
-function sameOrInside(candidate: string, root: string): boolean {
-  return candidate === root || candidate.startsWith(root + '\\')
-}
-
-function sameOrAncestor(candidate: string, root: string): boolean {
-  return candidate === root || root.startsWith(candidate + '\\')
-}
-
-/**
- * The chosen folder must not be a volume root, the user profile or one of its
- * ancestors, AppData, Windows, Program Files, the install directory, or the
- * helper directory. Wildcards are rejected because icacls expands them.
- */
-export function sameWindowsPath(left: string, right: string): boolean {
-  return windowsKey(left) === windowsKey(right)
-}
-
 export function acceptedUserSid(sid: string): boolean {
   return /^S-1-(?:5|12)(?:-\d+)+$/.test(sid)
-}
-
-export function projectWriteDirectoryProblem(realPath: string, roots: ProjectWriteRoots = {}): 'wildcard' | 'path' | 'volume-root' | 'profile' | 'app-data' | 'windows' | 'program-files' | 'install' | 'helpers' | 'sensitive' | null {
-  if (UNSAFE_PATH.test(realPath)) return 'wildcard'
-  if (!absoluteWindowsPath(realPath)) return 'path'
-  const target = windowsKey(realPath)
-  if (/^[a-z]:$/.test(target)) return 'volume-root'
-  const profile = roots.userProfile && absoluteWindowsPath(roots.userProfile) ? windowsKey(roots.userProfile) : ''
-  if (profile && sameOrAncestor(target, profile)) return 'profile'
-  const contained = (value: string | undefined) => Boolean(value && absoluteWindowsPath(value) && sameOrInside(target, windowsKey(value)))
-  const covers = (value: string | undefined) => Boolean(value && absoluteWindowsPath(value) && sameOrAncestor(target, windowsKey(value)))
-  if (contained(roots.helpersDir) || covers(roots.helpersDir)) return 'helpers'
-  if (contained(roots.appData) || covers(roots.appData) || contained(roots.localAppData) || covers(roots.localAppData)) return 'app-data'
-  if (contained(roots.systemRoot)) return 'windows'
-  if ((roots.programFiles ?? []).some(item => contained(item))) return 'program-files'
-  if (contained(roots.installDir)) return 'install'
-  if ((roots.sensitiveDirs ?? []).some(item => contained(item))) return 'sensitive'
-  return null
 }
 
 export function windowsPowerShellCommand(systemRoot: string | undefined): string {
@@ -188,7 +133,7 @@ export function parseGrantRecord(text: string): { sid: string, directory: string
   const [sidLine, directoryLine] = text.split(/\r?\n/)
   const sid = sidLine?.trim() ?? ''
   const directory = directoryLine?.trim() ?? ''
-  if (!validWriteSid(sid) || !absoluteWindowsPath(directory) || UNSAFE_PATH.test(directory)) return null
+  if (!validWriteSid(sid) || !absoluteWindowsPath(directory) || unsafeWindowsPath(directory)) return null
   return { sid, directory }
 }
 
@@ -243,14 +188,14 @@ export function icaclsGrantArguments(directory: string, sid: string): string[] |
 /** Removes the session SID from the granted copy. It does not traverse and it does not touch the original folder. */
 export function icaclsRemoveArguments(directory: string, sid: string): string[] | null {
   if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
-  if (UNSAFE_PATH.test(directory) || directory.includes('"')) return null
+  if (unsafeWindowsPath(directory) || directory.includes('"')) return null
   return [directory, '/remove', `*${sid}`]
 }
 
 /** Protected DACL: no inherited ACEs, only the current user and SYSTEM. */
 export function helpersDaclArguments(directory: string, userSid: string): string[] | null {
   if (!absoluteWindowsPath(directory) || !acceptedUserSid(userSid)) return null
-  if (UNSAFE_PATH.test(directory) || directory.includes('"')) return null
+  if (unsafeWindowsPath(directory) || directory.includes('"')) return null
   return [directory, '/inheritance:r', '/grant:r', `*${userSid}:(OI)(CI)F`, '*S-1-5-18:(OI)(CI)F']
 }
 
