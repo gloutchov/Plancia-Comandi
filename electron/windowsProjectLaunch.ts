@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import crypto from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { ProjectIsolationError } from './projectIsolationCommands'
@@ -8,8 +9,8 @@ import type { ShellChoice } from '../src/shared/types'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperInstallDecision, helperPtyArguments,
   helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
-  parseGrantRecord, projectWorkPaths, projectWriteDirectoryProblem, rejectProjectEntry,
-  sha256Hex, syntheticWriteSid, type ProjectWriteRoots,
+  parseGrantRecord, projectGrantRecord, projectWriteDirectoryProblem, rejectProjectEntry,
+  sameWindowsPath, sha256Hex, syntheticWriteSid, type ProjectWriteRoots,
 } from '../src/shared/windowsProjectWrite'
 
 const TREE_LIMIT = 20_000
@@ -29,13 +30,13 @@ export interface WindowsLaunchIo {
   lstat(file: string): Promise<LaunchStat | undefined>
   realpath(file: string): Promise<string>
   readdir(dir: string): Promise<string[]>
-  /** Full names of reparse points, including those Node does not report as links. */
-  listReparse(root: string): Promise<Set<string>>
   execFile(file: string, args: string[]): Promise<void>
   remove(file: string): Promise<void>
-  removeTree(dir: string): Promise<void>
   userSid(): Promise<string>
 }
+
+/** Grant files whose session is still open. Startup cleanup must not touch them. */
+const activeGrantRecords = new Set<string>()
 
 function missing(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === 'ENOENT'
@@ -72,42 +73,12 @@ export function realWindowsLaunchIo(): WindowsLaunchIo {
     },
     realpath(file) { return fs.realpath(file) },
     readdir(dir) { return fs.readdir(dir) },
-    async listReparse(root) {
-      if (process.platform !== 'win32') return new Set()
-      const powershell = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-      const script = [
-        "$ErrorActionPreference='Stop'",
-        '$n=0',
-        'Get-ChildItem -LiteralPath $env:PLANCIA_TREE -Force -Recurse | ForEach-Object {',
-        '  $n++',
-        '  if ($n -gt 20000) { Write-Output PLANCIA_TOO_MANY; exit 2 }',
-        '  if (($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { $_.FullName }',
-        '}',
-      ].join('\n')
-      return new Promise((resolve, reject) => {
-        execFile(powershell, ['-NoProfile', '-Command', script], {
-          windowsHide: true, timeout: 20000, encoding: 'utf8',
-          env: { ...process.env, PLANCIA_TREE: root },
-        }, (error, stdout) => {
-          if (String(stdout).includes('PLANCIA_TOO_MANY')) {
-            reject(new ProjectIsolationError('project-tree-too-large'))
-            return
-          }
-          if (error) {
-            reject(new ProjectIsolationError('project-protection-failed'))
-            return
-          }
-          resolve(new Set(String(stdout).split(/\r?\n/).map(line => path.win32.normalize(line.trim()).toLowerCase()).filter(Boolean)))
-        })
-      })
-    },
     execFile(file, args) {
       return new Promise((resolve, reject) => {
         execFile(file, args, { windowsHide: true, timeout: 15000 }, error => error ? reject(error) : resolve())
       })
     },
     async remove(file) { await fs.rm(file, { force: true }) },
-    async removeTree(dir) { await fs.rm(dir, { recursive: true, force: true }) },
     async userSid() {
       const systemRoot = process.env.SystemRoot || 'C:\\Windows'
       const output = await new Promise<string>((resolve, reject) => {
@@ -153,51 +124,14 @@ async function verifiedHelper(io: WindowsLaunchIo, sourceExe: string, manifestPa
   return { exe: sourceExe, sha256: sha256Hex(sourceBytes) }
 }
 
-/** Copies regular files only. An inward link is not recreated; an outward one aborts the copy. */
-async function copyRegularTree(io: WindowsLaunchIo, source: string, dest: string): Promise<void> {
-  await io.mkdir(dest)
-  const base = path.win32.normalize(source).toLowerCase()
-  const pending = [{ from: source, to: dest }]
-  let seen = 0
-  while (pending.length > 0) {
-    const current = pending.pop()!
-    for (const name of await io.readdir(current.from)) {
-      if (++seen > TREE_LIMIT) throw new ProjectIsolationError('project-tree-too-large')
-      const from = path.win32.join(current.from, name)
-      const info = await io.lstat(from)
-      if (!info) continue
-      if (info.nlink > 1) throw new ProjectIsolationError('project-hardlink')
-      if ((info.isReparsePoint === true && !info.isSymbolicLink) || info.isSymbolicLink) {
-        let targetInside: boolean | null = null
-        if (info.isSymbolicLink) {
-          try {
-            const target = path.win32.normalize(await io.realpath(from)).toLowerCase()
-            targetInside = target === base || target.startsWith(base + '\\')
-          } catch { targetInside = null }
-        }
-        const reason = rejectProjectEntry({ nlink: info.nlink, reparse: true, targetInside: info.isSymbolicLink ? targetInside : null })
-        if (reason === 'hardlink') throw new ProjectIsolationError('project-hardlink')
-        if (reason === 'reparse') throw new ProjectIsolationError('project-reparse')
-        continue
-      }
-      const to = path.win32.join(current.to, name)
-      if (info.isDirectory) {
-        await io.mkdir(to)
-        pending.push({ from, to })
-      } else {
-        const data = await io.readFile(from)
-        if (!data) throw new ProjectIsolationError('project-protection-failed')
-        await io.writeFile(to, data)
-      }
-    }
-  }
-}
-
+/**
+ * Walks with lstat and does not follow links. A junction is a symbolic link to
+ * Node, so it is not entered. PowerShell -Recurse is not used: constrained
+ * language mode can block it, and Windows PowerShell 5.1 follows junctions.
+ */
 async function rejectTree(io: WindowsLaunchIo, root: string): Promise<void> {
-  const listed = await io.listReparse(root)
   const pending = [root]
   let seen = 0
-  const base = path.win32.normalize(root).toLowerCase()
   while (pending.length > 0) {
     const dir = pending.pop()!
     for (const name of await io.readdir(dir)) {
@@ -205,22 +139,11 @@ async function rejectTree(io: WindowsLaunchIo, root: string): Promise<void> {
       const file = path.win32.join(dir, name)
       const info = await io.lstat(file)
       if (!info) continue
-      const listedReparse = listed.has(path.win32.normalize(file).toLowerCase())
-      if ((info.isReparsePoint === true || listedReparse) && !info.isSymbolicLink) {
-        throw new ProjectIsolationError('project-reparse')
-      }
-      const reparse = info.isSymbolicLink
-      let targetInside: boolean | null = null
-      if (reparse) {
-        try {
-          const target = path.win32.normalize(await io.realpath(file)).toLowerCase()
-          targetInside = target === base || target.startsWith(base + '\\')
-        } catch { targetInside = null }
-      }
-      const reason = rejectProjectEntry({ nlink: info.nlink, reparse, targetInside })
+      const reparse = info.isSymbolicLink || info.isReparsePoint === true
+      const reason = rejectProjectEntry({ nlink: info.nlink, reparse, targetInside: null })
       if (reason === 'hardlink') throw new ProjectIsolationError('project-hardlink')
       if (reason === 'reparse') throw new ProjectIsolationError('project-reparse')
-      if (info.isDirectory && !reparse) pending.push(file)
+      if (info.isDirectory) pending.push(file)
     }
   }
 }
@@ -246,10 +169,9 @@ async function portableHelper(io: WindowsLaunchIo, sourceExe: string, manifestPa
 }
 
 /**
- * Copies the chosen folder into an unprotected work directory, then grants the
- * session SID on that copy only. The original folder is not modified. release
- * removes the ACE; a grant record lets the next startup finish a failed close.
- * Results stay in the copy and are not written back.
+ * Grants one session SID on the chosen folder itself. The scan runs before
+ * icacls. release removes that ACE; a grant record lets the next startup
+ * finish a close that did not. The folder is not copied.
  */
 export async function prepareWindowsProjectWrite(input: {
   cwd: string
@@ -274,21 +196,25 @@ export async function prepareWindowsProjectWrite(input: {
   const helper = input.placement === 'portable'
     ? await portableHelper(io, input.sourceExe, input.sourceManifest, input.localAppData, icacls)
     : await verifiedHelper(io, input.sourceExe, input.sourceManifest)
-  const paths = projectWorkPaths(input.localAppData, crypto.randomBytes(4).toString('hex'))
-  if (!paths) throw new ProjectIsolationError('project-protection-failed')
+  const record = projectGrantRecord(input.localAppData, crypto.randomBytes(4).toString('hex'))
+  if (!record) throw new ProjectIsolationError('project-protection-failed')
   const sid = syntheticWriteSid()
-  const temp = path.win32.join(paths.directory, '.plancia-tmp')
+  const temp = path.win32.join(real, '.plancia-tmp')
+  activeGrantRecords.add(record)
   let granted = false
   try {
-    await copyRegularTree(io, real, paths.directory)
-    await io.mkdir(path.win32.dirname(paths.record))
-    await io.writeFile(paths.record, Buffer.from(`${sid}\r\n${paths.directory}\r\n`, 'utf8'))
-    const projectGrant = icaclsGrantArguments(paths.directory, sid)
+    await io.mkdir(path.win32.dirname(record))
+    await io.writeFile(record, Buffer.from(`${sid}\r\n${real}\r\n`, 'utf8'))
+    const projectGrant = icaclsGrantArguments(real, sid)
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
     await grant(io, icacls, projectGrant)
     granted = true
-    await io.mkdir(temp)
-    const windowsCommandLine = helperPtyArguments(paths.directory, input.shell.command, input.shell.args, sid)
+    const tempInfo = await io.lstat(temp)
+    if (tempInfo && (tempInfo.isSymbolicLink || tempInfo.isReparsePoint || !tempInfo.isDirectory)) {
+      throw new ProjectIsolationError('project-reparse')
+    }
+    if (!tempInfo) await io.mkdir(temp)
+    const windowsCommandLine = helperPtyArguments(real, input.shell.command, input.shell.args, sid)
     if (!windowsCommandLine) throw new ProjectIsolationError('project-protection-failed')
     return {
       mode: 'project-write',
@@ -296,27 +222,38 @@ export async function prepareWindowsProjectWrite(input: {
       args: [],
       windowsCommandLine,
       helperSha: helper.sha256,
-      directory: paths.directory,
+      directory: real,
       env: filterProjectWriteEnv(input.env, temp),
+      confirmHelper: () => {
+        try { return sha256Hex(readFileSync(helper.exe)) === helper.sha256 } catch { return false }
+      },
       release: async () => {
-        const remove = icaclsRemoveArguments(paths.directory, sid)
-        if (!remove) return
-        await io.execFile(icacls, remove)
-        await io.remove(paths.record)
+        try {
+          const remove = icaclsRemoveArguments(real, sid)
+          if (!remove) return
+          await io.execFile(icacls, remove)
+          await io.remove(record)
+        } finally {
+          activeGrantRecords.delete(record)
+        }
       },
     }
   } catch (error) {
     if (granted) {
-      const remove = icaclsRemoveArguments(paths.directory, sid)
+      const remove = icaclsRemoveArguments(real, sid)
       if (remove) await io.execFile(icacls, remove).catch(() => undefined)
     }
-    await io.remove(paths.record).catch(() => undefined)
-    await io.removeTree(paths.directory).catch(() => undefined)
+    await io.remove(record).catch(() => undefined)
+    activeGrantRecords.delete(record)
     throw error
   }
 }
 
-/** Removes ACEs left behind when a session did not finish release. The work copy itself stays. */
+/**
+ * Removes ACEs left in the grants registry. Each record is independent.
+ * icacls runs only when realpath still names that recorded folder.
+ * Records held by a live session are left alone.
+ */
 export async function recoverWindowsProjectGrants(localAppData: string, systemRoot: string, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<void> {
   if (!absoluteWindowsPath(localAppData)) return
   const grants = path.win32.join(localAppData, 'Plancia Comandi', 'grants')
@@ -325,12 +262,23 @@ export async function recoverWindowsProjectGrants(localAppData: string, systemRo
   for (const name of names) {
     if (!name.endsWith('.txt')) continue
     const recordPath = path.win32.join(grants, name)
-    const bytes = await io.readFile(recordPath)
-    const record = bytes ? parseGrantRecord(bytes.toString('utf8')) : null
-    if (!record) continue
-    const remove = icaclsRemoveArguments(record.directory, record.sid)
-    if (!remove) continue
-    await io.execFile(icacls, remove)
-    await io.remove(recordPath)
+    if (activeGrantRecords.has(recordPath)) continue
+    try {
+      const bytes = await io.readFile(recordPath)
+      const record = bytes ? parseGrantRecord(bytes.toString('utf8')) : null
+      if (!record) continue
+      let resolved: string
+      try { resolved = await io.realpath(record.directory) } catch (error) {
+        if (missing(error)) await io.remove(recordPath)
+        continue
+      }
+      if (!sameWindowsPath(resolved, record.directory)) continue
+      const remove = icaclsRemoveArguments(resolved, record.sid)
+      if (!remove) continue
+      await io.execFile(icacls, remove)
+      await io.remove(recordPath)
+    } catch {
+      // This record stays for the next startup. The others still run.
+    }
   }
 }

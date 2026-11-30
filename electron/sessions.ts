@@ -356,6 +356,8 @@ export class SessionManager {
     }
     if (launch) session.protectedClosed = new Promise(resolve => { session.completeProtectedClose = resolve })
 
+    if (launch?.confirmHelper && !launch.confirmHelper()) return { ok: false, error: 'helper-blocked' }
+
     try {
       session.screen = createScreen(80, 24)
       session.pty = this.pty.spawn(launch?.command ?? shell.command, launch?.windowsCommandLine ?? launch?.args ?? [...shell.args], {
@@ -538,7 +540,7 @@ export class SessionManager {
     session.protectedLaunch = undefined
     const cleanup = launch.release().catch(error => {
       reportDiagnostic('project-isolation-cleanup-failed', error)
-      session.error = 'project-volume-busy'
+      session.error = session.mode === 'project-write' ? 'project-acl-remove-failed' : 'project-volume-busy'
       this.push()
     })
     this.projectCleanup.add(cleanup)

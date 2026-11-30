@@ -123,10 +123,10 @@ export function windowsHelperPlacement(packaged: boolean, portableDirectory: str
   return packaged && Boolean(portableDirectory) ? 'portable' : 'resources'
 }
 
-export function projectWorkPaths(localAppData: string, id: string): { directory: string, record: string } | null {
+/** Registry entry for one session ACE. The id names the record, not a project copy. */
+export function projectGrantRecord(localAppData: string, id: string): string | null {
   if (!absoluteWindowsPath(localAppData) || !/^[a-f0-9]{8}$/.test(id)) return null
-  const directory = path.win32.join(localAppData, 'Plancia Comandi', 'work', id)
-  return { directory, record: path.win32.join(localAppData, 'Plancia Comandi', 'grants', `${id}.txt`) }
+  return path.win32.join(localAppData, 'Plancia Comandi', 'grants', `${id}.txt`)
 }
 
 export function parseGrantRecord(text: string): { sid: string, directory: string } | null {
@@ -137,14 +137,10 @@ export function parseGrantRecord(text: string): { sid: string, directory: string
   return { sid, directory }
 }
 
-export function localHelperPaths(localAppData: string): { directory: string, exe: string, sidFile: string } | null {
+export function localHelperPaths(localAppData: string): { directory: string, exe: string } | null {
   if (!absoluteWindowsPath(localAppData)) return null
   const directory = path.win32.join(localAppData, 'Plancia Comandi', 'helpers')
-  return {
-    directory,
-    exe: path.win32.join(directory, 'plancia-win-launch.exe'),
-    sidFile: path.win32.join(directory, 'write-sid.txt'),
-  }
+  return { directory, exe: path.win32.join(directory, 'plancia-win-launch.exe') }
 }
 
 /** The first line is 64 hex digits. A smoke name or a short digest is rejected. */
@@ -169,11 +165,6 @@ export function helperInstallDecision(sourceName: string, sourceBytes: Buffer, m
   return 'copy'
 }
 
-export function readStoredSid(text: string): string | null {
-  const line = text.split(/\r?\n/, 1)[0]?.trim() ?? ''
-  return validWriteSid(line) ? line : null
-}
-
 /**
  * icacls /grant adds one inheritable ACE for the synthetic SID.
  * It does not reset the DACL and it does not request elevation.
@@ -185,7 +176,7 @@ export function icaclsGrantArguments(directory: string, sid: string): string[] |
   return [directory, '/grant', `*${sid}:(OI)(CI)M`]
 }
 
-/** Removes the session SID from the granted copy. It does not traverse and it does not touch the original folder. */
+/** Removes the session SID from the granted project folder. It does not traverse. */
 export function icaclsRemoveArguments(directory: string, sid: string): string[] | null {
   if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
   if (unsafeWindowsPath(directory) || directory.includes('"')) return null

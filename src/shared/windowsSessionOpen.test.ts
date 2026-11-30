@@ -71,10 +71,27 @@ describe('Windows project-write session open', () => {
       expect(blocked).toEqual({ ok: false, error: `helper-blocked:1260:${'a'.repeat(64)}` })
       expect(session.list()).toEqual([])
       expect(spawn).toHaveBeenCalledOnce()
+      prepare.mockImplementation(async () => ({
+        mode: 'project-write' as const,
+        command: 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-aaaaaaaa.exe',
+        args: [],
+        windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+        helperSha: 'a'.repeat(64),
+        directory: root,
+        env: {},
+        confirmHelper: () => false,
+        release: async () => undefined,
+      }))
+      const stale = await session.open({
+        mode: 'project-write', cwd: 'D:\\work\\app', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\work\\app',
+      })
+      expect(stale).toEqual({ ok: false, error: 'helper-blocked' })
+      expect(spawn).toHaveBeenCalledOnce()
       const isolated = await session.open({ mode: 'isolated', cwd: 'D:\\work\\app', shellId: 'cmd' })
       expect(isolated).toEqual({ ok: false, error: 'project-isolation-unavailable' })
       expect(spawn).toHaveBeenCalledOnce()
-      expect(prepare).toHaveBeenCalledOnce()
+      expect(prepare).toHaveBeenCalledTimes(2)
     } finally {
       session.dispose()
       fs.rmSync(root, { recursive: true, force: true })

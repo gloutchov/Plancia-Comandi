@@ -21,6 +21,7 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'project-protection-failed') return translate(locale, 'projectProtectionFailed')
   if (code === 'project-acl-timeout') return translate(locale, 'projectAclTimeout')
   if (code === 'project-acl-consent') return translate(locale, 'projectAclConsent')
+  if (code === 'project-acl-remove-failed') return translate(locale, 'projectAclRemoveFailed')
   if (code === 'project-tree-too-large') return translate(locale, 'projectTreeTooLarge')
   if (code === 'project-hardlink') return translate(locale, 'projectHardlink')
   if (code === 'project-reparse') return translate(locale, 'projectReparse')

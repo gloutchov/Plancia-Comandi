@@ -54,7 +54,12 @@ function normalizeTail(value: string, allowAboveRoot: boolean): string {
   return result
 }
 
-/** The same shape as path.win32.normalize, without importing Node. */
+/**
+ * The same shape as path.win32.normalize, without importing Node.
+ * Reserved device names (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9, with or
+ * without a trailing colon) are not rewritten here. Opening `C:\dir\CON` on
+ * Windows can still reach the device; this function only normalizes the text.
+ */
 export function normalizeWindowsPath(input: string): string {
   const length = input.length
   if (length === 0) return '.'

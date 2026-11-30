@@ -334,6 +334,7 @@ describe('Windows project-write helper', () => {
       sourceManifest: path.join(root, 'unused.sha256'),
       systemRoot: systemRoot(),
     })
+    let body: unknown
     try {
       fs.writeFileSync(path.join(root, 'file.txt'), 'x')
       execFileSync(cmd, ['/d', '/c', 'mklink', '/H', path.join(root, 'hard.txt'), path.join(root, 'file.txt')], { windowsHide: true })
@@ -341,11 +342,14 @@ describe('Windows project-write helper', () => {
       fs.writeFileSync(path.join(outside, 'out.txt'), 'y')
       execFileSync(cmd, ['/d', '/c', 'mklink', '/J', path.join(junctionRoot, 'link'), outside], { windowsHide: true })
       await expect(request(junctionRoot)).rejects.toMatchObject({ code: 'project-reparse' })
+    } catch (error) {
+      body = error
     } finally {
-      fs.rmSync(root, { recursive: true, force: true })
-      fs.rmSync(outside, { recursive: true, force: true })
-      fs.rmSync(junctionRoot, { recursive: true, force: true })
+      for (const dir of [root, outside, junctionRoot]) {
+        try { removeWorkdir(dir) } catch (error) { if (!body) body = error }
+      }
     }
+    if (body) throw body
   }, windowsTimeout)
 
   it.skipIf(!smokeRunnable)('rejects breakaway from the smoke executable', async () => {

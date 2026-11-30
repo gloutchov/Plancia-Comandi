@@ -206,6 +206,8 @@ jobs:
             ${{ runner.temp }}/plancia-fuse-smoke-*/smoke-failure.json
             ${{ runner.temp }}/plancia-terminal-geometry-*/report.json
             ${{ runner.temp }}/plancia-terminal-geometry-*/failure.png
+            ${{ runner.temp }}/plancia-terminal-stream-*/report.json
+            ${{ runner.temp }}/plancia-terminal-stream-*/*.png
             ${{ runner.temp }}/plancia-window-chrome-*/report.json
             ${{ runner.temp }}/plancia-window-chrome-*/native-window.json
             ${{ runner.temp }}/plancia-window-chrome-*/failure.png

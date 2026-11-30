@@ -4,7 +4,7 @@ import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
   helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
   projectWriteDirectoryProblem,
-  parseGrantRecord, parseSha256Manifest, projectWriteReady, readStoredSid, rejectProjectEntry, sha256Hex,
+  parseGrantRecord, parseSha256Manifest, projectGrantRecord, projectWriteReady, rejectProjectEntry, sha256Hex,
   syntheticWriteSid, validWriteSid, windowsCommandLine, windowsHelperPlacement, windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
@@ -83,13 +83,16 @@ describe('Windows project-write policy', () => {
     expect(helperSource('C:\\app', true).exe).toBe('C:\\app\\helpers\\plancia-win-launch.exe')
     expect(localHelperPaths('C:\\Users\\me\\AppData\\Local')?.exe).toMatch(/Plancia Comandi\\helpers\\plancia-win-launch\.exe$/)
     expect(localHelperPaths('relative')).toBeNull()
+    expect(localHelperPaths('C:\\Users\\me\\AppData\\Local')).not.toHaveProperty('sidFile')
     const sid = syntheticWriteSid()
-    expect(readStoredSid(`${sid}\n`)).toBe(sid)
+    expect(projectGrantRecord('C:\\Users\\me\\AppData\\Local', 'abcd1234')).toMatch(/grants\\abcd1234\.txt$/)
+    expect(projectGrantRecord('C:\\Users\\me\\AppData\\Local', 'abcd1234')).not.toMatch(/\\work\\/)
     const grant = icaclsGrantArguments('D:\\project', sid)
     expect(grant).toEqual(['D:\\project', '/grant', `*${sid}:(OI)(CI)M`])
     expect(grant?.join(' ')).not.toMatch(/\/reset|\/T|admin/i)
     expect(icaclsGrantArguments('D:\\project', 'S-1-5-32-544')).toBeNull()
     expect(icaclsGrantArguments('D:\\work\\*', sid)).toBeNull()
+    expect(icaclsGrantArguments('D:\\Progetti\\città', sid)?.[0]).toBe('D:\\Progetti\\città')
     expect(icaclsRemoveArguments('D:\\project', sid)).toEqual(['D:\\project', '/remove', `*${sid}`])
     expect(windowsHelperPlacement(true, 'D:\\portable')).toBe('portable')
     expect(windowsHelperPlacement(true, undefined)).toBe('resources')

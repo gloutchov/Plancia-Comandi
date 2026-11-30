@@ -7,7 +7,7 @@ const samples = [
   '', 'C:', 'C:\\', 'C:\\Users\\me', 'C:\\Users\\me\\', 'C:/Users/me', 'D:\\work\\*',
   '\\\\server\\share\\a', '\\\\server\\share', 'C:\\Users\\me\\..\\Public', 'C:\\Users\\.\\me',
   'D:\\work\\app\\..\\app', '  C:\\x', 'C:\\Program Files (x86)', '\\\\?\\C:\\Users',
-  'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\work\\abcd1234',
+  'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\grants\\abcd1234.txt',
 ]
 
 describe('Windows path policy', () => {
@@ -40,7 +40,7 @@ describe('renderer module graph', () => {
         if (!importsRuntime(clause)) continue
         const target = match[1]
         const base = relative.slice(0, relative.lastIndexOf('/'))
-        const next = `${base}/${target}`.replace(/\/\.\//g, '/')
+        const next = path.posix.normalize(`${base}/${target}`)
         const file = next.endsWith('.css') ? '' : ['', '.ts', '.tsx'].map(suffix => `${next}${suffix}`).find(candidate => {
           try { readFileSync(candidate); return true } catch { return false }
         })

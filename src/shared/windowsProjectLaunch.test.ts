@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prepareWindowsProjectWrite, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
+import { prepareWindowsProjectWrite, recoverWindowsProjectGrants, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
 import { sha256Hex } from './windowsProjectWrite'
 
 const shell = { id: 'cmd', labelKey: 'shellCmd', command: 'C:\\Windows\\System32\\cmd.exe', args: ['/d'] }
@@ -24,6 +24,10 @@ function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?:
     async writeFile(file, data) {
       if (nodes.has(file)) { const error = new Error('exists') as NodeJS.ErrnoException; error.code = 'EEXIST'; throw error }
       nodes.set(file, { isDirectory: false, isSymbolicLink: false, nlink: 1, data })
+      const parent = file.slice(0, file.lastIndexOf('\\'))
+      const name = file.slice(parent.length + 1)
+      const dir = nodes.get(parent)
+      if (dir?.children && !dir.children.includes(name)) dir.children.push(name)
     },
     async lstat(file) {
       const node = nodes.get(file)
@@ -35,13 +39,8 @@ function memory(initial: Record<string, LaunchStat & { data?: Buffer, children?:
       return file
     },
     async readdir(dir) { return nodes.get(dir)?.children ?? [] },
-    async listReparse() { return new Set() },
     async execFile(_file, args) { calls.push(args) },
     async remove(file) { nodes.delete(file) },
-    async removeTree(dir) {
-      const prefix = dir.endsWith('\\') ? dir : `${dir}\\`
-      for (const key of [...nodes.keys()]) if (key === dir || key.startsWith(prefix)) nodes.delete(key)
-    },
     async userSid() { return 'S-1-5-21-1-2-3-1001' },
   }
   return { io, calls, nodes }
@@ -68,18 +67,16 @@ const input = {
 }
 
 describe('Windows project-write preparation', () => {
-  it('copies the project, grants the copy, and removes that ACE on release', async () => {
+  it('grants the chosen folder and removes that ACE on release', async () => {
     const world = memory(baseNodes())
     const launch = await prepareWindowsProjectWrite(input, world.io)
     expect(launch.command).toBe('C:\\source\\plancia-win-launch.exe')
-    expect(launch.directory.startsWith('C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\work\\')).toBe(true)
-    expect(launch.directory).not.toBe('D:\\work\\app')
-    expect(world.nodes.get(`${launch.directory}\\readme.txt`)?.data?.toString()).toBe('hi')
-    const grant = world.calls.find(call => call.includes('/grant'))
-    expect(grant?.[0]).toBe(launch.directory)
-    expect(world.calls.some(call => call[0] === 'D:\\work\\app')).toBe(false)
+    expect(launch.directory).toBe('D:\\work\\app')
+    expect([...world.nodes.keys()].some(name => name.includes('Plancia Comandi\\work'))).toBe(false)
+    const grant = world.calls.find(call => call.includes('/grant') && call[0] === 'D:\\work\\app')
+    expect(grant?.[0]).toBe('D:\\work\\app')
     await launch.release()
-    expect(world.calls.some(call => call[0] === launch.directory && call.includes('/remove'))).toBe(true)
+    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/remove'))).toBe(true)
   })
 
   it('copies the helper only for the portable build', async () => {
@@ -87,7 +84,7 @@ describe('Windows project-write preparation', () => {
     const launch = await prepareWindowsProjectWrite({ ...input, placement: 'portable' }, world.io)
     expect(launch.command).toBe(`C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-${digest.slice(0, 8)}.exe`)
     expect(world.calls[0]).toContain('/inheritance:r')
-    expect(world.calls.some(call => call[0] === 'D:\\work\\app')).toBe(false)
+    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/grant'))).toBe(true)
   })
 
   it('keeps a helper whose hash already matches and refuses a missing manifest', async () => {
@@ -121,6 +118,40 @@ describe('Windows project-write preparation', () => {
     cloud.nodes.set('D:\\work\\app\\cloud', { isDirectory: false, isSymbolicLink: false, isReparsePoint: true, nlink: 1 })
     await expect(prepareWindowsProjectWrite(input, cloud.io)).rejects.toMatchObject({ code: 'project-reparse' })
     expect(cloud.calls).toEqual([])
+  })
+
+  it('leaves a live grant alone and removes only a recorded folder that still matches', async () => {
+    const live = memory(baseNodes())
+    const launch = await prepareWindowsProjectWrite(input, live.io)
+    await recoverWindowsProjectGrants(input.localAppData, input.systemRoot, live.io)
+    expect(live.calls.some(call => call.includes('/remove'))).toBe(false)
+    await launch.release()
+    const world = memory({})
+    const sid = 'S-1-9-1-2-3-4'
+    const grants = 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\grants'
+    const file = (name: string, directory: string) => {
+      world.nodes.set(`${grants}\\${name}`, { isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from(`${sid}\r\n${directory}\r\n`) })
+    }
+    world.nodes.set(grants, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['ok.txt', 'moved.txt', 'boom.txt'] })
+    file('ok.txt', 'D:\\kept')
+    file('moved.txt', 'D:\\moved')
+    file('boom.txt', 'D:\\boom')
+    for (const directory of ['D:\\kept', 'D:\\moved', 'D:\\boom']) {
+      world.nodes.set(directory, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: [] })
+    }
+    world.io.realpath = async (entry) => entry === 'D:\\moved' ? 'E:\\elsewhere' : entry
+    let boomed = false
+    world.io.execFile = async (_exe, args) => {
+      if (args[0] === 'D:\\boom') { boomed = true; throw new Error('icacls') }
+      world.calls.push(args)
+    }
+    await recoverWindowsProjectGrants('C:\\Users\\me\\AppData\\Local', 'C:\\Windows', world.io)
+    expect(world.calls.some(call => call[0] === 'D:\\kept' && call.includes('/remove'))).toBe(true)
+    expect(world.calls.some(call => call.includes('E:\\elsewhere') || call[0] === 'D:\\moved')).toBe(false)
+    expect(boomed).toBe(true)
+    expect(world.nodes.has(`${grants}\\ok.txt`)).toBe(false)
+    expect(world.nodes.has(`${grants}\\boom.txt`)).toBe(true)
+    expect(world.nodes.has(`${grants}\\moved.txt`)).toBe(true)
   })
 
   it('rejects wildcards and reports an icacls timeout', async () => {
