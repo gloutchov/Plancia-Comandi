@@ -63,6 +63,7 @@ jobs:
           if (-not $vs) { throw 'Visual C++ tools not found' }
           New-Item -ItemType Directory -Force -Path prebuilds/win32-x64 | Out-Null
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE /Foprebuilds\win32-x64\plancia-win-launch.obj native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch.exe /link /GUARD:CF advapi32.lib kernel32.lib && cl /nologo /O2 /W4 /sdl /guard:cf /MT /DUNICODE /D_UNICODE /DPLANCIA_LAUNCH_SMOKE /Foprebuilds\win32-x64\plancia-win-launch-smoke.obj native\win-launch\plancia-win-launch.c /Fe:prebuilds\win32-x64\plancia-win-launch-smoke.exe /link /GUARD:CF advapi32.lib kernel32.lib"
+          node -e "const fs=require('node:fs');const crypto=require('node:crypto');const file='prebuilds/win32-x64/plancia-win-launch.exe';const hash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');fs.writeFileSync(file+'.sha256', hash+'\n');const config=fs.readFileSync('electron-builder.json5','utf8');if(config.includes('plancia-win-launch-smoke')) throw new Error('the smoke executable must not be packaged');if(!config.includes('perMachine: false')||config.includes('requestedExecutionLevel')&&config.includes('admin')) throw new Error('the NSIS package must stay per-user without an administrator execution level')"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Resolve the source executable name including spaces
         working-directory: app

@@ -7,6 +7,7 @@ import { ProjectIsolation } from './projectIsolation'
 import { projectIsolationSupported } from './projectIsolationCommands'
 import { windowsIsolationAvailability } from './windowsIsolationProbe'
 import type { WindowsIsolationAvailability } from '../src/shared/windowsIsolationProbe'
+import { helperSource, parseSha256Manifest, projectWriteReady } from '../src/shared/windowsProjectWrite'
 import { SettingsStore } from './settings'
 import { detectInitialLocale } from './initialLocale'
 import { defaultShellId, detectShells } from './shells'
@@ -129,6 +130,22 @@ function isDark(theme: ThemeSetting): boolean {
   return nativeTheme.shouldUseDarkColors
 }
 
+function windowsHelperPaths(): { sourceExe: string, sourceManifest: string } {
+  const packaged = app.isPackaged
+  const root = packaged ? process.resourcesPath : process.cwd()
+  const source = helperSource(root, packaged)
+  return { sourceExe: source.exe, sourceManifest: source.manifest }
+}
+
+function windowsProjectWriteAvailable(): boolean {
+  if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) return false
+  const source = windowsHelperPaths()
+  if (!fs.existsSync(source.sourceExe) || !fs.existsSync(source.sourceManifest)) return false
+  let manifest = ''
+  try { manifest = fs.readFileSync(source.sourceManifest, 'utf8') } catch { return false }
+  return projectWriteReady(windowsIsolation, true, parseSha256Manifest(manifest) !== null)
+}
+
 function bootInfo(): BootInfo {
   if (!settings) throw new Error('Settings are not ready')
   return {
@@ -142,6 +159,7 @@ function bootInfo(): BootInfo {
     sessions: manager?.list() ?? [],
     shells: shellChoices,
     ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
+    ...(windowsProjectWriteAvailable() ? { windowsProjectWriteAvailable: true } : {}),
     ...(windowsIsolation ? { windowsIsolation } : {}),
     limits: runtimeLimits(appConfig),
   }
@@ -420,6 +438,13 @@ function start(): void {
     sessionLimits: appConfig.sessions,
     processSnapshotLimits: appConfig.processSnapshot,
     projectIsolation: projectIsolationSupported() ? new ProjectIsolation(home, app.getPath('userData'), appConfig.projectIsolation) : undefined,
+    ...(process.platform === 'win32' && process.env.LOCALAPPDATA ? {
+      windowsProjectWrite: {
+        localAppData: process.env.LOCALAPPDATA,
+        ...windowsHelperPaths(),
+        systemRoot: process.env.SystemRoot || 'C:\\Windows',
+      },
+    } : {}),
   })
 
   nativeTheme.on('updated', () => {

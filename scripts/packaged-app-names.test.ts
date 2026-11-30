@@ -47,6 +47,22 @@ describe('packaged app identity', () => {
     expect(config.win.extraResources).toContainEqual({ from: 'build/icon.ico', to: 'icon.ico' })
   })
 
+  it('packages the production helper and keeps the NSIS installer per-user', () => {
+    expect(config.win.extraResources).toContainEqual({
+      from: 'prebuilds/win32-x64/plancia-win-launch.exe',
+      to: 'helpers/plancia-win-launch.exe',
+    })
+    expect(config.win.extraResources).toContainEqual({
+      from: 'prebuilds/win32-x64/plancia-win-launch.exe.sha256',
+      to: 'helpers/plancia-win-launch.exe.sha256',
+    })
+    const text = readFileSync(new URL('../electron-builder.json5', import.meta.url), 'utf8')
+    expect(text).not.toContain('plancia-win-launch-smoke')
+    expect(config.nsis.perMachine).toBe(false)
+    expect(config.nsis.allowElevation).toBe(false)
+    expect(text).not.toMatch(/requestedExecutionLevel\s*[:=]\s*['"]?admin/i)
+  })
+
   it('recognizes current and legacy names without matching unrelated executables', () => {
     for (const name of ['Plancia Comandi.exe', 'PLANCIA COMANDI.EXE', 'plancia-comandi.exe']) expect(isWindowsAppExe(name)).toBe(true)
     for (const name of ['Other Plancia Comandi.exe', 'PlanciaComandi.exe', '', 'helper.exe']) expect(isWindowsAppExe(name)).toBe(false)

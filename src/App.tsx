@@ -9,6 +9,7 @@ import { TerminalView } from './components/TerminalView'
 import { LayoutSwitcher } from './components/LayoutSwitcher'
 import { cx } from './cx'
 import { phaseKey, reasonKey, translate, type MessageKey } from './shared/i18n'
+import { preselectedShellId } from './shared/shellSelection'
 import { displayedLayout, layoutCapacity, nextLayout, selectVisibleSessions } from './shared/layout'
 import { settingsFromUpdate } from './shared/settingsForm'
 import { sessionErrorMessage } from './shared/diagnosticMessages'
@@ -475,9 +476,10 @@ function Workspace({ boot }: { boot: BootInfo }) {
         <NewSessionDialog
           locale={locale}
           shells={boot.shells}
-          initialShellId={settings.lastShellId || boot.shells[0]?.id || ''}
+          initialShellId={preselectedShellId(settings.lastShellId, boot.shells, boot.platform)}
           initialCwd={settings.lastCwd || boot.home}
           projectIsolationAvailable={boot.projectIsolationAvailable}
+          windowsProjectWrite={boot.windowsProjectWriteAvailable}
           onCancel={() => setNewOpen(false)}
           onCreate={async (input) => {
             openingSession.current = true

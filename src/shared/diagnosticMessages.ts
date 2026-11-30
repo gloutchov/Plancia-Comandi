@@ -19,5 +19,6 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'project-image-unavailable') return translate(locale, 'projectImageUnavailable')
   if (code === 'project-grpc-required') return translate(locale, 'projectGrpcRequired')
   if (code === 'project-protection-failed') return translate(locale, 'projectProtectionFailed')
+  if (code === 'helper-blocked') return translate(locale, 'helperBlocked')
   return translate(locale, 'createFailed')
 }

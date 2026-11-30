@@ -14,7 +14,9 @@ import { reportDiagnostic } from './diagnostics'
 import type { ProjectIsolation, ProtectedLaunch } from './projectIsolation'
 import { ProjectIsolationError } from './projectIsolationCommands'
 import type { SettingsStore } from './settings'
-import { migrateWindowsShellId } from './shells'
+import { migrateWindowsShellId } from '../src/shared/shellSelection'
+import { absoluteWindowsPath, helperBlocked } from '../src/shared/windowsProjectWrite'
+import { prepareWindowsProjectWrite } from './windowsProjectLaunch'
 import type { ChildPollingLimits, ProcessSnapshotLimits, SessionLimits, StatusPatternLimits } from '../src/shared/appConfig'
 import {
   ActivityTracker,
@@ -128,6 +130,12 @@ export class SessionManager {
       sessionLimits: SessionLimits
       processSnapshotLimits: ProcessSnapshotLimits
       projectIsolation?: ProjectIsolation
+      windowsProjectWrite?: {
+        localAppData: string
+        sourceExe: string
+        sourceManifest: string
+        systemRoot: string
+      }
     },
     ptyModule: PtyModule | null = loadPty(),
   ) {
@@ -180,6 +188,19 @@ export class SessionManager {
 
   open(input: CreateSessionInput): CreateResult | Promise<CreateResult> {
     if (!input.mode || input.mode === 'standard') return this.create(input)
+    if (process.platform === 'win32') {
+      if (input.mode !== 'project-write' || !this.deps.windowsProjectWrite || this.projectStopping) {
+        return { ok: false, error: 'project-isolation-unavailable' }
+      }
+      if (!this.pty) return { ok: false, error: 'pty-missing' }
+      if (this.sessions.size + this.projectOpening.size >= this.deps.sessionLimits.maxSessions) {
+        return { ok: false, error: 'max-sessions' }
+      }
+      const opening = this.openWindowsProjectWrite(input, this.deps.windowsProjectWrite)
+      this.projectOpening.add(opening)
+      void opening.then(() => this.projectOpening.delete(opening), () => this.projectOpening.delete(opening))
+      return opening
+    }
     if (!this.deps.projectIsolation || this.projectStopping) return { ok: false, error: 'project-isolation-unavailable' }
     if (!this.pty) return { ok: false, error: 'pty-missing' }
     if (this.sessions.size + this.projectOpening.size >= this.deps.sessionLimits.maxSessions) {
@@ -205,6 +226,34 @@ export class SessionManager {
       this.releaseProtected(session)
     }
     await Promise.allSettled(this.projectCleanup)
+  }
+
+  private async openWindowsProjectWrite(input: CreateSessionInput, paths: {
+    localAppData: string
+    sourceExe: string
+    sourceManifest: string
+    systemRoot: string
+  }): Promise<CreateResult> {
+    const shell = this.selectedShell(input)
+    if (!shell) return { ok: false, error: 'bad-shell' }
+    const requested = input.cwd?.trim() ?? ''
+    if (!absoluteWindowsPath(requested)) return { ok: false, error: 'bad-cwd' }
+    let launch: ProtectedLaunch | undefined
+    try {
+      launch = await prepareWindowsProjectWrite({
+        cwd: requested, shell, env: childEnv(), ...paths,
+      })
+      if (this.projectStopping) return { ok: false, error: 'project-protection-failed' }
+      const result = this.spawnSession({ ...input, cwd: requested }, launch)
+      if (result.ok) launch = undefined
+      return result
+    } catch (error) {
+      if (error instanceof ProjectIsolationError) return { ok: false, error: error.code }
+      reportDiagnostic('project-isolation-failed', error)
+      return { ok: false, error: 'project-protection-failed' }
+    } finally {
+      if (launch) await launch.release().catch(error => reportDiagnostic('project-isolation-cleanup-failed', error))
+    }
   }
 
   private async openProtected(input: CreateSessionInput, mode: ProtectedLaunch['mode'], isolation: ProjectIsolation): Promise<CreateResult> {
@@ -297,7 +346,7 @@ export class SessionManager {
 
     try {
       session.screen = createScreen(80, 24)
-      session.pty = this.pty.spawn(launch?.command ?? shell.command, launch?.args ?? [...shell.args], {
+      session.pty = this.pty.spawn(launch?.command ?? shell.command, launch?.windowsCommandLine ?? launch?.args ?? [...shell.args], {
         name: 'xterm-256color',
         cols: 80,
         rows: 24,
@@ -310,6 +359,9 @@ export class SessionManager {
     } catch (error) {
       session.screen?.dispose()
       reportDiagnostic('pty-spawn-failed', error)
+      if (launch?.windowsCommandLine && helperBlocked(error instanceof Error ? error : { message: '' })) {
+        return { ok: false, error: 'helper-blocked' }
+      }
       return { ok: false, error: 'pty-spawn-failed' }
     }
 

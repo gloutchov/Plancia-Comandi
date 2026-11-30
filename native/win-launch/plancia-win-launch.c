@@ -54,7 +54,8 @@
 #define LAUNCHER_JOB 0x5003
 #define LAUNCHER_PROCESS 0x5004
 
-/* WriteFile, not fwprintf: a wide printf writes nothing when stderr is a pipe. */
+/* WriteFile is the prudent choice. fwprintf to a redirected pipe is not reliable
+ * on Windows, so the diagnostic is written as bytes on the stderr handle. */
 static void fail(const char *step, DWORD error, int code) {
   char line[192];
   HANDLE handle = GetStdHandle(STD_ERROR_HANDLE);

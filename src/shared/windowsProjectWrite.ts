@@ -104,6 +104,67 @@ export function helperExecutable(resourcesRoot: string): string {
   return path.win32.join(resourcesRoot, 'prebuilds', 'win32-x64', 'plancia-win-launch.exe')
 }
 
+/** Production helper only. The smoke executable is not installed or packaged. */
+export function helperSource(resourcesRoot: string, packaged: boolean): { exe: string, manifest: string } {
+  if (packaged) {
+    return {
+      exe: path.win32.join(resourcesRoot, 'helpers', 'plancia-win-launch.exe'),
+      manifest: path.win32.join(resourcesRoot, 'helpers', 'plancia-win-launch.exe.sha256'),
+    }
+  }
+  return {
+    exe: helperExecutable(resourcesRoot),
+    manifest: path.win32.join(resourcesRoot, 'prebuilds', 'win32-x64', 'plancia-win-launch.exe.sha256'),
+  }
+}
+
+export function localHelperPaths(localAppData: string): { directory: string, exe: string, sidFile: string } | null {
+  if (!absoluteWindowsPath(localAppData)) return null
+  const directory = path.win32.join(localAppData, 'Plancia Comandi', 'helpers')
+  return {
+    directory,
+    exe: path.win32.join(directory, 'plancia-win-launch.exe'),
+    sidFile: path.win32.join(directory, 'write-sid.txt'),
+  }
+}
+
+/** The first line is 64 hex digits. A smoke name or a short digest is rejected. */
+export function parseSha256Manifest(text: string): string | null {
+  const match = /^([a-fA-F0-9]{64})(?:\s|$)/.exec(text.trim())
+  return match ? match[1].toLowerCase() : null
+}
+
+export function sha256Hex(bytes: Buffer): string {
+  return crypto.createHash('sha256').update(bytes).digest('hex')
+}
+
+/**
+ * Copy the helper only when the bytes match the manifest. Returns null when the
+ * manifest is missing, the hash differs, or the source is the smoke executable.
+ */
+export function helperInstallDecision(sourceName: string, sourceBytes: Buffer, manifestText: string, destinationBytes?: Buffer): 'copy' | 'keep' | null {
+  if (/smoke/i.test(sourceName)) return null
+  const expected = parseSha256Manifest(manifestText)
+  if (!expected || sha256Hex(sourceBytes) !== expected) return null
+  if (destinationBytes && sha256Hex(destinationBytes) === expected) return 'keep'
+  return 'copy'
+}
+
+export function readStoredSid(text: string): string | null {
+  const line = text.split(/\r?\n/, 1)[0]?.trim() ?? ''
+  return validWriteSid(line) ? line : null
+}
+
+/**
+ * icacls /grant adds one inheritable ACE for the synthetic SID.
+ * It does not reset the DACL and it does not request elevation.
+ */
+export function icaclsGrantArguments(directory: string, sid: string): string[] | null {
+  if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
+  if (directory.includes('"')) return null
+  return [directory, '/grant', `*${sid}:(OI)(CI)M`]
+}
+
 export function helperArguments(cwd: string, shell: string, args: readonly string[], sid: string): string[] | null {
   if (!absoluteWindowsPath(cwd) || !absoluteWindowsPath(shell) || !validWriteSid(sid)) return null
   return ['--sid', sid, '--cwd', cwd, '--shell', shell, '--command-line', windowsCommandLine(shell, args)]

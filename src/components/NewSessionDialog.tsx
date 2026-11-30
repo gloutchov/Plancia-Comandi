@@ -8,6 +8,7 @@ export function NewSessionDialog({
   initialShellId,
   initialCwd,
   projectIsolationAvailable,
+  windowsProjectWrite,
   onCancel,
   onCreate,
 }: {
@@ -16,6 +17,7 @@ export function NewSessionDialog({
   initialShellId: string
   initialCwd: string
   projectIsolationAvailable?: boolean
+  windowsProjectWrite?: boolean
   onCancel: () => void
   onCreate: (input: CreateSessionInput) => Promise<string | null>
 }) {
@@ -81,6 +83,18 @@ export function NewSessionDialog({
               </label>
             ) : null}
           </>
+        ) : windowsProjectWrite ? (
+          <label className="field">
+            <span>{t('sessionMode')}</span>
+            <select value={mode === 'isolated' ? 'standard' : mode} disabled={pending} onChange={(event) => {
+              setMode(event.target.value as SessionMode)
+              setError(null)
+            }}>
+              <option value="standard">{t('sessionStandard')}</option>
+              <option value="project-write">{t('sessionProjectWrite')}</option>
+            </select>
+            {mode === 'project-write' ? <small>{t('sessionWriteHelpWindows')}</small> : null}
+          </label>
         ) : null}
         {mode !== 'isolated' ? <label className="field">
           <span>{t('shell')}</span>

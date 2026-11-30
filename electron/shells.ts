@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { ShellChoice } from '../src/shared/types'
 import { windowsPowerShellCommand } from '../src/shared/windowsProjectWrite'
+export { migrateWindowsShellId, preselectedShellId } from '../src/shared/shellSelection'
 
 function canRun(file: string): boolean {
   try {
@@ -78,15 +79,6 @@ export function detectShells(): ShellChoice[] {
     return [{ id: 'powershell', command: windowsPowerShellCommand(process.env.SystemRoot), args: ['-NoLogo'], labelKey: 'shellPowershell' }]
   }
   return [{ id: 'login', command: '/bin/bash', args: ['-l'], labelKey: 'shellLogin' }]
-}
-
-/**
- * A saved Windows `login` id is the old empty-list fallback, which launched Windows PowerShell.
- * Unix keeps `login`. Detection still falls back to the first shell when the id is unknown.
- */
-export function migrateWindowsShellId(shellId: string, platform: NodeJS.Platform = process.platform): string {
-  if (platform === 'win32' && shellId === 'login') return 'powershell'
-  return shellId
 }
 
 export function defaultShellId(shells: ShellChoice[]): string {

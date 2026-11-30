@@ -38,12 +38,13 @@ function awaitExit(child: ChildProcess, timeout: number): Promise<number | null>
 }
 
 /** 127/8 address from the pid. Host octets of 0 or 255 become 1. */
-function loopbackAddress(pid: number): string {
+function loopbackAddress(pid: number, salt = 0): string {
+  const mixed = (pid ^ salt) >>> 0
   const host = (value: number) => {
     const octet = value & 255
     return octet === 0 || octet === 255 ? 1 : octet
   }
-  return `127.${host(pid >> 16)}.${host(pid >> 8)}.${host(pid)}`
+  return `127.${host(mixed >> 16)}.${host(mixed >> 8)}.${host(mixed)}`
 }
 
 /** Counts the marker only as a whole command-line token, so 127.0.0.1 does not match 127.0.0.10. */
@@ -293,25 +294,26 @@ describe('Windows project-write helper', () => {
     const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-job-'))
     const sid = syntheticWriteSid()
-    const child = spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', 'start /b ping -n 40 203.0.113.9 & ping -n 40 203.0.113.9'], sid) ?? [], {
+    const address = loopbackAddress(process.pid, 0x00a5a5)
+    const child = spawn(executable, helperArguments(cwd, cmd, ['/d', '/c', `start /b ping -n 40 ${address} & ping -n 40 ${address}`], sid) ?? [], {
       windowsHide: false, stdio: ['ignore', 'ignore', 'pipe'],
     })
     let stderr = ''
     child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
     await finishHelper(async () => {
       const visible = await until(() => {
-        try { return pingCount('203.0.113.9') >= 2 } catch { return false }
+        try { return pingCount(address) >= 2 } catch { return false }
       }, 20000)
       expect(visible, stderr.trim() || 'helper stderr empty').toBe(true)
       child.kill()
       await awaitExit(child, 8000)
       const gone = await until(() => {
-        try { return pingCount('203.0.113.9') === 0 } catch { return false }
+        try { return pingCount(address) === 0 } catch { return false }
       }, 15000)
       expect(gone).toBe(true)
     }, {
       cwd,
-      pingMarker: '203.0.113.9',
+      pingMarker: address,
       armExit: () => armExit(done => { child.once('exit', done) }, childHasExited(child)),
       stop: () => { child.kill() },
     })

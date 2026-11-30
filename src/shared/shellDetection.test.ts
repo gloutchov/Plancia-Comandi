@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { detectShells, migrateWindowsShellId } from '../../electron/shells'
+import { detectShells } from '../../electron/shells'
+import { migrateWindowsShellId, preselectedShellId } from './shellSelection'
 import { shellQuoteKind } from './shellQuote'
 
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -11,6 +12,10 @@ describe('saved shell id', () => {
     expect(migrateWindowsShellId('pwsh', 'win32')).toBe('pwsh')
     expect(migrateWindowsShellId('login', 'darwin')).toBe('login')
     expect(migrateWindowsShellId('login', 'linux')).toBe('login')
+    const shells = [{ id: 'pwsh' }, { id: 'powershell' }, { id: 'cmd' }]
+    expect(preselectedShellId('login', shells, 'win32')).toBe('powershell')
+    expect(preselectedShellId('missing', shells, 'win32')).toBe('pwsh')
+    expect(preselectedShellId('login', [{ id: 'login' }, { id: 'zsh' }], 'darwin')).toBe('login')
   })
 })
 

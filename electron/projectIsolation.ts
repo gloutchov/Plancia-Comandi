@@ -13,6 +13,8 @@ export interface ProtectedLaunch {
   args: string[]
   directory: string
   env: NodeJS.ProcessEnv
+  /** Prebuilt Windows command line for node-pty. An argv array would split a quoted Program Files path. */
+  windowsCommandLine?: string
   release(): Promise<void>
 }
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
-  helperPtyArguments, projectWriteReady, rejectProjectEntry, syntheticWriteSid, validWriteSid,
-  windowsCommandLine, windowsPowerShellCommand,
+  helperInstallDecision, helperPtyArguments, helperSource, icaclsGrantArguments, localHelperPaths,
+  parseSha256Manifest, projectWriteReady, readStoredSid, rejectProjectEntry, sha256Hex,
+  syntheticWriteSid, validWriteSid, windowsCommandLine, windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
 function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIsolationAvailability {
@@ -67,6 +68,26 @@ describe('Windows project-write policy', () => {
     const ptyArgs = helperPtyArguments('D:\\copy', shell, ['-NoLogo', '-Command', 'a b'], sid)
     expect(ptyArgs).toContain('--command-line "\\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\\" -NoLogo -Command \\"a b\\""')
     expect(ptyArgs?.includes('--shell "C:\\Program Files\\PowerShell\\7\\pwsh.exe"')).toBe(true)
+  })
+
+  it('installs only the production helper and adds one ACE without resetting the DACL', () => {
+    const bytes = Buffer.from('plancia-helper')
+    const digest = sha256Hex(bytes)
+    expect(parseSha256Manifest(`${digest}\n`)).toBe(digest)
+    expect(parseSha256Manifest('abc')).toBeNull()
+    expect(helperInstallDecision('plancia-win-launch.exe', bytes, `${digest}\n`)).toBe('copy')
+    expect(helperInstallDecision('plancia-win-launch.exe', bytes, `${digest}\n`, bytes)).toBe('keep')
+    expect(helperInstallDecision('plancia-win-launch-smoke.exe', bytes, `${digest}\n`)).toBeNull()
+    expect(helperInstallDecision('plancia-win-launch.exe', bytes, `${'a'.repeat(64)}\n`)).toBeNull()
+    expect(helperSource('C:\\app', true).exe).toBe('C:\\app\\helpers\\plancia-win-launch.exe')
+    expect(localHelperPaths('C:\\Users\\me\\AppData\\Local')?.exe).toMatch(/Plancia Comandi\\helpers\\plancia-win-launch\.exe$/)
+    expect(localHelperPaths('relative')).toBeNull()
+    const sid = syntheticWriteSid()
+    expect(readStoredSid(`${sid}\n`)).toBe(sid)
+    const grant = icaclsGrantArguments('D:\\project', sid)
+    expect(grant).toEqual(['D:\\project', '/grant', `*${sid}:(OI)(CI)M`])
+    expect(grant?.join(' ')).not.toMatch(/\/reset|\/T|admin/i)
+    expect(icaclsGrantArguments('D:\\project', 'S-1-5-32-544')).toBeNull()
   })
 
   it('reads the Win32 code from node-pty and does not treat a generic error as a block', () => {

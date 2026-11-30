@@ -34,7 +34,11 @@
     appId: "it.plancia.comandi.Desktop",
     icon: "build/icon.ico",
     // Explorer cannot resolve a taskbar RelaunchIconResource inside app.asar.
-    extraResources: [{ from: "build/icon.ico", to: "icon.ico" }],
+    extraResources: [
+      { from: "build/icon.ico", to: "icon.ico" },
+      { from: "prebuilds/win32-x64/plancia-win-launch.exe", to: "helpers/plancia-win-launch.exe" },
+      { from: "prebuilds/win32-x64/plancia-win-launch.exe.sha256", to: "helpers/plancia-win-launch.exe.sha256" },
+    ],
     target: [
       { target: "nsis", arch: ["x64"] },
       { target: "portable", arch: ["x64"] },
@@ -46,6 +50,7 @@
     guid: "0afcd0a3-78db-51ba-9797-e42794a20e00",
     oneClick: false,
     perMachine: false,
+    allowElevation: false,
     allowToChangeInstallationDirectory: true,
     deleteAppDataOnUninstall: false,
   },
