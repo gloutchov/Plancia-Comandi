@@ -184,4 +184,48 @@ describe('Windows project-write session open', () => {
       vi.restoreAllMocks()
     }
   })
+
+  it('releases the folder reservation after prepare fails', async () => {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    vi.spyOn(fs.promises, 'realpath').mockImplementation(async (value) => String(value))
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true)
+    vi.spyOn(fs, 'statSync').mockReturnValue({ isDirectory: () => true } as fs.Stats)
+    const spawn = vi.fn(() => ({ pid: 4, onData() {}, onExit() {}, kill() {} }))
+    let root = ''
+    let attempts = 0
+    const prepare = vi.fn(async () => {
+      attempts += 1
+      if (attempts === 1) throw Object.assign(new Error('project-protection-failed'), { code: 'project-protection-failed' })
+      return {
+        mode: 'project-write' as const,
+        command: 'C:\\Windows\\System32\\cmd.exe',
+        args: [],
+        windowsCommandLine: '--sid S-1-9-1-2-3-4 --command-line cmd',
+        helperSha: 'b'.repeat(64),
+        directory: 'D:\\proj',
+        env: {},
+        release: async () => undefined,
+      }
+    })
+    const created = manager(spawn, prepare as unknown as typeof prepareWindowsProjectWrite)
+    root = created.root
+    const session = created.session
+    try {
+      const failed = await session.open({
+        mode: 'project-write', cwd: 'D:\\proj', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj',
+      })
+      expect(failed.ok).toBe(false)
+      const again = await session.open({
+        mode: 'project-write', cwd: 'D:\\proj\\src', shellId: 'cmd',
+        aclConsent: true, aclConsentPath: 'D:\\proj\\src',
+      })
+      expect(again.ok).toBe(true)
+      expect(prepare).toHaveBeenCalledTimes(2)
+    } finally {
+      session.dispose()
+      fs.rmSync(root, { recursive: true, force: true })
+      vi.restoreAllMocks()
+    }
+  })
 })

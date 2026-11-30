@@ -67,8 +67,13 @@ export function parseScanOutput(stdout: string): Set<string> {
   return new Set(stdout.split(/\r?\n/).map(line => line.split('\t').slice(1).join('\t').trim()).filter(Boolean).map(file => path.win32.normalize(file).toLowerCase()))
 }
 
+/**
+ * libuv does not map ERROR_ACCESS_DISABLED_BY_POLICY (1260). Node then reports
+ * `spawn UNKNOWN`. That is the AppLocker / software-restriction failure seen
+ * when CreateProcess cannot start the helper, so the policy text keeps the SHA-256.
+ */
 function blockedScanError(code: unknown, sha256: string): ProjectIsolationError {
-  const numeric = code === 'EACCES' || code === 'EPERM' ? 5 : Number(code)
+  const numeric = code === 'EACCES' || code === 'EPERM' ? 5 : code === 'UNKNOWN' ? 1260 : Number(code)
   if (numeric === 5 || numeric === 1260 || numeric === 4551) {
     return new ProjectIsolationError('helper-blocked', `helper-blocked:${numeric}:${sha256}`)
   }

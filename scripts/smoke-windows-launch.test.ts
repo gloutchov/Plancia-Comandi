@@ -352,6 +352,39 @@ describe('Windows project-write helper', () => {
     if (body) throw body
   }, windowsTimeout)
 
+  it.skipIf(!onWindows || !fs.existsSync(executable) || !fs.existsSync(`${executable}.sha256`))('prepares a clean folder with a scan before and after icacls', async () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-prep-'))
+    const local = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-prep-local-'))
+    fs.writeFileSync(path.join(project, 'readme.txt'), 'ok')
+    let launch: Awaited<ReturnType<typeof prepareWindowsProjectWrite>> | undefined
+    let body: unknown
+    try {
+      launch = await prepareWindowsProjectWrite({
+        cwd: project,
+        shell: { id: 'cmd', labelKey: 'shellCmd', command: path.win32.join(systemRoot(), 'System32', 'cmd.exe'), args: ['/d'] },
+        env: {},
+        localAppData: local,
+        sourceExe: executable,
+        sourceManifest: `${executable}.sha256`,
+        systemRoot: systemRoot(),
+      })
+      expect(launch.helperSha).toMatch(/^[a-f0-9]{64}$/)
+      expect(fs.existsSync(path.join(launch.directory, '.plancia-tmp'))).toBe(true)
+      await launch.release()
+      launch = undefined
+      const grants = path.join(local, 'Plancia Comandi', 'grants')
+      expect(fs.existsSync(grants) ? fs.readdirSync(grants) : []).toEqual([])
+    } catch (error) {
+      body = error
+    } finally {
+      if (launch) await launch.release().catch(error => { if (!body) body = error })
+      for (const dir of [project, local]) {
+        try { removeWorkdir(dir) } catch (error) { if (!body) body = error }
+      }
+    }
+    if (body) throw body
+  }, windowsTimeout)
+
   it.skipIf(!runnable)('reports a junction from file attributes and skips a normal file', () => {
     const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-attr-'))

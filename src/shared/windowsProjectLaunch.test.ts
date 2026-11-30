@@ -85,7 +85,11 @@ describe('helper reparse scan', () => {
     })).rejects.toMatchObject({ code: 'project-tree-too-large' })
     await expect(scanAttributeReparse('C:\\checked.exe', 'D:\\proj', 'ab'.repeat(32), async () => {
       return { error: { status: 2, code: 'ENOENT' }, stdout: '' }
-    })).rejects.toMatchObject({ code: 'helper-blocked' })
+    })).rejects.toMatchObject({ code: 'helper-blocked', detail: undefined })
+    const sha = 'cd'.repeat(32)
+    await expect(scanAttributeReparse('C:\\checked.exe', 'D:\\proj', sha, async () => {
+      return { error: { code: 'UNKNOWN' }, stdout: '' }
+    })).rejects.toMatchObject({ code: 'helper-blocked', detail: `helper-blocked:1260:${sha}` })
     expect(calls[0]?.slice(0, 2)).toEqual(['C:\\checked.exe', '--scan-reparse'])
   })
 })
@@ -179,6 +183,23 @@ describe('Windows project-write preparation', () => {
     await expect(prepareWindowsProjectWrite(input, linked.io)).rejects.toMatchObject({ code: 'project-hardlink' })
     expect(scanned).toBe(false)
     expect(linked.calls).toEqual([])
+    const junction = memory(baseNodes())
+    junction.nodes.delete('C:\\source\\plancia-win-launch.exe.sha256')
+    junction.nodes.set('D:\\work\\app\\join', { isDirectory: true, isSymbolicLink: true, nlink: 1 })
+    junction.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'join']
+    let junctionScanned = false
+    junction.io.listAttributeReparse = async () => { junctionScanned = true; return new Set() }
+    await expect(prepareWindowsProjectWrite(input, junction.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    expect(junctionScanned).toBe(false)
+    const outward = memory(baseNodes())
+    outward.nodes.delete('C:\\source\\plancia-win-launch.exe.sha256')
+    outward.nodes.set('D:\\work\\app\\out', { isDirectory: false, isSymbolicLink: true, nlink: 1 })
+    outward.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'out']
+    outward.io.realpath = async file => file.endsWith('\\out') ? 'C:\\outside\\secret' : file
+    let outwardScanned = false
+    outward.io.listAttributeReparse = async () => { outwardScanned = true; return new Set() }
+    await expect(prepareWindowsProjectWrite(input, outward.io)).rejects.toMatchObject({ code: 'project-reparse' })
+    expect(outwardScanned).toBe(false)
     const linkedOut = memory(baseNodes())
     linkedOut.nodes.set('D:\\work\\app\\outside', { isDirectory: false, isSymbolicLink: true, nlink: 1 })
     linkedOut.nodes.get('D:\\work\\app')!.children = ['readme.txt', 'outside']
