@@ -123,15 +123,11 @@ export interface BootInfo {
   /** Windows project-write can be offered. Isolated stays off. The network stays open. */
   windowsProjectWriteAvailable?: boolean
   windowsProjectWriteRoots?: import('./windowsPathPolicy').ProjectWriteRoots
-  /** Windows host facts. Protected levels stay false until a later M45 batch. */
+  /** Windows build read. Isolated environment is not part of 0.5.0. */
   windowsIsolation?: {
     build: number | null
     updateBuildRevision: number | null
-    mxcProcessContainer: boolean
-    /** A registered WSL distro, not a running engine. */
-    wslRegistered: boolean
-    dockerPerUser: boolean
-    /** True only when the probe deadline won, not when a feature is absent. */
+    /** True only when the probe deadline won, not when the build is absent. */
     timedOut: boolean
     levels: { projectWrite: false; isolated: false }
   }

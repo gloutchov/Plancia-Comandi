@@ -4,7 +4,7 @@ import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
   helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
   projectWriteDirectoryProblem,
-  parseGrantRecord, parseSha256Manifest, projectGrantRecord, projectWriteReady, rejectProjectEntry, selectWindowsWriteBackend, sha256Hex,
+  parseGrantRecord, parseSha256Manifest, projectGrantRecord, projectWriteReady, rejectProjectEntry, sha256Hex,
   syntheticWriteSid, validWriteSid, windowsCommandLine, windowsHelperPlacement, windowsPowerShellCommand,
 } from './windowsProjectWrite'
 
@@ -12,9 +12,6 @@ function probe(overrides: Partial<WindowsIsolationAvailability> = {}): WindowsIs
   return {
     build: 26100,
     updateBuildRevision: 12000,
-    mxcProcessContainer: true,
-    wslRegistered: false,
-    dockerPerUser: false,
     timedOut: false,
     levels: { projectWrite: false, isolated: false },
     ...overrides,
@@ -34,14 +31,6 @@ describe('Windows project-write policy', () => {
     expect(env.dyld_insert).toBeUndefined()
     expect(env.Ld_Preload).toBeUndefined()
     expect(env.ssh_auth_sock).toBeUndefined()
-  })
-
-  it('stays on batch 1 until a ConPTY prototype is proven', () => {
-    const ready = probe({ build: 26300, updateBuildRevision: 9974, mxcProcessContainer: true })
-    expect(selectWindowsWriteBackend(ready)).toBe('batch1')
-    expect(selectWindowsWriteBackend(ready, true)).toBe('mxc')
-    expect(selectWindowsWriteBackend({ ...ready, timedOut: true }, true)).toBe('batch1')
-    expect(selectWindowsWriteBackend(undefined, true)).toBe('batch1')
   })
 
   it('offers the profile only when the probe was read and the helper exists', () => {
