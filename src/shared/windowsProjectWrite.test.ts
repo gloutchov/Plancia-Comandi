@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { WindowsIsolationAvailability } from './windowsIsolationProbe'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperArguments, helperBlocked, helperExecutable,
-  helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
+  helperAceArguments, helperInstallDecision, helperPtyArguments, helperSource, helpersDaclArguments, localHelperPaths,
   projectWriteDirectoryProblem,
   parseGrantRecord, parseSha256Manifest, projectGrantRecord, projectWriteReady, rejectProjectEntry, sha256Hex,
   syntheticWriteSid, validWriteSid, windowsCommandLine, windowsHelperPlacement, windowsPowerShellCommand,
@@ -84,13 +84,11 @@ describe('Windows project-write policy', () => {
     const grantId = 'a'.repeat(32)
     expect(projectGrantRecord('C:\\Users\\me\\AppData\\Local', grantId)).toMatch(/grants\\a{32}\.txt$/)
     expect(projectGrantRecord('C:\\Users\\me\\AppData\\Local', 'abcd1234')).toBeNull()
-    const grant = icaclsGrantArguments('D:\\project', sid)
-    expect(grant).toEqual(['D:\\project', '/grant', `*${sid}:(OI)(CI)M`])
-    expect(grant?.join(' ')).not.toMatch(/\/reset|\/T|admin/i)
-    expect(icaclsGrantArguments('D:\\project', 'S-1-5-32-544')).toBeNull()
-    expect(icaclsGrantArguments('D:\\work\\*', sid)).toBeNull()
-    expect(icaclsGrantArguments('D:\\Progetti\\città', sid)?.[0]).toBe('D:\\Progetti\\città')
-    expect(icaclsRemoveArguments('D:\\project', sid)).toEqual(['D:\\project', '/remove', `*${sid}`])
+    expect(helperAceArguments('grant', 'D:\\project', sid)).toEqual(['--grant-ace', 'D:\\project', '--sid', sid])
+    expect(helperAceArguments('remove', 'D:\\project', sid)).toEqual(['--remove-ace', 'D:\\project', '--sid', sid])
+    expect(helperAceArguments('grant', 'D:\\project', 'S-1-5-32-544')).toBeNull()
+    expect(helperAceArguments('grant', 'D:\\work\\*', sid)).toBeNull()
+    expect(helperAceArguments('grant', 'D:\\Progetti\\città', sid)?.[1]).toBe('D:\\Progetti\\città')
     expect(windowsHelperPlacement(true, 'D:\\portable')).toBe('portable')
     expect(windowsHelperPlacement(true, undefined)).toBe('resources')
     expect(windowsHelperPlacement(false, 'D:\\portable')).toBe('resources')

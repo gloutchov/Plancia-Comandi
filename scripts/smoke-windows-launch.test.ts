@@ -352,7 +352,7 @@ describe('Windows project-write helper', () => {
     if (body) throw body
   }, windowsTimeout)
 
-  it.skipIf(!onWindows || !fs.existsSync(executable) || !fs.existsSync(`${executable}.sha256`))('prepares a clean folder with a scan before and after icacls', async () => {
+  it.skipIf(!onWindows || !fs.existsSync(executable) || !fs.existsSync(`${executable}.sha256`))('prepares a clean folder with a scan before and after the ACE', async () => {
     const project = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-prep-'))
     const local = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-prep-local-'))
     fs.writeFileSync(path.join(project, 'readme.txt'), 'ok')

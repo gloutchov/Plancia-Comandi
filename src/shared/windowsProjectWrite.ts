@@ -165,21 +165,14 @@ export function helperInstallDecision(sourceName: string, sourceBytes: Buffer, m
 }
 
 /**
- * icacls /grant adds one inheritable ACE for the synthetic SID.
- * It does not reset the DACL and it does not request elevation.
+ * The verified helper adds or removes the session ACE. icacls looks an S-1-9 SID
+ * up as an account and rejects it, so the helper edits the DACL directly.
  */
-export function icaclsGrantArguments(directory: string, sid: string): string[] | null {
+export function helperAceArguments(action: 'grant' | 'remove', directory: string, sid: string): string[] | null {
   if (projectWriteDirectoryProblem(directory) === 'wildcard' || projectWriteDirectoryProblem(directory) === 'path') return null
   if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
-  if (directory.includes('"')) return null
-  return [directory, '/grant', `*${sid}:(OI)(CI)M`]
-}
-
-/** Removes the session SID from the granted project folder. It does not traverse. */
-export function icaclsRemoveArguments(directory: string, sid: string): string[] | null {
-  if (!absoluteWindowsPath(directory) || !validWriteSid(sid)) return null
   if (unsafeWindowsPath(directory) || directory.includes('"')) return null
-  return [directory, '/remove', `*${sid}`]
+  return [action === 'grant' ? '--grant-ace' : '--remove-ace', directory, '--sid', sid]
 }
 
 /** Protected DACL: no inherited ACEs, only the current user and SYSTEM. */

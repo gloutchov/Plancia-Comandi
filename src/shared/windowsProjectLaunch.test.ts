@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyScanExit, parseScanOutput, prepareWindowsProjectWrite, recoverWindowsProjectGrants, scanAttributeReparse, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
+import { classifyScanExit, parseScanOutput, prepareWindowsProjectWrite, protectionFailureDetail, recoverWindowsProjectGrants, scanAttributeReparse, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
 import { sha256Hex } from './windowsProjectWrite'
 
 const shell = { id: 'cmd', labelKey: 'shellCmd', command: 'C:\\Windows\\System32\\cmd.exe', args: ['/d'] }
@@ -102,10 +102,10 @@ describe('Windows project-write preparation', () => {
     expect(launch.directory).toBe('D:\\work\\app')
     expect([...world.nodes.keys()].some(name => /\\grants\\[a-f0-9]{32}\.txt$/.test(name))).toBe(true)
     expect([...world.nodes.keys()].some(name => name.includes('Plancia Comandi\\work'))).toBe(false)
-    const grant = world.calls.find(call => call.includes('/grant') && call[0] === 'D:\\work\\app')
-    expect(grant?.[0]).toBe('D:\\work\\app')
+    const grant = world.calls.find(call => call[0] === '--grant-ace' && call[1] === 'D:\\work\\app')
+    expect(grant?.[2]).toBe('--sid')
     await launch.release()
-    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/remove'))).toBe(true)
+    expect(world.calls.some(call => call[0] === '--remove-ace' && call[1] === 'D:\\work\\app')).toBe(true)
   })
 
   it('copies the helper only for the portable build', async () => {
@@ -113,7 +113,7 @@ describe('Windows project-write preparation', () => {
     const launch = await prepareWindowsProjectWrite({ ...input, placement: 'portable' }, world.io)
     expect(launch.command).toBe(`C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\helpers\\plancia-win-launch-${digest.slice(0, 8)}.exe`)
     expect(world.calls[0]).toContain('/inheritance:r')
-    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/grant'))).toBe(true)
+    expect(world.calls.some(call => call[0] === '--grant-ace' && call[1] === 'D:\\work\\app')).toBe(true)
   })
 
   it('keeps a helper whose hash already matches and refuses a missing manifest', async () => {
@@ -132,7 +132,7 @@ describe('Windows project-write preparation', () => {
     broken.io.listAttributeReparse = async () => { scanned = true; return new Set() }
     await expect(prepareWindowsProjectWrite(input, broken.io)).rejects.toMatchObject({ code: 'helper-blocked' })
     expect(scanned).toBe(false)
-    expect(broken.calls.some(call => call.includes('/grant'))).toBe(false)
+    expect(broken.calls.some(call => call[0] === '--grant-ace')).toBe(false)
   })
 
   it('reads the manifest before either helper scan and removes an ACE the second scan rejects', async () => {
@@ -156,7 +156,7 @@ describe('Windows project-write preparation', () => {
     expect(manifest).toBeGreaterThanOrEqual(0)
     expect(firstScan).toBeGreaterThan(manifest)
     expect(order.filter(item => item.startsWith('scan:')).every(item => item.endsWith('plancia-win-launch.exe'))).toBe(true)
-    expect(world.calls.some(call => call[0] === 'D:\\work\\app' && call.includes('/remove'))).toBe(true)
+    expect(world.calls.some(call => call[0] === '--remove-ace' && call[1] === 'D:\\work\\app')).toBe(true)
   })
 
   it('keeps the grant record when removing the ACE fails', async () => {
@@ -167,7 +167,7 @@ describe('Windows project-write preparation', () => {
       return scans === 2 ? new Set(['d:\\work\\app\\late']) : new Set()
     }
     world.io.execFile = async (_file, args) => {
-      if (args.includes('/remove')) throw new Error('remove failed')
+      if (args[0] === '--remove-ace') throw new Error('remove failed')
       world.calls.push(args)
     }
     await expect(prepareWindowsProjectWrite(input, world.io)).rejects.toMatchObject({ code: 'project-reparse' })
@@ -215,8 +215,8 @@ describe('Windows project-write preparation', () => {
   it('leaves a live grant alone and removes only a recorded folder that still matches', async () => {
     const live = memory(baseNodes())
     const launch = await prepareWindowsProjectWrite(input, live.io)
-    await recoverWindowsProjectGrants(input.localAppData, input.systemRoot, live.io)
-    expect(live.calls.some(call => call.includes('/remove'))).toBe(false)
+    await recoverWindowsProjectGrants(input.localAppData, input.sourceExe, input.sourceManifest, live.io)
+    expect(live.calls.some(call => call[0] === '--remove-ace')).toBe(false)
     await launch.release()
     const world = memory({})
     const sid = 'S-1-9-1-2-3-4'
@@ -231,14 +231,16 @@ describe('Windows project-write preparation', () => {
     for (const directory of ['D:\\kept', 'D:\\moved', 'D:\\boom']) {
       world.nodes.set(directory, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: [] })
     }
+    world.nodes.set('C:\\source\\plancia-win-launch.exe', { isDirectory: false, isSymbolicLink: false, nlink: 1, data: bytes })
+    world.nodes.set('C:\\source\\plancia-win-launch.exe.sha256', { isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from(`${digest}\n`) })
     world.io.realpath = async (entry) => entry === 'D:\\moved' ? 'E:\\elsewhere' : entry
     let boomed = false
     world.io.execFile = async (_exe, args) => {
-      if (args[0] === 'D:\\boom') { boomed = true; throw new Error('icacls') }
+      if (args[1] === 'D:\\boom') { boomed = true; throw new Error('ace') }
       world.calls.push(args)
     }
-    await recoverWindowsProjectGrants('C:\\Users\\me\\AppData\\Local', 'C:\\Windows', world.io)
-    expect(world.calls.some(call => call[0] === 'D:\\kept' && call.includes('/remove'))).toBe(true)
+    await recoverWindowsProjectGrants('C:\\Users\\me\\AppData\\Local', 'C:\\source\\plancia-win-launch.exe', 'C:\\source\\plancia-win-launch.exe.sha256', world.io)
+    expect(world.calls.some(call => call[0] === '--remove-ace' && call[1] === 'D:\\kept')).toBe(true)
     expect(world.calls.some(call => call.includes('E:\\elsewhere') || call[0] === 'D:\\moved')).toBe(false)
     expect(boomed).toBe(true)
     expect(world.nodes.has(`${grants}\\ok.txt`)).toBe(false)
@@ -272,5 +274,20 @@ describe('Windows project-write preparation', () => {
     const slow = memory(baseNodes())
     slow.io.execFile = async () => { throw Object.assign(new Error('timed out'), { code: 'ETIMEDOUT', killed: true }) }
     await expect(prepareWindowsProjectWrite(input, slow.io)).rejects.toMatchObject({ code: 'project-acl-timeout' })
+    const denied = memory(baseNodes())
+    denied.io.execFile = async () => {
+      throw Object.assign(new Error('ace'), {
+        status: 1332,
+        stderr: 'No mapping between account names and security IDs was done.\r\nC:\\Users\\runneradmin\\AppData\\Local\\Temp\\plancia-prep-abc: Failed processing 1 files\r\n',
+      })
+    }
+    await expect(prepareWindowsProjectWrite(input, denied.io)).rejects.toMatchObject({
+      code: 'project-protection-failed',
+      detail: 'project-protection-failed:1332:No mapping between account names and security IDs was done.',
+    })
+    expect(protectionFailureDetail(Object.assign(new Error('ace'), {
+      status: 5,
+      stderr: 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\plancia-prep-x: Access is denied.\r\n',
+    }))).toBe('project-protection-failed:5:<path>: Access is denied.')
   })
 })

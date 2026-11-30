@@ -30,6 +30,9 @@
  * A shell can exit with the same number. The stderr line is the distinction.
  * A shell exit is returned unchanged and without that line.
  *
+ * --grant-ace <dir> --sid <S-1-9-...> adds one inheritable allow ACE.
+ * --remove-ace <dir> --sid <S-1-9-...> removes that SID. icacls looks the SID up
+ * as an account and rejects authority 9, so the ACE is edited here.
  * --scan-reparse <dir> lists reparse and recall entries without following them.
  * It is a read-only walk (FindFirstFileExW), not a launch. FILE_ATTRIBUTE_REPARSE_POINT
  * covers junctions, symlinks, volume mount points and cloud placeholders. Recall
@@ -47,6 +50,7 @@
  * may mint it. Four subauthorities come from the parent process.
  */
 #include <windows.h>
+#include <aclapi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
@@ -103,8 +107,68 @@ static BOOL parse_sid(const wchar_t *text, DWORD sub[4]) {
   return *cursor == L'\0';
 }
 
+static BOOL create_write_sid(const DWORD sub[4], PSID *out);
+
+/* Modify, the same rights icacls calls M, inherited by files and subfolders. */
+static int edit_ace(const wchar_t *dir, const DWORD sub[4], BOOL remove_sid) {
+  PSID sid = NULL;
+  PACL current = NULL;
+  PACL edited = NULL;
+  PSECURITY_DESCRIPTOR descriptor = NULL;
+  EXPLICIT_ACCESSW entry;
+  wchar_t *writable = NULL;
+  size_t length = 0;
+  DWORD status = ERROR_INVALID_PARAMETER;
+  int code = LAUNCHER_TOKEN;
+  if (!absolute_path(dir) || !create_write_sid(sub, &sid)) {
+    fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
+  length = wcslen(dir);
+  writable = (wchar_t *)calloc(length + 1, sizeof(wchar_t));
+  if (!writable) {
+    FreeSid(sid);
+    fail("argument", ERROR_NOT_ENOUGH_MEMORY, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
+  wmemcpy(writable, dir, length + 1);
+  status = GetNamedSecurityInfoW(writable, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+    NULL, NULL, &current, NULL, &descriptor);
+  if (status != ERROR_SUCCESS || !current) {
+    if (status == ERROR_SUCCESS) status = ERROR_INVALID_ACL;
+    fail("dacl-read", status, LAUNCHER_TOKEN);
+    goto done;
+  }
+  ZeroMemory(&entry, sizeof entry);
+  entry.grfAccessPermissions = FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE | DELETE;
+  entry.grfAccessMode = remove_sid ? REVOKE_ACCESS : GRANT_ACCESS;
+  entry.grfInheritance = OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE;
+  entry.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+  entry.Trustee.TrusteeType = TRUSTEE_IS_UNKNOWN;
+  entry.Trustee.ptstrName = (LPWSTR)sid;
+  status = SetEntriesInAclW(1, &entry, current, &edited);
+  if (status != ERROR_SUCCESS) {
+    fail("dacl-edit", status, LAUNCHER_TOKEN);
+    goto done;
+  }
+  status = SetNamedSecurityInfoW(writable, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+    NULL, NULL, edited, NULL);
+  if (status != ERROR_SUCCESS) {
+    fail("dacl-write", status, LAUNCHER_TOKEN);
+    goto done;
+  }
+  code = 0;
+done:
+  if (edited) LocalFree(edited);
+  if (descriptor) LocalFree(descriptor);
+  free(writable);
+  FreeSid(sid);
+  return code;
+}
+
 static BOOL create_write_sid(const DWORD sub[4], PSID *out) {
   SID_IDENTIFIER_AUTHORITY authority = {0, 0, 0, 0, 0, 9};
+  *out = NULL;
   return AllocateAndInitializeSid(&authority, 4, sub[0], sub[1], sub[2], sub[3], 0, 0, 0, 0, out);
 }
 
@@ -497,6 +561,13 @@ int wmain(int argc, wchar_t **argv) {
       return LAUNCHER_USAGE;
     }
     return scan_reparse(argv[2]);
+  }
+  if (argc == 5 && (wcscmp(argv[1], L"--grant-ace") == 0 || wcscmp(argv[1], L"--remove-ace") == 0)) {
+    if (!parse_sid(argv[4], sub) || wcscmp(argv[3], L"--sid") != 0) {
+      fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+      return LAUNCHER_USAGE;
+    }
+    return edit_ace(argv[2], sub, wcscmp(argv[1], L"--remove-ace") == 0);
   }
 #ifdef PLANCIA_LAUNCH_SMOKE
   if (argc == 2 && wcscmp(argv[1], L"--try-breakaway") == 0) return breakaway_child();

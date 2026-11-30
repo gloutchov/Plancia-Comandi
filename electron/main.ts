@@ -486,7 +486,8 @@ function start(): void {
     } : {}),
   })
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-    void recoverWindowsProjectGrants(process.env.LOCALAPPDATA, process.env.SystemRoot || 'C:\\Windows')
+    const source = windowsHelperPaths()
+    void recoverWindowsProjectGrants(process.env.LOCALAPPDATA, source.sourceExe, source.sourceManifest)
       .catch(error => reportDiagnostic('project-isolation-cleanup-failed', error))
   }
 

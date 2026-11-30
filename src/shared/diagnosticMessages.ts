@@ -18,7 +18,7 @@ export function sessionErrorMessage(locale: Locale, code: string, maxSessions?: 
   if (code === 'project-docker-unavailable') return translate(locale, 'projectDockerUnavailable')
   if (code === 'project-image-unavailable') return translate(locale, 'projectImageUnavailable')
   if (code === 'project-grpc-required') return translate(locale, 'projectGrpcRequired')
-  if (code === 'project-protection-failed') return translate(locale, 'projectProtectionFailed')
+  if (code === 'project-protection-failed' || code.startsWith('project-protection-failed:')) return translate(locale, 'projectProtectionFailed')
   if (code === 'project-acl-timeout') return translate(locale, 'projectAclTimeout')
   if (code === 'project-acl-consent') return translate(locale, 'projectAclConsent')
   if (code === 'project-acl-remove-failed') return translate(locale, 'projectAclRemoveFailed')

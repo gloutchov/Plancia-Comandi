@@ -8,8 +8,8 @@ import type { ProtectedLaunch } from './projectIsolation'
 import type { ShellChoice } from '../src/shared/types'
 import {
   absoluteWindowsPath, filterProjectWriteEnv, helperInstallDecision, helperPtyArguments,
-  helpersDaclArguments, icaclsGrantArguments, icaclsRemoveArguments, localHelperPaths,
-  parseGrantRecord, projectGrantRecord, projectWriteDirectoryProblem, rejectProjectEntry,
+  helperAceArguments, helpersDaclArguments, localHelperPaths,
+  parseGrantRecord, parseSha256Manifest, projectGrantRecord, projectWriteDirectoryProblem, rejectProjectEntry,
   sameWindowsPath, sha256Hex, syntheticWriteSid, type ProjectWriteRoots,
 } from '../src/shared/windowsProjectWrite'
 
@@ -214,12 +214,26 @@ async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: stri
   await rejectAttributeReparse(io, root, helper, place)
 }
 
-async function grant(io: WindowsLaunchIo, icacls: string, args: string[]): Promise<void> {
+/** Exit code plus the first stderr line, with drive and UNC paths removed. */
+export function protectionFailureDetail(error: unknown): string {
+  const failure = error as { status?: unknown, code?: unknown, stderr?: unknown }
+  const status = typeof failure.status === 'number' ? failure.status : typeof failure.code === 'number' ? failure.code : 1
+  const stderr = Buffer.isBuffer(failure.stderr) ? failure.stderr.toString('utf8') : String(failure.stderr ?? '')
+  const first = stderr.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? ''
+  const sanitized = first
+    .replace(/[A-Za-z]:\\[^:\r\n]*/g, '<path>')
+    .replace(/\\\\[^:\r\n]*/g, '<path>')
+    .replace(/[^\x20-\x7E]/g, '')
+    .slice(0, 160)
+  return `project-protection-failed:${status}:${sanitized}`
+}
+
+async function grant(io: WindowsLaunchIo, file: string, args: string[]): Promise<void> {
   try {
-    await io.execFile(icacls, args)
+    await io.execFile(file, args)
   } catch (error) {
     if (timedOut(error)) throw new ProjectIsolationError('project-acl-timeout')
-    throw new ProjectIsolationError('project-protection-failed')
+    throw new ProjectIsolationError('project-protection-failed', protectionFailureDetail(error))
   }
 }
 
@@ -236,8 +250,8 @@ async function portableHelper(io: WindowsLaunchIo, sourceExe: string, manifestPa
 
 /**
  * Grants one session SID on the chosen folder itself. The scan runs before
- * icacls. release removes that ACE; a grant record lets the next startup
- * finish a close that did not. The folder is not copied.
+ * the helper edits the DACL. release removes that ACE; a grant record lets the
+ * next startup finish a close that did not. The folder is not copied.
  */
 export async function prepareWindowsProjectWrite(input: {
   cwd: string
@@ -286,9 +300,9 @@ export async function prepareWindowsProjectWrite(input: {
       }
     }
     if (!record) throw new ProjectIsolationError('project-protection-failed')
-    const projectGrant = icaclsGrantArguments(real, sid)
+    const projectGrant = helperAceArguments('grant', real, sid)
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
-    await grant(io, icacls, projectGrant)
+    await grant(io, helper.exe, projectGrant)
     granted = true
     await rejectTree(io, real, helper, helperPlace)
     const tempInfo = await io.lstat(temp)
@@ -312,9 +326,11 @@ export async function prepareWindowsProjectWrite(input: {
       },
       release: async () => {
         try {
-          const remove = icaclsRemoveArguments(real, sid)
+          const remove = helperAceArguments('remove', real, sid)
           if (!remove) return
-          await io.execFile(icacls, remove)
+          const bytes = await io.readFile(helper.exe)
+          if (!bytes || sha256Hex(bytes) !== helper.sha256) return
+          await grant(io, helper.exe, remove)
           await io.remove(record)
         } finally {
           activeGrantRecords.delete(record)
@@ -324,10 +340,10 @@ export async function prepareWindowsProjectWrite(input: {
   } catch (error) {
     let removed = !granted
     if (granted) {
-      const remove = icaclsRemoveArguments(real, sid)
+      const remove = helperAceArguments('remove', real, sid)
       if (remove) {
         try {
-          await io.execFile(icacls, remove)
+          await grant(io, helper.exe, remove)
           removed = true
         } catch { removed = false }
       }
@@ -340,14 +356,16 @@ export async function prepareWindowsProjectWrite(input: {
 
 /**
  * Removes ACEs left in the grants registry. Each record is independent.
- * icacls runs only when realpath still names that recorded folder.
+ * The verified helper runs only when realpath still names that recorded folder.
  * Records held by a live session are left alone.
  */
-export async function recoverWindowsProjectGrants(localAppData: string, systemRoot: string, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<void> {
+export async function recoverWindowsProjectGrants(localAppData: string, helperExe: string, helperManifest: string, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<void> {
   if (!absoluteWindowsPath(localAppData)) return
+  const helperBytes = await io.readFile(helperExe)
+  const manifestBytes = await io.readFile(helperManifest)
+  if (!helperBytes || !manifestBytes || sha256Hex(helperBytes) !== parseSha256Manifest(manifestBytes.toString('utf8'))) return
   const grants = path.win32.join(localAppData, 'Plancia Comandi', 'grants')
   const names = await io.readdir(grants).catch(() => [] as string[])
-  const icacls = path.win32.join(systemRoot, 'System32', 'icacls.exe')
   for (const name of names) {
     if (!name.endsWith('.txt')) continue
     const recordPath = path.win32.join(grants, name)
@@ -362,9 +380,9 @@ export async function recoverWindowsProjectGrants(localAppData: string, systemRo
         continue
       }
       if (!sameWindowsPath(resolved, record.directory)) continue
-      const remove = icaclsRemoveArguments(resolved, record.sid)
+      const remove = helperAceArguments('remove', resolved, record.sid)
       if (!remove) continue
-      await io.execFile(icacls, remove)
+      await grant(io, helperExe, remove)
       await io.remove(recordPath)
     } catch {
       // This record stays for the next startup. The others still run.

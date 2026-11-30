@@ -125,6 +125,7 @@ describe('renderer error contracts', () => {
     expect(policy).toContain(locale === 'it' ? 'bloccato da criteri (AppLocker/App Control)' : 'blocked by policy (AppLocker/App Control)')
     expect(sessionErrorMessage(locale, `helper-blocked:1260:${sha}:portable`)).toBe(translate(locale, 'helperBlockedPolicy', { sha, path: '%LOCALAPPDATA%\\Plancia Comandi\\helpers' }))
     expect(sessionErrorMessage(locale, 'pty-missing')).toBe(translate(locale, 'ptyMissing'))
+    expect(sessionErrorMessage(locale, 'project-protection-failed:1332:No mapping')).toBe(translate(locale, 'projectProtectionFailed'))
   })
 
   it('accepts only the three warning codes or null on the preload event', () => {
