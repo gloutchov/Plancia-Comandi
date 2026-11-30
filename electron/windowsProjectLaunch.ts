@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { reportDiagnostic } from './diagnostics'
 import { ProjectIsolationError } from './projectIsolationCommands'
 import type { ProtectedLaunch } from './projectIsolation'
 import type { ShellChoice } from '../src/shared/types'
@@ -125,11 +126,19 @@ export function realWindowsLaunchIo(): WindowsLaunchIo {
     async listAttributeReparse(root, exe, sha256, place = 'resources') {
       if (process.platform !== 'win32') return new Set()
       if (!exe || !sha256) throw new ProjectIsolationError('helper-blocked')
+      await requireHelperHash(this, exe, sha256)
       return scanAttributeReparse(exe, root, sha256, undefined, place)
     },
     execFile(file, args) {
       return new Promise((resolve, reject) => {
-        execFile(file, args, { windowsHide: true, timeout: 15000 }, error => error ? reject(error) : resolve())
+        execFile(file, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' }, (error, stdout, stderr) => {
+          if (!error) { resolve(); return }
+          const failure = error as NodeJS.ErrnoException & { stdout?: string, stderr?: string, status?: number }
+          failure.stdout = typeof stdout === 'string' ? stdout : ''
+          failure.stderr = typeof stderr === 'string' ? stderr : ''
+          if (typeof failure.code === 'number') failure.status = failure.code
+          reject(failure)
+        })
       })
     },
     async remove(file) { await fs.rm(file, { force: true }) },
@@ -201,10 +210,15 @@ async function rejectLinkedEntries(io: WindowsLaunchIo, root: string): Promise<v
   }
 }
 
+/** Reread the helper bytes. Every spawn, scan, grant and removal starts here. */
+async function requireHelperHash(io: WindowsLaunchIo, exe: string, sha256: string): Promise<void> {
+  const bytes = await io.readFile(exe)
+  if (!bytes || sha256Hex(bytes) !== sha256) throw new ProjectIsolationError('helper-blocked')
+}
+
 /** --scan-reparse of a helper whose SHA-256 was already checked, then checked again. */
 async function rejectAttributeReparse(io: WindowsLaunchIo, root: string, helper: { exe: string, sha256: string }, place: 'resources' | 'portable'): Promise<void> {
-  const bytes = await io.readFile(helper.exe)
-  if (!bytes || sha256Hex(bytes) !== helper.sha256) throw new ProjectIsolationError('helper-blocked')
+  await requireHelperHash(io, helper.exe, helper.sha256)
   const extra = await io.listAttributeReparse(root, helper.exe, helper.sha256, place)
   if (extra.size > 0) throw new ProjectIsolationError('project-reparse')
 }
@@ -214,18 +228,29 @@ async function rejectTree(io: WindowsLaunchIo, root: string, helper: { exe: stri
   await rejectAttributeReparse(io, root, helper, place)
 }
 
-/** Exit code plus the first stderr line, with drive and UNC paths removed. */
-export function protectionFailureDetail(error: unknown): string {
-  const failure = error as { status?: unknown, code?: unknown, stderr?: unknown }
-  const status = typeof failure.status === 'number' ? failure.status : typeof failure.code === 'number' ? failure.code : 1
-  const stderr = Buffer.isBuffer(failure.stderr) ? failure.stderr.toString('utf8') : String(failure.stderr ?? '')
-  const first = stderr.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? ''
-  const sanitized = first
-    .replace(/[A-Za-z]:\\[^:\r\n]*/g, '<path>')
-    .replace(/\\\\[^:\r\n]*/g, '<path>')
+function textOf(value: unknown): string {
+  return Buffer.isBuffer(value) ? value.toString('utf8') : String(value ?? '')
+}
+
+/** Drive, slash, UNC, root-relative and DOMAIN\\name forms become placeholders. */
+export function redactDiagnosticLine(line: string): string {
+  return line
+    .replace(/[A-Za-z]:[\\/][^:\r\n]*/g, '<path>')
+    .replace(/(?:\\\\|\/\/)[^:\r\n\s]+/g, '<path>')
+    .replace(/(?:^|\s)[\\/][^:\s]*/g, ' <path>')
+    .replace(/\b[^\\\s:][^\\\s:]*\\[^\\\s:]+/g, '<account>')
     .replace(/[^\x20-\x7E]/g, '')
-    .slice(0, 160)
-  return `project-protection-failed:${status}:${sanitized}`
+    .trim()
+}
+
+/** Exit code plus the first stderr line, then stdout if stderr is empty. */
+export function protectionFailureDetail(error: unknown): string {
+  const failure = error as { status?: unknown, code?: unknown, stderr?: unknown, stdout?: unknown }
+  const status = typeof failure.status === 'number' ? failure.status : typeof failure.code === 'number' ? failure.code : 1
+  const stderr = textOf(failure.stderr)
+  const stdout = textOf(failure.stdout)
+  const first = [...stderr.split(/\r?\n/), ...stdout.split(/\r?\n/)].map(line => line.trim()).find(Boolean) ?? ''
+  return `project-protection-failed:${status}:${redactDiagnosticLine(first).slice(0, 160)}`
 }
 
 async function grant(io: WindowsLaunchIo, file: string, args: string[]): Promise<void> {
@@ -235,6 +260,11 @@ async function grant(io: WindowsLaunchIo, file: string, args: string[]): Promise
     if (timedOut(error)) throw new ProjectIsolationError('project-acl-timeout')
     throw new ProjectIsolationError('project-protection-failed', protectionFailureDetail(error))
   }
+}
+
+async function runHelper(io: WindowsLaunchIo, exe: string, sha256: string, args: string[]): Promise<void> {
+  await requireHelperHash(io, exe, sha256)
+  await grant(io, exe, args)
 }
 
 async function portableHelper(io: WindowsLaunchIo, sourceExe: string, manifestPath: string, localAppData: string, icacls: string): Promise<{ exe: string, sha256: string }> {
@@ -283,7 +313,7 @@ export async function prepareWindowsProjectWrite(input: {
   const sid = syntheticWriteSid()
   const temp = path.win32.join(real, '.plancia-tmp')
   let record = ''
-  let granted = false
+  let started = false
   try {
     const grantsDir = path.win32.join(input.localAppData, 'Plancia Comandi', 'grants')
     await io.mkdir(grantsDir)
@@ -302,8 +332,9 @@ export async function prepareWindowsProjectWrite(input: {
     if (!record) throw new ProjectIsolationError('project-protection-failed')
     const projectGrant = helperAceArguments('grant', real, sid)
     if (!projectGrant) throw new ProjectIsolationError('project-protection-failed')
+    await requireHelperHash(io, helper.exe, helper.sha256)
+    started = true
     await grant(io, helper.exe, projectGrant)
-    granted = true
     await rejectTree(io, real, helper, helperPlace)
     const tempInfo = await io.lstat(temp)
     if (tempInfo && (tempInfo.isSymbolicLink || tempInfo.isReparsePoint || !tempInfo.isDirectory)) {
@@ -327,25 +358,33 @@ export async function prepareWindowsProjectWrite(input: {
       release: async () => {
         try {
           const remove = helperAceArguments('remove', real, sid)
-          if (!remove) return
-          const bytes = await io.readFile(helper.exe)
-          if (!bytes || sha256Hex(bytes) !== helper.sha256) return
-          await grant(io, helper.exe, remove)
-          await io.remove(record)
+          if (!remove) {
+            reportDiagnostic('project-isolation-cleanup-failed', Object.assign(new Error('ace'), { code: 'EINVAL' }))
+            return
+          }
+          try {
+            await runHelper(io, helper.exe, helper.sha256, remove)
+            await io.remove(record)
+          } catch (error) {
+            reportDiagnostic('project-isolation-cleanup-failed', error)
+          }
         } finally {
           activeGrantRecords.delete(record)
         }
       },
     }
   } catch (error) {
-    let removed = !granted
-    if (granted) {
+    let removed = !started
+    if (started) {
       const remove = helperAceArguments('remove', real, sid)
       if (remove) {
         try {
-          await grant(io, helper.exe, remove)
+          await runHelper(io, helper.exe, helper.sha256, remove)
           removed = true
-        } catch { removed = false }
+        } catch (cleanup) {
+          reportDiagnostic('project-isolation-cleanup-failed', cleanup)
+          removed = false
+        }
       }
     }
     if (removed && record) await io.remove(record).catch(() => undefined)
@@ -361,9 +400,9 @@ export async function prepareWindowsProjectWrite(input: {
  */
 export async function recoverWindowsProjectGrants(localAppData: string, helperExe: string, helperManifest: string, io: WindowsLaunchIo = realWindowsLaunchIo()): Promise<void> {
   if (!absoluteWindowsPath(localAppData)) return
-  const helperBytes = await io.readFile(helperExe)
   const manifestBytes = await io.readFile(helperManifest)
-  if (!helperBytes || !manifestBytes || sha256Hex(helperBytes) !== parseSha256Manifest(manifestBytes.toString('utf8'))) return
+  const expected = manifestBytes ? parseSha256Manifest(manifestBytes.toString('utf8')) : null
+  if (!expected) return
   const grants = path.win32.join(localAppData, 'Plancia Comandi', 'grants')
   const names = await io.readdir(grants).catch(() => [] as string[])
   for (const name of names) {
@@ -382,7 +421,7 @@ export async function recoverWindowsProjectGrants(localAppData: string, helperEx
       if (!sameWindowsPath(resolved, record.directory)) continue
       const remove = helperAceArguments('remove', resolved, record.sid)
       if (!remove) continue
-      await grant(io, helperExe, remove)
+      await runHelper(io, helperExe, expected, remove)
       await io.remove(recordPath)
     } catch {
       // This record stays for the next startup. The others still run.

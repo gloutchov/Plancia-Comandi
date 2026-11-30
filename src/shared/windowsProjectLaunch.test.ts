@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { classifyScanExit, parseScanOutput, prepareWindowsProjectWrite, protectionFailureDetail, recoverWindowsProjectGrants, scanAttributeReparse, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
+import { describe, expect, it, vi } from 'vitest'
+import { classifyScanExit, parseScanOutput, prepareWindowsProjectWrite, protectionFailureDetail, realWindowsLaunchIo, recoverWindowsProjectGrants, redactDiagnosticLine, scanAttributeReparse, type LaunchStat, type WindowsLaunchIo } from '../../electron/windowsProjectLaunch'
 import { sha256Hex } from './windowsProjectWrite'
 
 const shell = { id: 'cmd', labelKey: 'shellCmd', command: 'C:\\Windows\\System32\\cmd.exe', args: ['/d'] }
@@ -274,20 +274,81 @@ describe('Windows project-write preparation', () => {
     const slow = memory(baseNodes())
     slow.io.execFile = async () => { throw Object.assign(new Error('timed out'), { code: 'ETIMEDOUT', killed: true }) }
     await expect(prepareWindowsProjectWrite(input, slow.io)).rejects.toMatchObject({ code: 'project-acl-timeout' })
+    expect([...slow.nodes.keys()].some(name => /\\grants\\[a-f0-9]{32}\.txt$/.test(name))).toBe(true)
     const denied = memory(baseNodes())
-    denied.io.execFile = async () => {
-      throw Object.assign(new Error('ace'), {
-        status: 1332,
-        stderr: 'No mapping between account names and security IDs was done.\r\nC:\\Users\\runneradmin\\AppData\\Local\\Temp\\plancia-prep-abc: Failed processing 1 files\r\n',
-      })
-    }
+    const real = realWindowsLaunchIo()
+    denied.io.execFile = () => real.execFile(process.execPath, ['-e', 'process.stderr.write("dacl-write denied\\n"); process.exit(17)'])
     await expect(prepareWindowsProjectWrite(input, denied.io)).rejects.toMatchObject({
       code: 'project-protection-failed',
-      detail: 'project-protection-failed:1332:No mapping between account names and security IDs was done.',
+      detail: 'project-protection-failed:17:dacl-write denied',
     })
+    expect(redactDiagnosticLine('C:/Users/me/file: denied')).toBe('<path>: denied')
+    expect(redactDiagnosticLine('\\\\server\\share\\dir: denied')).toBe('<path>: denied')
+    expect(redactDiagnosticLine('\\Users\\me\\file: denied')).toBe('<path>: denied')
+    expect(redactDiagnosticLine('CORP\\alice: denied')).toBe('<account>: denied')
     expect(protectionFailureDetail(Object.assign(new Error('ace'), {
       status: 5,
       stderr: 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\plancia-prep-x: Access is denied.\r\n',
     }))).toBe('project-protection-failed:5:<path>: Access is denied.')
+  })
+
+  it('rereads the helper hash before every helper call and keeps a record when the hash changes', async () => {
+    const world = memory(baseNodes())
+    const reads: string[] = []
+    const readFile = world.io.readFile
+    world.io.readFile = async (file) => {
+      if (file.endsWith('plancia-win-launch.exe')) reads.push('read')
+      return readFile(file)
+    }
+    const execFile = world.io.execFile
+    world.io.execFile = async (file, args) => {
+      if (args[0] === '--grant-ace' || args[0] === '--remove-ace') {
+        expect(reads.at(-1)).toBe('read')
+        reads.push(`exec:${args[0]}`)
+      }
+      return execFile(file, args)
+    }
+    const launch = await prepareWindowsProjectWrite(input, world.io)
+    await launch.release()
+    expect(reads.filter(item => item.startsWith('exec:'))).toEqual(['exec:--grant-ace', 'exec:--remove-ace'])
+    const stale = memory(baseNodes())
+    const opened = await prepareWindowsProjectWrite(input, stale.io)
+    stale.nodes.get('C:\\source\\plancia-win-launch.exe')!.data = Buffer.from('tampered')
+    const logged: string[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation(line => { logged.push(String(line)) })
+    try {
+      await opened.release()
+    } finally {
+      spy.mockRestore()
+    }
+    expect(logged.some(line => line.includes('project-isolation-cleanup-failed'))).toBe(true)
+    expect([...stale.nodes.keys()].some(name => /\\grants\\[a-f0-9]{32}\.txt$/.test(name))).toBe(true)
+    const grants = 'C:\\Users\\me\\AppData\\Local\\Plancia Comandi\\grants'
+    const again = memory({})
+    again.nodes.set(grants, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: ['one.txt', 'two.txt'] })
+    again.nodes.set('C:\\source\\plancia-win-launch.exe.sha256', { isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from(`${digest}\n`) })
+    again.nodes.set('C:\\source\\plancia-win-launch.exe', { isDirectory: false, isSymbolicLink: false, nlink: 1, data: bytes })
+    for (const directory of ['D:\\one', 'D:\\two']) {
+      again.nodes.set(`${grants}\\${directory.endsWith('one') ? 'one' : 'two'}.txt`, {
+        isDirectory: false, isSymbolicLink: false, nlink: 1, data: Buffer.from(`S-1-9-1-2-3-4\r\n${directory}\r\n`),
+      })
+      again.nodes.set(directory, { isDirectory: true, isSymbolicLink: false, nlink: 1, children: [] })
+    }
+    let exeReads = 0
+    const againRead = again.io.readFile
+    again.io.readFile = async (file) => {
+      if (file.endsWith('plancia-win-launch.exe')) exeReads += 1
+      return againRead(file)
+    }
+    let removes = 0
+    again.io.execFile = async (_file, args) => {
+      if (args[0] === '--remove-ace') {
+        expect(exeReads).toBeGreaterThan(removes)
+        removes += 1
+      }
+    }
+    await recoverWindowsProjectGrants('C:\\Users\\me\\AppData\\Local', 'C:\\source\\plancia-win-launch.exe', 'C:\\source\\plancia-win-launch.exe.sha256', again.io)
+    expect(removes).toBe(2)
+    expect(exeReads).toBeGreaterThanOrEqual(2)
   })
 })

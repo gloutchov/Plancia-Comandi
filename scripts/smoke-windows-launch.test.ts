@@ -375,10 +375,46 @@ describe('Windows project-write helper', () => {
       const grants = path.join(local, 'Plancia Comandi', 'grants')
       expect(fs.existsSync(grants) ? fs.readdirSync(grants) : []).toEqual([])
     } catch (error) {
+      const detail = error && typeof error === 'object' && 'detail' in error ? String((error as { detail?: unknown }).detail ?? '') : ''
+      const stderr = error && typeof error === 'object' && 'stderr' in error ? String((error as { stderr?: unknown }).stderr ?? '') : ''
+      const dacl = `${detail}\n${stderr}`.split(/\r?\n/).find(line => line.includes('dacl-write')) ?? ''
+      console.error(JSON.stringify({ prepareDetail: detail, daclWrite: dacl }))
       body = error
     } finally {
       if (launch) await launch.release().catch(error => { if (!body) body = error })
       for (const dir of [project, local]) {
+        try { removeWorkdir(dir) } catch (error) { if (!body) body = error }
+      }
+    }
+    if (body) throw body
+  }, windowsTimeout)
+
+  it.skipIf(!runnable)('does not rewrite the ACL of a folder reached through a junction', () => {
+    const cmd = path.win32.join(systemRoot(), 'System32', 'cmd.exe')
+    const icacls = path.win32.join(systemRoot(), 'System32', 'icacls.exe')
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-ace-'))
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'plancia-ace-out-'))
+    const acl = (dir: string) => execFileSync(icacls, [dir], { encoding: 'utf8', windowsHide: true })
+    fs.writeFileSync(path.join(project, 'readme.txt'), 'ok')
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'no')
+    execFileSync(cmd, ['/d', '/c', 'mklink', '/J', path.join(project, 'link'), outside], { windowsHide: true })
+    const before = acl(outside)
+    const sid = syntheticWriteSid()
+    let body: unknown
+    try {
+      const granted = spawnSync(executable, ['--grant-ace', project, '--sid', sid], { encoding: 'utf8', windowsHide: true })
+      expect(granted.status, `${granted.stderr || ''}\n${granted.stdout || ''}`).toBe(0)
+      expect(acl(outside)).toBe(before)
+      const removed = spawnSync(executable, ['--remove-ace', project, '--sid', sid], { encoding: 'utf8', windowsHide: true })
+      expect(removed.status, `${removed.stderr || ''}\n${removed.stdout || ''}`).toBe(0)
+      expect(acl(outside)).toBe(before)
+      const junction = spawnSync(executable, ['--grant-ace', path.join(project, 'link'), '--sid', sid], { encoding: 'utf8', windowsHide: true })
+      expect(junction.status, `${junction.stderr || ''}`).not.toBe(0)
+      expect(acl(outside)).toBe(before)
+    } catch (error) {
+      body = error
+    } finally {
+      for (const dir of [project, outside]) {
         try { removeWorkdir(dir) } catch (error) { if (!body) body = error }
       }
     }

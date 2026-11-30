@@ -33,6 +33,8 @@
  * --grant-ace <dir> --sid <S-1-9-...> adds one inheritable allow ACE.
  * --remove-ace <dir> --sid <S-1-9-...> removes that SID. icacls looks the SID up
  * as an account and rejects authority 9, so the ACE is edited here.
+ * The walk does not follow a junction. The root is checked again immediately
+ * before its DACL is written; a reparse root fails closed.
  * --scan-reparse <dir> lists reparse and recall entries without following them.
  * It is a read-only walk (FindFirstFileExW), not a launch. FILE_ATTRIBUTE_REPARSE_POINT
  * covers junctions, symlinks, volume mount points and cloud placeholders. Recall
@@ -108,61 +110,152 @@ static BOOL parse_sid(const wchar_t *text, DWORD sub[4]) {
 }
 
 static BOOL create_write_sid(const DWORD sub[4], PSID *out);
+static BOOL recall_or_reparse(DWORD attributes);
 
-/* Modify, the same rights icacls calls M, inherited by files and subfolders. */
-static int edit_ace(const wchar_t *dir, const DWORD sub[4], BOOL remove_sid) {
-  PSID sid = NULL;
+/* Sets the DACL on this object only. A handle opened on the reparse point does not follow it. */
+static int write_dacl(HANDLE handle, PSID sid, BOOL remove_sid, BOOL directory) {
   PACL current = NULL;
   PACL edited = NULL;
   PSECURITY_DESCRIPTOR descriptor = NULL;
   EXPLICIT_ACCESSW entry;
-  wchar_t *writable = NULL;
-  size_t length = 0;
-  DWORD status = ERROR_INVALID_PARAMETER;
-  int code = LAUNCHER_TOKEN;
-  if (!absolute_path(dir) || !create_write_sid(sub, &sid)) {
-    fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
-    return LAUNCHER_USAGE;
-  }
-  length = wcslen(dir);
-  writable = (wchar_t *)calloc(length + 1, sizeof(wchar_t));
-  if (!writable) {
-    FreeSid(sid);
-    fail("argument", ERROR_NOT_ENOUGH_MEMORY, LAUNCHER_USAGE);
-    return LAUNCHER_USAGE;
-  }
-  wmemcpy(writable, dir, length + 1);
-  status = GetNamedSecurityInfoW(writable, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+  DWORD status = GetSecurityInfo(handle, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
     NULL, NULL, &current, NULL, &descriptor);
   if (status != ERROR_SUCCESS || !current) {
+    if (descriptor) LocalFree(descriptor);
     if (status == ERROR_SUCCESS) status = ERROR_INVALID_ACL;
     fail("dacl-read", status, LAUNCHER_TOKEN);
-    goto done;
+    return LAUNCHER_TOKEN;
   }
   ZeroMemory(&entry, sizeof entry);
   entry.grfAccessPermissions = FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE | DELETE;
   entry.grfAccessMode = remove_sid ? REVOKE_ACCESS : GRANT_ACCESS;
-  entry.grfInheritance = OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE;
+  entry.grfInheritance = directory ? (OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE) : 0;
   entry.Trustee.TrusteeForm = TRUSTEE_IS_SID;
   entry.Trustee.TrusteeType = TRUSTEE_IS_UNKNOWN;
   entry.Trustee.ptstrName = (LPWSTR)sid;
   status = SetEntriesInAclW(1, &entry, current, &edited);
+  LocalFree(descriptor);
   if (status != ERROR_SUCCESS) {
     fail("dacl-edit", status, LAUNCHER_TOKEN);
-    goto done;
+    return LAUNCHER_TOKEN;
   }
-  status = SetNamedSecurityInfoW(writable, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
-    NULL, NULL, edited, NULL);
+  status = SetSecurityInfo(handle, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, edited, NULL);
+  LocalFree(edited);
   if (status != ERROR_SUCCESS) {
     fail("dacl-write", status, LAUNCHER_TOKEN);
-    goto done;
+    return LAUNCHER_TOKEN;
   }
-  code = 0;
-done:
-  if (edited) LocalFree(edited);
-  if (descriptor) LocalFree(descriptor);
-  free(writable);
+  return 0;
+}
+
+/* Rechecks the reparse bit on the opened object, then edits that object only. */
+static int edit_handle(const wchar_t *path, PSID sid, BOOL remove_sid, BOOL directory) {
+  HANDLE handle = CreateFileW(path, READ_CONTROL | WRITE_DAC,
+    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+  FILE_ATTRIBUTE_TAG_INFO tag;
+  int code;
+  if (handle == INVALID_HANDLE_VALUE) {
+    fail("dacl-read", GetLastError(), LAUNCHER_TOKEN);
+    return LAUNCHER_TOKEN;
+  }
+  if (!GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tag, sizeof tag)
+      || recall_or_reparse(tag.FileAttributes)) {
+    DWORD error = GetLastError();
+    CloseHandle(handle);
+    fail("reparse", error ? error : ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
+  code = write_dacl(handle, sid, remove_sid, directory);
+  CloseHandle(handle);
+  return code;
+}
+
+/* Modify on the root and each non-reparse child. A junction is not opened and not followed. */
+static int edit_ace(const wchar_t *root, const DWORD sub[4], BOOL remove_sid) {
+  PSID sid = NULL;
+  wchar_t **stack = NULL;
+  int count = 0;
+  int capacity = 0;
+  int seen = 0;
+  int code = 0;
+  DWORD rootAttr;
+  wchar_t *start;
+  if (!absolute_path(root) || !create_write_sid(sub, &sid)) {
+    fail("argument", ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
+  rootAttr = GetFileAttributesW(root);
+  if (rootAttr == INVALID_FILE_ATTRIBUTES || recall_or_reparse(rootAttr)) {
+    fail("reparse", rootAttr == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_INVALID_PARAMETER, LAUNCHER_USAGE);
+    FreeSid(sid);
+    return LAUNCHER_USAGE;
+  }
+  code = edit_handle(root, sid, remove_sid, TRUE);
+  if (code != 0) { FreeSid(sid); return code; }
+  start = _wcsdup(root);
+  stack = malloc(sizeof *stack * 32);
+  if (!start || !stack) {
+    free(start);
+    free(stack);
+    FreeSid(sid);
+    fail("argument", ERROR_NOT_ENOUGH_MEMORY, LAUNCHER_USAGE);
+    return LAUNCHER_USAGE;
+  }
+  capacity = 32;
+  stack[count++] = start;
+  while (count > 0 && code == 0) {
+    wchar_t *dir = stack[--count];
+    size_t dirLen = wcslen(dir);
+    wchar_t *pattern = malloc((dirLen + 3) * sizeof(wchar_t));
+    WIN32_FIND_DATAW data;
+    HANDLE find = INVALID_HANDLE_VALUE;
+    if (!pattern) { free(dir); code = 1; break; }
+    memcpy(pattern, dir, dirLen * sizeof(wchar_t));
+    pattern[dirLen] = L'\\';
+    pattern[dirLen + 1] = L'*';
+    pattern[dirLen + 2] = L'\0';
+    find = FindFirstFileExW(pattern, FindExInfoBasic, &data, FindExSearchNameMatch, NULL, FIND_FIRST_EX_LARGE_FETCH);
+    free(pattern);
+    if (find == INVALID_HANDLE_VALUE) { free(dir); code = 1; break; }
+    do {
+      size_t nameLen;
+      wchar_t *full;
+      BOOL directory;
+      if (wcscmp(data.cFileName, L".") == 0 || wcscmp(data.cFileName, L"..") == 0) continue;
+      if (++seen > 20000) { code = 1; break; }
+      if (recall_or_reparse(data.dwFileAttributes)) continue;
+      nameLen = wcslen(data.cFileName);
+      full = malloc((dirLen + nameLen + 2) * sizeof(wchar_t));
+      if (!full) { code = 1; break; }
+      memcpy(full, dir, dirLen * sizeof(wchar_t));
+      full[dirLen] = L'\\';
+      memcpy(full + dirLen + 1, data.cFileName, (nameLen + 1) * sizeof(wchar_t));
+      directory = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+      code = edit_handle(full, sid, remove_sid, directory);
+      if (code != 0) { free(full); break; }
+      if (directory) {
+        if (count == capacity) {
+          int next = capacity * 2;
+          wchar_t **grown = realloc(stack, (size_t)next * sizeof *stack);
+          if (!grown) { free(full); code = 1; break; }
+          stack = grown;
+          capacity = next;
+        }
+        stack[count++] = full;
+      } else free(full);
+    } while (code == 0 && FindNextFileW(find, &data));
+    if (code == 0 && GetLastError() != ERROR_NO_MORE_FILES) code = 1;
+    FindClose(find);
+    free(dir);
+  }
+  while (count > 0) free(stack[--count]);
+  free(stack);
   FreeSid(sid);
+  if (code != 0 && code != LAUNCHER_USAGE && code != LAUNCHER_TOKEN) {
+    fail("dacl-write", ERROR_INVALID_PARAMETER, LAUNCHER_TOKEN);
+    return LAUNCHER_TOKEN;
+  }
   return code;
 }
 
