@@ -2,9 +2,9 @@
 
 ## Italiano
 
-**Intervento corrente — 2 dicembre 2026.** [C45](#c45--isolamento-delle-sessioni-di-progetto-su-windows) ha ricevuto la prima approvazione per **Scrittura limitata al progetto** su Windows x64 in **0.5.0**. Il commit di chiusura su `milestone/45-windows-session-isolation` è sottoposto alla seconda approvazione. [Verifiche e passaggi residui](#442-verifiche-e-checklist-c45)
+**Intervento corrente — 2 dicembre 2026.** La patch candidata **0.5.1** integra Electron 45.5.0 e i tipi React 19.3.3 dalla [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Verifiche della patch](#444-aggiornamento-electron-051)
 
-**Ultima milestone pubblicata.** [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) è pubblicata: tag `milestone/C44` e `v0.4.0` su `163507faffd8d88942f5d9b895753bcfaeabf8d7`, release macOS ARM64.
+**Ultima milestone pubblicata.** [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows) è pubblicata con i tag `milestone/C45` e `v0.5.0` su `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. [Release Windows x64](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0)
 
 **Intervento applicativo completato — 26 novembre 2026.** Il commit approvato `c2537da020a67408e620a32944d0487e2a1c3267` è stato integrato con fast-forward su `main`. Il tag annotato `v0.3.20` e la release stabile sono pubblicati e verificati. Il branch applicativo è stato rimosso in locale e su GitHub. Questo consuntivo su `patch/0.3.20-release-docs` aggiorna la documentazione della 0.3.20. Dettagli in 1.8 e 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -84,6 +84,8 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [4.37 Revisione PR Dependabot](#437-revisione-pr-dependabot--24-novembre-2026)
 - [4.41 Checklist C44](#441-checklist-c44)
 - [4.42 Verifiche e checklist C45](#442-verifiche-e-checklist-c45)
+- [4.43 Revisione Dependabot 0.5.0](#443-revisione-dependabot-050)
+- [4.44 Aggiornamento Electron 0.5.1](#444-aggiornamento-electron-051)
 - [4.43 Revisione Dependabot 0.5.0](#443-revisione-dependabot-050)
 - [5. Versioni, CI e distribuzione](#5-versioni-ci-e-distribuzione)
 
@@ -1372,8 +1374,8 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - [x] Smoke di avvio e chiusura di ConPTY riusciti sullo scompattato e sul portabile candidati con profili sintetici. La prova di Glauco sullo scompattato riguarda il profilo di scrittura.
 - [ ] Prova dell’installer su un profilo Windows separato e verifica dei pacchetti finali. Le CLI vere saranno verificate in M46.
 - [x] Prima approvazione esplicita di Glauco il 2 dicembre 2026 sul commit `a673dfb25824bf4df57479382676c37310dbc489` con voce `M45`. Riepilogo, esiti, limiti, versione e checkpoint registrati con la voce `C45`.
-- [ ] Seconda approvazione esplicita sul commit con voce `C45`.
-- [ ] Merge, verifica di `main` remoto, pacchetti finali, checkpoint `milestone/C45`, tag di versione e release Windows 0.5.0 secondo la procedura di chiusura.
+- [x] Seconda approvazione sul commit di chiusura `b577fa5689d83faab7fb5b6ad76326bd2819f38e`, integrato in `main`.
+- [x] Checkpoint `milestone/C45`, tag `v0.5.0` e [release Windows x64](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0) verificati.
 - [ ] Rimozione del branch e conferma separata per eventuali temporanei.
 
 #### 4.43 Revisione Dependabot 0.5.0
@@ -1384,7 +1386,16 @@ Patch locale `patch/0.5.0-dependabot` da `b577fa5689d83faab7fb5b6ad76326bd2819f3
 - vite-plugin-electron-renderer 1.0.0 richiede Vite 8. La build con TypeScript 7.0.2 fallisce in `settingsStore.test.ts` sulle API `transpileModule`, `ModuleKind` e `ScriptTarget`. I tipi Node restano serie 22 per coprire la versione minima supportata. [PR #29](https://github.com/gloutchov/Plancia-Comandi/pull/29) · [PR #30](https://github.com/gloutchov/Plancia-Comandi/pull/30) · [PR #31](https://github.com/gloutchov/Plancia-Comandi/pull/31)
 - Il lockfile risolve `cross-spawn` alla 7.1.2, `minimatch` alla 11.0.8 per i consumer già coperti dall’override e `tar` alla 7.5.24. Audit runtime a zero, audit completo con un pacchetto di sviluppo segnalato, `tar`. La versione 8.0.2 è incompatibile con l’estrazione da stream usata da node-gyp. Le API usate da app-builder-lib e node-gyp passano con 7.5.24 su archivio sintetico. [Modello di sicurezza](SECURITY_MODEL.md#6-distribuzione-e-dipendenze)
 - Installazione riproducibile, build, 668 test Windows su 71 file, 46 casi per motore PowerShell 5.1 e 7, controllo del sito, ispezione ASAR e smoke ConPTY sullo scompattato Windows x64 riusciti. Cinque test Unix saltati su Windows. Grafo runtime ed Electron coincidono con `main`. Sei file dei bundle coincidono byte per byte con la build di riferimento. Rollup segnala le opzioni `platform` e `codeSplitting` passate dal nuovo plugin con Vite 6.
-- Il packaging macOS ARM64 richiede una verifica su host compatibile. Lo smoke locale copre lo scompattato Windows. Versione **0.5.0** e pacchetti pubblicati invariati. Commit locale per revisione.
+- Il [workflow macOS ARM64](https://github.com/gloutchov/Plancia-Comandi/actions/runs/46858656303) ha verificato DMG, ZIP e SHA-256. Patch integrata su `main` al commit `721283a4049cc8112f8e29cc8241cbc8d5a43cbd`. Le PR #29–#33 sono chiuse. Dependabot ha riproposto Electron nella [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34).
+
+#### 4.44 Aggiornamento Electron 0.5.1
+
+Patch candidata `patch/0.5.1-electron`, dalla base `721283a4049cc8112f8e29cc8241cbc8d5a43cbd`. La [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34) porta Electron al pin esatto **45.5.0** e i tipi React alla **19.3.3**. La versione candidata **0.5.1** segue la regola per gli aggiornamenti di runtime.
+
+- [x] `npm ci`, installazione e verifica del binario Electron, TypeScript, build Vite e `check:site` su Windows x64. La suite ha superato 668 test in 71 file, inclusi i confronti nativi con Windows PowerShell 5.1 e PowerShell 7. Cinque test Unix sono stati saltati. L’audit npm delle dipendenze di produzione riporta zero vulnerabilità.
+- [x] Smoke completo sul gemello con fuse aperti. Ispezione ASAR, verifica dell’helper e dei fuse e smoke ConPTY sullo scompattato e sul portabile candidati. Senza elevazione, la sonda con cartelle sintetiche ha verificato consenso, scrittura nella cartella scelta, blocco nella cartella adiacente, temporanei locali e rimozione dell’ACE della sessione alla chiusura.
+- [x] Generati installer NSIS e portabile candidati e verificati i relativi SHA-256. Il payload estratto dall’installer corrisponde allo scompattato per eseguibile, ASAR e helper. `mt.exe` ha confermato `asInvoker` e `uiAccess=false`.
+- [ ] Revisione del commit locale e conferma della release. Restano la prova di installazione NSIS su un profilo separato e packaging e smoke macOS ARM64. Per macOS serve il workflow manuale esistente perché la verifica locale è su Windows.
 
 ### 5. Versioni, CI e distribuzione
 
@@ -1394,9 +1405,9 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Current work — 2 December 2026.** [C45](#c45--project-session-isolation-on-windows) received first approval for **Project-only writes** on Windows x64 in **0.5.0**. The closing commit on `milestone/45-windows-session-isolation` is submitted for second approval. [Checks and remaining steps](#442-c45-checks-and-checklist)
+**Current work — 2 December 2026.** The **0.5.1** candidate integrates Electron 45.5.0 and React types 19.3.3 from [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Patch checks](#444-electron-update-051)
 
-**Latest published milestone.** [C44 — Project session isolation](#c44--project-session-isolation) is published: tags `milestone/C44` and `v0.4.0` at `163507faffd8d88942f5d9b895753bcfaeabf8d7`, macOS ARM64 release.
+**Latest published milestone.** [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows) was published with tags `milestone/C45` and `v0.5.0` at `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. [Windows x64 release](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0)
 
 **Application work completed — 26 November 2026.** Approved commit `c2537da020a67408e620a32944d0487e2a1c3267` was fast-forward merged into `main`. The annotated `v0.3.20` tag and stable release were published and verified. The application branch was removed locally and on GitHub. This closeout on `patch/0.3.20-release-docs` updates the 0.3.20 documentation. Details in 1.8 and 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -1476,6 +1487,8 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [4.37 Dependabot PR review](#437-dependabot-pr-review--24-november-2026)
 - [4.41 C44 checklist](#441-c44-checklist)
 - [4.42 C45 checks and checklist](#442-c45-checks-and-checklist)
+- [4.43 Dependabot review 0.5.0](#443-dependabot-review-050)
+- [4.44 Electron update 0.5.1](#444-electron-update-051)
 - [4.43 Dependabot review 0.5.0](#443-dependabot-review-050)
 - [5. Versions, CI and distribution](#5-versions-ci-and-distribution)
 
@@ -2764,8 +2777,8 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - [x] Startup and ConPTY cleanup smokes passed on the unpacked and portable candidates with synthetic profiles. Glauco’s unpacked test covers the write profile.
 - [ ] Exercise the installer under a separate Windows profile and verify the final packages. Real CLI checks move to M46.
 - [x] First explicit approval from Glauco on 2 December 2026 for commit `a673dfb25824bf4df57479382676c37310dbc489` with the `M45` entry. Recorded the summary, results, limitations, version, and checkpoint under `C45`.
-- [ ] Second explicit approval of the commit with the `C45` entry.
-- [ ] Merge, remote `main` verification, final packages, `milestone/C45` checkpoint, version tag, and Windows 0.5.0 release under the closure procedure.
+- [x] Second approval of closing commit `b577fa5689d83faab7fb5b6ad76326bd2819f38e`, which landed on `main`.
+- [x] Verified the `milestone/C45` checkpoint, `v0.5.0` tag and [Windows x64 release](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0).
 - [ ] Branch removal and separate confirmation for any temporary files.
 
 #### 4.43 Dependabot review 0.5.0
@@ -2776,7 +2789,16 @@ Local patch `patch/0.5.0-dependabot` from `b577fa5689d83faab7fb5b6ad76326bd2819f
 - vite-plugin-electron-renderer 1.0.0 requires Vite 8. The TypeScript 7.0.2 build fails in `settingsStore.test.ts` on the `transpileModule`, `ModuleKind`, and `ScriptTarget` APIs. Node types stay on version 22 to cover the minimum supported version. [PR #29](https://github.com/gloutchov/Plancia-Comandi/pull/29) · [PR #30](https://github.com/gloutchov/Plancia-Comandi/pull/30) · [PR #31](https://github.com/gloutchov/Plancia-Comandi/pull/31)
 - The lockfile resolves `cross-spawn` to 7.1.2, `minimatch` to 11.0.8 for the consumers already covered by the override, and `tar` to 7.5.24. The runtime audit reports zero findings. The full audit flags one development package, `tar`. Version 8.0.2 is incompatible with the stream extraction used by node-gyp. The APIs used by app-builder-lib and node-gyp pass with 7.5.24 on a synthetic archive. [Security model](SECURITY_MODEL.md#6-distribution-and-dependencies)
 - Reproducible installation, build, 668 Windows tests across 71 files, 46 cases each for PowerShell 5.1 and 7, site check, ASAR inspection, and ConPTY smoke on the unpacked Windows x64 build passed. Five Unix tests were skipped on Windows. The runtime graph and Electron match `main`. Six bundle files match the reference build byte for byte. Rollup warns about the `platform` and `codeSplitting` options passed by the new plugin with Vite 6.
-- macOS ARM64 packaging requires a compatible host for verification. The local smoke covers the unpacked Windows build. Version **0.5.0** and the published packages are unchanged. Local commit for review.
+- The [macOS ARM64 workflow](https://github.com/gloutchov/Plancia-Comandi/actions/runs/46858656303) verified DMG, ZIP and SHA-256. The patch landed on `main` at `721283a4049cc8112f8e29cc8241cbc8d5a43cbd`. PRs #29–#33 are closed. Dependabot proposed Electron again in [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34).
+
+#### 4.44 Electron update 0.5.1
+
+Candidate patch `patch/0.5.1-electron` starts from `721283a4049cc8112f8e29cc8241cbc8d5a43cbd`. [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34) pins Electron to **45.5.0** and moves the React types to **19.3.3**. Candidate version **0.5.1** follows the runtime-update release rule.
+
+- [x] `npm ci`, Electron binary installation and version check, TypeScript, Vite build and `check:site` on Windows x64. The suite passed 668 tests across 71 files, including native comparisons on Windows PowerShell 5.1 and PowerShell 7. Five Unix tests were skipped. The npm audit reports zero vulnerabilities in production dependencies.
+- [x] Full smoke on the open-fuse twin. ASAR inspection, helper and fuse verification, and ConPTY smoke on the unpacked and portable candidates. The synthetic-folder check ran without elevation and verified consent, writes in the selected folder, denial in the neighboring folder, local temporary files, and removal of the session ACE on close.
+- [x] Built the candidate NSIS installer and portable executable and verified their SHA-256 checksums. The installer payload matched the unpacked executable, ASAR and helper. `mt.exe` confirmed `asInvoker` and `uiAccess=false`.
+- [ ] Local commit review and release approval. A clean-profile NSIS install and macOS ARM64 packaging and smoke remain. macOS requires the existing manual workflow because local verification runs on Windows.
 
 ### 5. Versions, CI and distribution
 

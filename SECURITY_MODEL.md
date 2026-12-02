@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.5.0** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
+Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.5.1** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
 
 **Sommario**
 
@@ -212,6 +212,8 @@ Il lockfile fissa le dipendenze; installazione e rebuild possono eseguire script
 
 **Dependabot — 23 novembre 2026.** `.github/dependabot.yml` abilita solo gli aggiornamenti di versione, con cadenza mensile, per npm nella radice e per le GitHub Actions dei due workflow di packaging. Quella patch non cambia `package.json`, il lockfile né Electron **45.3.2**. Le major di Electron sono escluse; una minor o una patch proposta resta un pin esatto, perché la strategia predefinita per questa app privata è `increase`. Il file non accende gli alert Dependabot né le security updates e non aggiunge un workflow. Versione 0.3.16 invariata in quella patch, nessuna release.
 
+**Runtime 0.5.1.** Manifest e lockfile fissano Electron **45.5.0**. Il runtime incorpora Chromium **156.0.8078.109** e Node.js **24.22.3**. L’installazione dai sorgenti con npm richiede Node.js >= 22.12 per Electron. [Note Electron 45.5.0](https://releases.electronjs.org/release/v45.5.0)
+
 **Runtime 0.3.17 — 23 novembre 2026.** I sorgenti fissano Electron **45.4.1** nel manifest e nel lockfile, ancora senza `^` o `~`. Le [note 45.4.1](https://releases.electronjs.org/release/v45.4.1) riportano Chromium **156.0.8078.100**, Node.js incorporato **24.22.3** e V8 **15.6.75.57-electron.c2a1644ee688c616**. Rispetto a 45.3.2 il requisito npm resta Node.js >= 22.12. Il binario di sviluppo ha gli stessi nove fuse di default letti per C27; `node-pty` 1.1.0 è stato ricompilato per l’ABI 150 di Electron 45. Non sono state assorbite le major di Vite 6→8 né di `@types/node` 22→26. La PR Dependabot #19, che proponeva 45.3.4, è chiusa come superata. Il merge è approvato da Glauco il 23 novembre 2026 come PR #24. Resta il residuo minimatch, corretto solo in 11.0.1 e solo nella toolchain di sviluppo. La release 0.3.17 è pubblicata.
 
 **Runtime 0.3.18 — 23 novembre 2026.** Nei sorgenti 0.3.18 Fit 0.11 riceve la larghezza misurata della scrollbar in `options.overviewRuler.width`. `overviewRulerWidth` resta assente, quindi xterm non disegna il righello delle decorazioni. La [release 0.3.18](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.18) è pubblicata sul commit `16d87d7c0c9944424870f572dcdc3907232483c3`: run Windows `45228957575` e macOS ARM64 `45228965581` riuscite, quattro pacchetti e due manifest SHA-256 allegati. Le note registrano la verifica dei checksum; questo allineamento documentale controlla metadati, tag ed esiti dei workflow senza riscaricare i binari o ripetere gli smoke. Pacchetti senza firma di distribuzione, macOS non notarizzato; Linux, macOS Intel e nuove prove visive su macchine personali non verificati.
@@ -281,7 +283,7 @@ Questi esiti sono la base del [piano M5–M9](PLAN.md#21-milestone-di-sicurezza-
 
 ## English
 
-This document describes controls observable in Plancia Comandi **0.5.0** source and remaining limitations. It documents implemented behavior rather than certifying security.
+This document describes controls observable in Plancia Comandi **0.5.1** source and remaining limitations. It documents implemented behavior rather than certifying security.
 
 **Contents**
 
@@ -490,6 +492,8 @@ Zero npm findings does not certify Electron/Chromium vulnerability absence or re
 The lockfile pins dependencies; installation and rebuild may execute scripts and compile native code. Electron, `node-pty` and terminal parsers are part of the trusted surface. Do not introduce dependency changes without justification and checks.
 
 **Dependabot — 23 November 2026.** `.github/dependabot.yml` enables version updates only, on a monthly schedule, for npm at the repository root and for the GitHub Actions used by the two packaging workflows. That patch does not change `package.json`, the lockfile or Electron **45.3.2**. Electron major updates are excluded; a proposed minor or patch stays an exact pin, because the default strategy for this private app is `increase`. The file does not turn on Dependabot alerts or security updates and does not add a workflow. Version 0.3.16 is unchanged in that patch, and there is no release.
+
+**0.5.1 runtime.** The manifest and lockfile pin Electron **45.5.0**. The runtime embeds Chromium **156.0.8078.109** and Node.js **24.22.3**. Installing the Electron npm package requires Node.js >= 22.12. [Electron 45.5.0 release notes](https://releases.electronjs.org/release/v45.5.0)
 
 **Runtime 0.3.17 — 23 November 2026.** Source pins Electron **45.4.1** in the manifest and lockfile, still without `^` or `~`. The [45.4.1 notes](https://releases.electronjs.org/release/v45.4.1) list Chromium **156.0.8078.100**, embedded Node.js **24.22.3** and V8 **15.6.75.57-electron.c2a1644ee688c616**. Compared with 45.3.2, the npm requirement remains Node.js >= 22.12. The development binary has the same nine default fuses read for C27; `node-pty` 1.1.0 was rebuilt for Electron 45 ABI 150. The Vite 6→8 and `@types/node` 22→26 majors are not included. Dependabot PR #19, which proposed 45.3.4, is closed as superseded. Glauco approved the merge on 23 November 2026 as PR #24. The minimatch residual remains open, fixed only in 11.0.1 and only in the development toolchain. Release 0.3.17 is published.
 

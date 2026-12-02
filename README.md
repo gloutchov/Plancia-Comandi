@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.5.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** La 0.5.0 non è una release. I pacchetti pubblicati 0.4.0 sono per macOS Apple Silicon. Per Windows x64 restano installer e portabile della 0.3.20. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases). Il runtime resta Electron **45.4.1**, pin esatto, con fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente.
+**Sorgenti 0.5.1 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.4.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -51,7 +51,7 @@ Nei sorgenti 0.3.5, se i pattern personalizzati sono troppo lenti o non disponib
 
 ### 2. Installazione e primo utilizzo
 
-Per l'avvio dai sorgenti servono Git e Node.js 22.12+ della serie 22, 24.x oppure 26+ con npm, secondo i requisiti della toolchain; Electron 45.4.1 richiede almeno Node.js 22.12. Su Windows non serve compilare e non servono diritti di amministratore: `node-pty` 1.1.0 include prebuild N-API. Su macOS gli strumenti di compilazione servono solo come ripiego se la prebuild non è compatibile/preparabile; Linux li richiede. Le istruzioni complete sono nel capitolo [Installazione](ISTRUZIONI.md#2-installazione). Le verifiche locali di questa documentazione usano Node.js 24.
+Per l'avvio dai sorgenti servono Git e Node.js 22.12+ della serie 22, 24.x oppure 26+ con npm, secondo i requisiti della toolchain. Electron 45.5.0 richiede almeno Node.js 22.12. Su Windows non serve compilare e non servono diritti di amministratore: `node-pty` 1.1.0 include prebuild N-API. Su macOS gli strumenti di compilazione servono solo come ripiego se la prebuild non è compatibile/preparabile; Linux li richiede. Le istruzioni complete sono nel capitolo [Installazione](ISTRUZIONI.md#2-installazione). Le verifiche locali di questa documentazione usano Node.js 24.
 
 ```bash
 git clone https://github.com/gloutchov/Plancia-Comandi.git
@@ -218,7 +218,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.5.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** 0.5.0 is not a release. The published 0.4.0 packages are for Apple Silicon macOS. Windows x64 still has the 0.3.20 installer and portable package. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases). The runtime remains Electron **45.4.1**, an exact pin, with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately.
+**Source 0.5.1 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.4.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -253,7 +253,7 @@ In version 0.3.5 source, a warning explains when slow or unavailable custom patt
 
 ### 2. Installation and first use
 
-Running from source requires Git and Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm, as required by the toolchain; Electron 45.4.1 requires at least Node.js 22.12. On Windows, compiling is not required and administrator rights are not required: `node-pty` 1.1.0 includes N-API prebuilds. macOS needs build tools only as fallback without a compatible/preparable prebuild; Linux requires them. Complete installation steps are in the [Installation](INSTRUCTIONS.md#2-installation) chapter. This documentation's local checks use Node.js 24.
+Running from source requires Git and Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm, as required by the toolchain. Electron 45.5.0 requires at least Node.js 22.12. On Windows, compiling is not required and administrator rights are not required: `node-pty` 1.1.0 includes N-API prebuilds. macOS needs build tools only as fallback without a compatible/preparable prebuild; Linux requires them. Complete installation steps are in the [Installation](INSTRUCTIONS.md#2-installation) chapter. This documentation's local checks use Node.js 24.
 
 ```bash
 git clone https://github.com/gloutchov/Plancia-Comandi.git
