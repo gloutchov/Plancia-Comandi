@@ -84,6 +84,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [4.37 Revisione PR Dependabot](#437-revisione-pr-dependabot--24-novembre-2026)
 - [4.41 Checklist C44](#441-checklist-c44)
 - [4.42 Verifiche e checklist C45](#442-verifiche-e-checklist-c45)
+- [4.43 Revisione Dependabot 0.5.0](#443-revisione-dependabot-050)
 - [5. Versioni, CI e distribuzione](#5-versioni-ci-e-distribuzione)
 
 ### 1. Base e intervento corrente
@@ -1375,6 +1376,16 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - [ ] Merge, verifica di `main` remoto, pacchetti finali, checkpoint `milestone/C45`, tag di versione e release Windows 0.5.0 secondo la procedura di chiusura.
 - [ ] Rimozione del branch e conferma separata per eventuali temporanei.
 
+#### 4.43 Revisione Dependabot 0.5.0
+
+Patch locale `patch/0.5.0-dependabot` da `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. Su GitHub risultano cinque PR e cinque branch Dependabot. Il riferimento locale `origin/dependabot/npm_and_yarn/dev-minor-patch-708fb8126c` corrisponde al branch precedente della proposta raggruppata.
+
+- Inclusi vite-plugin-electron 1.2.0, tipi React 19.3.2 e ReactDOM 19.3.0, Vitest 5.1.2. L’aggiornamento di Electron alla 45.5.0 proposto nel gruppo riguarda il runtime e richiede una decisione sulla release. [PR #32](https://github.com/gloutchov/Plancia-Comandi/pull/32) · [PR #33](https://github.com/gloutchov/Plancia-Comandi/pull/33)
+- vite-plugin-electron-renderer 1.0.0 richiede Vite 8. La build con TypeScript 7.0.2 fallisce in `settingsStore.test.ts` sulle API `transpileModule`, `ModuleKind` e `ScriptTarget`. I tipi Node restano serie 22 per coprire la versione minima supportata. [PR #29](https://github.com/gloutchov/Plancia-Comandi/pull/29) · [PR #30](https://github.com/gloutchov/Plancia-Comandi/pull/30) · [PR #31](https://github.com/gloutchov/Plancia-Comandi/pull/31)
+- Il lockfile risolve `cross-spawn` alla 7.1.2, `minimatch` alla 11.0.8 per i consumer già coperti dall’override e `tar` alla 7.5.24. Audit runtime a zero, audit completo con un pacchetto di sviluppo segnalato, `tar`. La versione 8.0.2 è incompatibile con l’estrazione da stream usata da node-gyp. Le API usate da app-builder-lib e node-gyp passano con 7.5.24 su archivio sintetico. [Modello di sicurezza](SECURITY_MODEL.md#6-distribuzione-e-dipendenze)
+- Installazione riproducibile, build, 668 test Windows su 71 file, 46 casi per motore PowerShell 5.1 e 7, controllo del sito, ispezione ASAR e smoke ConPTY sullo scompattato Windows x64 riusciti. Cinque test Unix saltati su Windows. Grafo runtime ed Electron coincidono con `main`. Sei file dei bundle coincidono byte per byte con la build di riferimento. Rollup segnala le opzioni `platform` e `codeSplitting` passate dal nuovo plugin con Vite 6.
+- Il packaging macOS ARM64 richiede una verifica su host compatibile. Lo smoke locale copre lo scompattato Windows. Versione **0.5.0** e pacchetti pubblicati invariati. Commit locale per revisione.
+
 ### 5. Versioni, CI e distribuzione
 
 Usare `+0.0.1` per patch, `+0.1.0` per funzionalità minori e `+1.0.0` per cambi principali. La pubblicazione segue la regola unica della sezione Release di `STARTUP_PREFERENCES_HOME.md`, dal 14 novembre 2026, senza eccezioni di progetto: una release solo per modifiche significative per il funzionamento dell'app. Documentazione, CI, test e refactoring senza effetti non hanno release, lasciano invariata la versione e non creano tag `vX.Y.Z`. Se l'app non è utilizzabile, una release dovuta si indica come prerelease. Non configurare firma, notarizzazione o aggiornamenti automatici senza credenziali e processo espliciti.
@@ -1465,6 +1476,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [4.37 Dependabot PR review](#437-dependabot-pr-review--24-november-2026)
 - [4.41 C44 checklist](#441-c44-checklist)
 - [4.42 C45 checks and checklist](#442-c45-checks-and-checklist)
+- [4.43 Dependabot review 0.5.0](#443-dependabot-review-050)
 - [5. Versions, CI and distribution](#5-versions-ci-and-distribution)
 
 ### 1. Baseline and current work
@@ -2755,6 +2767,16 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - [ ] Second explicit approval of the commit with the `C45` entry.
 - [ ] Merge, remote `main` verification, final packages, `milestone/C45` checkpoint, version tag, and Windows 0.5.0 release under the closure procedure.
 - [ ] Branch removal and separate confirmation for any temporary files.
+
+#### 4.43 Dependabot review 0.5.0
+
+Local patch `patch/0.5.0-dependabot` from `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. GitHub shows five Dependabot PRs and five branches. The local reference `origin/dependabot/npm_and_yarn/dev-minor-patch-708fb8126c` corresponds to the previous branch for the grouped update.
+
+- Included vite-plugin-electron 1.2.0, React types 19.3.2 and ReactDOM types 19.3.0, and Vitest 5.1.2. The grouped Electron 45.5.0 proposal affects the runtime and requires a release decision. [PR #32](https://github.com/gloutchov/Plancia-Comandi/pull/32) · [PR #33](https://github.com/gloutchov/Plancia-Comandi/pull/33)
+- vite-plugin-electron-renderer 1.0.0 requires Vite 8. The TypeScript 7.0.2 build fails in `settingsStore.test.ts` on the `transpileModule`, `ModuleKind`, and `ScriptTarget` APIs. Node types stay on version 22 to cover the minimum supported version. [PR #29](https://github.com/gloutchov/Plancia-Comandi/pull/29) · [PR #30](https://github.com/gloutchov/Plancia-Comandi/pull/30) · [PR #31](https://github.com/gloutchov/Plancia-Comandi/pull/31)
+- The lockfile resolves `cross-spawn` to 7.1.2, `minimatch` to 11.0.8 for the consumers already covered by the override, and `tar` to 7.5.24. The runtime audit reports zero findings. The full audit flags one development package, `tar`. Version 8.0.2 is incompatible with the stream extraction used by node-gyp. The APIs used by app-builder-lib and node-gyp pass with 7.5.24 on a synthetic archive. [Security model](SECURITY_MODEL.md#6-distribution-and-dependencies)
+- Reproducible installation, build, 668 Windows tests across 71 files, 46 cases each for PowerShell 5.1 and 7, site check, ASAR inspection, and ConPTY smoke on the unpacked Windows x64 build passed. Five Unix tests were skipped on Windows. The runtime graph and Electron match `main`. Six bundle files match the reference build byte for byte. Rollup warns about the `platform` and `codeSplitting` options passed by the new plugin with Vite 6.
+- macOS ARM64 packaging requires a compatible host for verification. The local smoke covers the unpacked Windows build. Version **0.5.0** and the published packages are unchanged. Local commit for review.
 
 ### 5. Versions, CI and distribution
 
