@@ -2,9 +2,9 @@
 
 ## Italiano
 
-**Intervento corrente — 30 novembre 2026:** M45 avviata su `milestone/45-windows-session-isolation` da `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. Versione di sviluppo **0.5.0**. La voce resta `M45`. La chiusura di C44 è registrata in questo avvio. Dettaglio in 2.2 e 4.41.
+**Intervento corrente — 2 dicembre 2026.** [C45](#c45--isolamento-delle-sessioni-di-progetto-su-windows) ha ricevuto la prima approvazione per **Scrittura limitata al progetto** su Windows x64 in **0.5.0**. Il commit di chiusura su `milestone/45-windows-session-isolation` è sottoposto alla seconda approvazione. [Verifiche e passaggi residui](#442-verifiche-e-checklist-c45)
 
-**Ultima milestone pubblicata.** [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) è pubblicata: tag `milestone/C44` e `v0.4.0` su `163507faffd8d88942f5d9b895753bcfaeabf8d7`, release macOS ARM64. [M45](#m45--isolamento-delle-sessioni-di-progetto-su-windows) è avviata e non è ancora `C45`.
+**Ultima milestone pubblicata.** [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) è pubblicata: tag `milestone/C44` e `v0.4.0` su `163507faffd8d88942f5d9b895753bcfaeabf8d7`, release macOS ARM64.
 
 **Intervento applicativo completato — 26 novembre 2026.** Il commit approvato `c2537da020a67408e620a32944d0487e2a1c3267` è stato integrato con fast-forward su `main`. Il tag annotato `v0.3.20` e la release stabile sono pubblicati e verificati. Il branch applicativo è stato rimosso in locale e su GitHub. Questo consuntivo su `patch/0.3.20-release-docs` aggiorna la documentazione della 0.3.20. Dettagli in 1.8 e 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -46,7 +46,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [2.1 Milestone di sicurezza pianificate](#21-milestone-di-sicurezza-pianificate)
 - [2.2 Piano esecutivo: correzioni funzionali prima](#22-piano-esecutivo-correzioni-funzionali-prima)
   - [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto)
-  - [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows)
+  - [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows)
   - [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette)
   - [Da pianificare — isolamento più stretto su Windows](#da-pianificare--isolamento-più-stretto-su-windows)
 - [2.3 Proposte e parti residue](#23-proposte-e-parti-residue)
@@ -83,7 +83,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [4.36 Runtime xterm](#436-runtime-xterm--23-novembre-2026)
 - [4.37 Revisione PR Dependabot](#437-revisione-pr-dependabot--24-novembre-2026)
 - [4.41 Checklist C44](#441-checklist-c44)
-- [4.42 Verifiche e checklist M45](#442-verifiche-e-checklist-m45)
+- [4.42 Verifiche e checklist C45](#442-verifiche-e-checklist-c45)
 - [5. Versioni, CI e distribuzione](#5-versioni-ci-e-distribuzione)
 
 ### 1. Base e intervento corrente
@@ -381,7 +381,7 @@ Questa patch usa `patch/0.3.1-security-roadmap`, da main `d954c2eaee23276d5c5bad
 
 Riordino richiesto da Glauco il 18 novembre 2026 dopo i test della 0.3.8 su Windows e macOS. M18 conserva numero, branch previsto e ambito perché completa C27. Seguono i tre nuovi difetti e gli altri problemi d’uso; configurazione, packaging e manutenzione del repository passano in fondo. Le voci concluse e i loro tag non cambiano. Le altre attività aperte assumono M28–M43, senza riutilizzare numeri di checkpoint storici.
 
-**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → M45 avviata → M46 pianificata.
+**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → C45 in seconda revisione → M46 pianificata.
 
 **Decisione del 21 novembre 2026.** Su richiesta di Glauco, M39 (già M16/PC-07) è rimossa dal piano esecutivo: la configurazione di sicurezza e manutenzione sarà ripensata insieme per tutti i suoi repository, con uno standard comune. L'esigenza resta valida, ma non viene aperta una nuova proposta o milestone locale. Nessuna impostazione GitHub viene modificata; non sono previsti branch o checkpoint C39. Le altre milestone conservano il proprio numero. La successiva richiesta di Glauco nella stessa sessione accorpa M40–M43 e le anticipa a M32 sul branch attuale: M40 segue C33, M32 segue il futuro checkpoint C40.
 
@@ -400,7 +400,7 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | 8 | C36, già M36 — Conferma dell’incolla e del trascinamento multilinea | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, già M37 unificata — Limiti configurabili e installazione macOS (M38 assorbita) | M20/M24 | PC-14/PC-18 | `v0.3.16` pubblicata |
 | 10 | [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) | M44 | macOS ARM64 | `v0.4.0` confermata |
-| 11 | [M45 — Isolamento delle sessioni di progetto su Windows](#m45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | `0.5.0` in sviluppo |
+| 11 | [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | `0.5.0` candidata |
 | 12 | [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette) | Da C45 | Windows x64 e macOS ARM64 | `0.6.0` proposta |
 
 | Campo | C18, già M18 — DevTools e demo solo fuori dal pacchetto |
@@ -605,18 +605,18 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 
 **Documentazione.** Aggiornare README, manuali IT/EN e quick start con la scelta, gli strumenti disponibili, i prerequisiti e gli errori. Aggiornare `SECURITY_MODEL.md`, `MAP.md` e `AGENTS.md` con i confini verificati, i limiti, i componenti e le regole operative effettive. Registrare risultati e limiti in `PLAN.md` seguendo la checklist di chiusura.
 
-##### M45 — Isolamento delle sessioni di progetto su Windows
+##### C45 — Isolamento delle sessioni di progetto su Windows
 
 | Campo | Pianificazione |
 | --- | --- |
-| Numero e obiettivo | M45 — **Scrittura limitata al progetto** su Windows x64: token ristretto, SID di sessione, ACE sulla cartella scelta e Job. **Ambiente isolato** non fa parte di questa milestone. |
+| Numero e obiettivo | C45, già M45 — **Scrittura limitata al progetto** su Windows x64 con token ristretto, SID di sessione, ACE sulla cartella scelta e Job Object per i processi della shell. |
 | Dipendenza e branch | Checkpoint remoto `milestone/C44` verificato. Branch `milestone/45-windows-session-isolation` da `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. |
-| Checkpoint e versione | `milestone/C45` previsto. Versione di sviluppo **0.5.0**, incremento `+0.1.0`. Nessuna release finché la scrittura di progetto non è verificata. Ambiente isolato non è nella 0.5.0. |
+| Checkpoint e versione | `milestone/C45` e release **0.5.0** per Windows x64 previsti dopo la seconda approvazione e le verifiche di chiusura. Incremento `+0.1.0`. |
 | Attività | Piano v2 del 30 novembre 2026. Batch 0: il boot Windows legge CurrentBuild e UBR. La scrittura di progetto è offerta solo se quella lettura finisce in tempo, con l’helper e il manifesto. Non legge `processmodel.dll`, WSL né Docker. La lettura resta nel main e non è inviata alla finestra. `timedOut` distingue la scadenza di 1,5 s da un host letto. Se `reg.exe` fallisce o non restituisce la build, il profilo non viene offerto, come quando scade il tempo. Lo smoke `scripts/smoke-windows-isolation.test.ts` entra in `npm test`. Il batch 1 ha il sorgente `native/win-launch/plancia-win-launch.c`: token `WRITE_RESTRICTED`, SID sintetico, logon SID e Job senza breakaway. `package-windows.yml` lo compila nello step di installazione, sempre con `workflow_dispatch`. Il batch 1b, locale e non verificato da un utente standard, solo la versione portable copia l’helper in `%LOCALAPPDATA%\Plancia Comandi\helpers`; la sessione scrive nella cartella scelta e aggiunge un’ACE ereditabile per il SID di sessione senza sostituire la DACL, e offre **Scrittura limitata al progetto** in **Nuova sessione**. Un helper bloccato non apre una sessione Standard. La rete resta aperta. La scansione della cartella scelta rifiuta hard link e giunzioni prima della concessione. Una run CI verde ha diritti di amministratore e non sostituisce la prova manuale dei manuali. Il job di libuv non è il confine: Node non offre un job senza breakaway e quello di libuv lascia uscire i discendenti, quindi serve un helper compilato in CI. Batch 1: token write-restricted, SID sintetico, ACL e Job Object, helper nativo in prebuild CI, scrittura nella cartella scelta, rifiuto di `nlink>1` e dei reparse point prima della concessione, `TEMP`/`TMP` in `.plancia-tmp` dentro quella cartella; la rete resta aperta e va dichiarata. Decisione di Glauco del 30 novembre 2026, ore 15:03: M45 comprende solo la protezione della cartella, cioè token ristretto, SID di sessione, ACE sulla cartella scelta e Job. MXC ProcessContainer e l’ambiente isolato Docker sono fuori da M45 e dalla 0.5.0. Le domande aperte stanno nella voce non numerata «Da pianificare». Batch 4: documentazione IT/EN dei confini verificati. La run `46420634702` su `80c1271e` ha superato lo step di geometria: la correzione funziona; quel log non conferma la causa. Decisione del 30 novembre 2026, ore 13:31: la copia di progetto è abbandonata. La sessione scrive direttamente nella cartella scelta; l’ACE del SID di sessione sta solo lì e `release` la toglie con lo stesso helper già verificato. L’avvio pulisce solo le cartelle del registro il cui percorso reale coincide ancora. La scansione precede la concessione e non segue giunzioni. La versione installata avvia l’helper dalle risorse dopo il controllo SHA-256; solo la portable lo copia in `%LOCALAPPDATA%\Plancia Comandi\helpers` con DACL protetta. Questo è uno stato intermedio da non rilasciare. Al merge non parte nessun workflow: `package-windows.yml` e `package-macos.yml` restano `workflow_dispatch` e non c’è un workflow Pages. In quella fase intermedia restavano aperti R10 (un helper omonimo con hash diverso resta `helper-blocked` e i vecchi eseguibili non vengono cancellati), R11 (il manifesto UAC dell’installer non è stato controllato con `mt.exe`) e R12 (`.plancia-tmp` nel progetto dell’utente non è nel gitignore di quel progetto e non viene ripulita). In sviluppo la cartella del repository non è trattata come directory di installazione. |
-| Criteri di accettazione | M45 consegna solo la scrittura sulla cartella scelta. Ambiente isolato non fa parte di M45. I confini di scrittura di M44 valgono per i processi figli. La sessione Standard resta disponibile. Gli smoke `conptyHost` e degli orfani non si allentano. |
+| Criteri di accettazione | I limiti di scrittura sulla cartella scelta si applicano alla shell e ai suoi processi figli. La sessione Standard è disponibile. Gli smoke `conptyHost` e dei processi orfani verificano chiusura e pulizia. |
 | Test richiesti | Sul runner `windows-2025`, quando il batch lo consente: scritture negate, junction, symlink, hard link, figli, pipe, Job e ConPTY. Smoke esistenti invariati. `package-windows.yml` resta `workflow_dispatch`. |
 | Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa, regole operative e piano. Non annunciare la 0.5.0 come release pubblicata. |
-| Stato | `M45`, avviata il 30 novembre 2026 su approvazione diretta di Glauco. Il 30 novembre 2026, ore 15:03, Glauco ha limitato M45 alla protezione della cartella. MXC e Docker sono nella voce non numerata sotto. Gli esiti locali e i passaggi di chiusura sono in [4.42](#442-verifiche-e-checklist-m45). |
+| Stato | Glauco ha approvato il commit `a673dfb25824bf4df57479382676c37310dbc489` il 2 dicembre 2026. La voce passa a `C45` con questo aggiornamento locale. Esiti, limiti e seconda revisione in [4.42](#442-verifiche-e-checklist-c45). |
 
 ##### M46 — Codex e Pi nelle sessioni protette
 
@@ -630,7 +630,7 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | Ambito | Codex CLI e Pi nel profilo **Scrittura limitata al progetto**. Claude Code, Gemini CLI, Mistral Vibe, altre CLI e **Ambiente isolato** richiedono una decisione distinta. |
 | Test richiesti | Verifiche sintetiche di IPC, percorso, ambiente, opzione assente e confinamento delle scritture. Per ogni combinazione dichiarata compatibile, provare avvio, login, salvataggio, ripresa e un comando figlio della CLI. Per Codex verificare anche la sua sandbox interna. Usare credenziali fittizie nelle automazioni e registrare piattaforme e flussi ancora da verificare. |
 | Documentazione | Aggiornare README, manuali IT/EN, quick start, modello di sicurezza, mappa e piano con percorsi, prerequisiti, compatibilità verificata e limiti. |
-| Stato | Pianificata il 2 dicembre 2026 su richiesta di Glauco. L’avvio segue la chiusura verificata di M45 e una richiesta separata. |
+| Stato | Pianificata il 2 dicembre 2026 su richiesta di Glauco. L’avvio segue la chiusura verificata di C45 e una richiesta separata. |
 
 ##### Da pianificare — isolamento più stretto su Windows
 
@@ -1360,7 +1360,9 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - [x] Release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0) pubblicata il 28 novembre 2026 alle 16:16 UTC, non in bozza. Nessun branch `milestone/44-*` resta sul remoto.
 - [x] Glauco ha confermato il 30 novembre 2026 che i temporanei di C44 sono già puliti.
 
-#### 4.42 Verifiche e checklist M45
+#### 4.42 Verifiche e checklist C45
+
+**Ambito e limiti.** Il profilo applica i permessi di scrittura alla cartella selezionata e lascia accessibile la rete. Se un altro processo sposta un file fuori dalla cartella durante la sessione, il file può conservare l’ACE ereditata fino alla chiusura. L’helper portabile con nome già presente e hash diverso può bloccare l’apertura. `.plancia-tmp` può rimanere nella cartella del progetto. Le prove con Codex e Pi fanno parte di [M46](#m46--codex-e-pi-nelle-sessioni-protette). [Manuale italiano](ISTRUZIONI.md#31-profili-di-progetto-su-macos)
 
 - [x] Verificati `main` remoto, branch M45 e checkpoint `milestone/C44`. Il codice applicativo candidato alla revisione è quello di `60af1b9768c1da2240456a40a612f76290ddca02`.
 - [x] Su Windows x64 con account standard, `npm test` ha superato 668 test in 71 file, inclusi i casi nativi del launcher e 46 casi di quoting per ciascuno di Windows PowerShell 5.1 e PowerShell 7. Cinque test legati a link o permessi Unix sono stati saltati su Windows.
@@ -1368,7 +1370,8 @@ Glauco ha riferito che la prima correzione provata con `npm run dev` funziona co
 - [x] Costruiti installer NSIS per utente e portabile candidati Windows x64 0.5.0, senza firma, e verificati i relativi SHA-256. `mt.exe` ha confermato `asInvoker` e `uiAccess=false` nel manifesto UAC dell’installer candidato. Fuse di release verificati nello scompattato e nel portabile.
 - [x] Smoke di avvio e chiusura di ConPTY riusciti sullo scompattato e sul portabile candidati con profili sintetici. La prova di Glauco sullo scompattato riguarda il profilo di scrittura.
 - [ ] Prova dell’installer su un profilo Windows separato e verifica dei pacchetti finali. Le CLI vere saranno verificate in M46.
-- [ ] Prima approvazione esplicita sul commit locale con voce `M45`. Poi passaggio a `C45` e seconda approvazione sul nuovo commit.
+- [x] Prima approvazione esplicita di Glauco il 2 dicembre 2026 sul commit `a673dfb25824bf4df57479382676c37310dbc489` con voce `M45`. Riepilogo, esiti, limiti, versione e checkpoint registrati con la voce `C45`.
+- [ ] Seconda approvazione esplicita sul commit con voce `C45`.
 - [ ] Merge, verifica di `main` remoto, pacchetti finali, checkpoint `milestone/C45`, tag di versione e release Windows 0.5.0 secondo la procedura di chiusura.
 - [ ] Rimozione del branch e conferma separata per eventuali temporanei.
 
@@ -1380,9 +1383,9 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Current work — 30 November 2026:** M45 started on `milestone/45-windows-session-isolation` from `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. Development version **0.5.0**. The entry stays `M45`. The C44 closeout is recorded in this start. Detail in 2.2 and 4.41.
+**Current work — 2 December 2026.** [C45](#c45--project-session-isolation-on-windows) received first approval for **Project-only writes** on Windows x64 in **0.5.0**. The closing commit on `milestone/45-windows-session-isolation` is submitted for second approval. [Checks and remaining steps](#442-c45-checks-and-checklist)
 
-**Latest published milestone.** [C44 — Project session isolation](#c44--project-session-isolation) is published: tags `milestone/C44` and `v0.4.0` at `163507faffd8d88942f5d9b895753bcfaeabf8d7`, macOS ARM64 release. [M45](#m45--project-session-isolation-on-windows) is started and is not yet `C45`.
+**Latest published milestone.** [C44 — Project session isolation](#c44--project-session-isolation) is published: tags `milestone/C44` and `v0.4.0` at `163507faffd8d88942f5d9b895753bcfaeabf8d7`, macOS ARM64 release.
 
 **Application work completed — 26 November 2026.** Approved commit `c2537da020a67408e620a32944d0487e2a1c3267` was fast-forward merged into `main`. The annotated `v0.3.20` tag and stable release were published and verified. The application branch was removed locally and on GitHub. This closeout on `patch/0.3.20-release-docs` updates the 0.3.20 documentation. Details in 1.8 and 4.40. [Release 0.3.20](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.20)
 
@@ -1424,7 +1427,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [2.1 Planned security milestones](#21-planned-security-milestones)
 - [2.2 Execution plan: functional fixes first](#22-execution-plan-functional-fixes-first)
   - [C44 — Project session isolation](#c44--project-session-isolation)
-  - [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows)
+  - [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows)
   - [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions)
   - [To be planned — stricter isolation on Windows](#to-be-planned--stricter-isolation-on-windows)
 - [2.3 Proposals and remaining work](#23-proposals-and-remaining-work)
@@ -1461,7 +1464,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [4.36 xterm runtime](#436-xterm-runtime--23-november-2026)
 - [4.37 Dependabot PR review](#437-dependabot-pr-review--24-november-2026)
 - [4.41 C44 checklist](#441-c44-checklist)
-- [4.42 M45 checks and checklist](#442-m45-checks-and-checklist)
+- [4.42 C45 checks and checklist](#442-c45-checks-and-checklist)
 - [5. Versions, CI and distribution](#5-versions-ci-and-distribution)
 
 ### 1. Baseline and current work
@@ -1759,7 +1762,7 @@ This patch uses `patch/0.3.1-security-roadmap`, from main `d954c2eaee23276d5c5ba
 
 Reordering requested by Glauco on 18 November 2026 after testing 0.3.8 on Windows and macOS. M18 keeps its number, planned branch and scope because it completes C27. The three new defects and other usability problems follow; configuration, packaging and repository maintenance move to the end. Completed entries and their tags do not change. Other open work becomes M28–M43, without reusing historical checkpoint numbers.
 
-**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → M45 started → M46 planned.
+**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → C45 in second review → M46 planned.
 
 **Decision of 21 November 2026.** At Glauco's request, M39 (formerly M16/PC-07) is removed from the execution plan: security and maintenance configuration will be reconsidered together for all his repositories, using one common standard. The need remains valid, but no new local proposal or milestone is opened. No GitHub setting is changed; no C39 branch or checkpoint is planned. Other milestones retain their numbers. Glauco's subsequent request in the same session combines M40–M43 and brings them forward before M32 on the current branch: M40 follows C33, M32 follows the future C40 checkpoint.
 
@@ -1778,7 +1781,7 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | 8 | C36, formerly M36 — Confirm multiline paste and drop | M19 | PC-12 | `v0.3.15` |
 | 9 | C37, formerly unified M37 — Configurable limits and macOS installation (M38 absorbed) | M20/M24 | PC-14/PC-18 | `v0.3.16` published |
 | 10 | [C44 — Project session isolation](#c44--project-session-isolation) | M44 | macOS ARM64 | `v0.4.0` confirmed |
-| 11 | [M45 — Project session isolation on Windows](#m45--project-session-isolation-on-windows) | From C44 | Windows x64 | `0.5.0` in development |
+| 11 | [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows) | From C44 | Windows x64 | `0.5.0` candidate |
 | 12 | [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions) | From C45 | Windows x64 and macOS ARM64 | `0.6.0` proposed |
 
 | Field | C18, formerly M18 — DevTools and demo only outside the package |
@@ -1983,18 +1986,18 @@ The earlier documentation reordering started no implementation. In a subsequent 
 
 **Documentation.** Update README, the IT/EN manuals, and the quick start with the selection, available tools, prerequisites, and errors. Update `SECURITY_MODEL.md`, `MAP.md`, and `AGENTS.md` with the verified boundaries, limitations, components, and applicable operating rules. Record results and limitations in `PLAN.md` using the closure checklist.
 
-##### M45 — Project session isolation on Windows
+##### C45 — Project session isolation on Windows
 
 | Field | Plan |
 | --- | --- |
-| Number and goal | M45 — **Project-only writes** on Windows x64: restricted token, session SID, an ACE on the chosen folder and a Job. **Isolated environment** is not part of this milestone. |
+| Number and goal | C45, formerly M45 — **Project-only writes** on Windows x64 with a restricted token, a session SID, an ACE on the chosen folder, and a Job Object for shell processes. |
 | Dependency and branch | Verified remote `milestone/C44` checkpoint. Branch `milestone/45-windows-session-isolation` from `main` `2777dfd8d7122a3c4e729adf10881c386a34de4a`. |
-| Checkpoint and version | Planned `milestone/C45`. Development version **0.5.0**, increment `+0.1.0`. No release until project-write is verified. Isolated environment is not in 0.5.0. |
+| Checkpoint and version | Checkpoint `milestone/C45` and Windows x64 release **0.5.0** planned after second approval and closure checks. Minor increment `+0.1.0`. |
 | Tasks | Plan v2 of 30 November 2026. Batch 0: Windows boot reads CurrentBuild and UBR. Project-write is offered only when that read finishes in time, with the helper and the manifest. It does not read `processmodel.dll`, WSL or Docker. The read stays in main and is not sent to the window. `timedOut` distinguishes the 1.5 s deadline from a host that was read. If `reg.exe` fails or does not return the build, the profile is not offered, the same as when the time runs out. `scripts/smoke-windows-isolation.test.ts` is part of `npm test`. Batch 1 adds `native/win-launch/plancia-win-launch.c`: a `WRITE_RESTRICTED` token, a synthetic SID, the logon SID and a job without breakaway. `package-windows.yml` compiles it in the install step and stays `workflow_dispatch`. Batch 1b, local and not yet checked as a standard user, only the portable build copies the helper to `%LOCALAPPDATA%\Plancia Comandi\helpers`; the session writes in the chosen folder and adds one inheritable ACE for the session SID without replacing the DACL, and offers **Project-only writes** in **New session**. A blocked helper does not open a Standard session. Networking stays open. The scan of the chosen folder rejects hard links and junctions before the grant. A green CI run has administrator rights and does not replace the manual check in the manuals. libuv's job is not the boundary: Node has no job without breakaway, and libuv's job lets descendants leave, so a helper compiled in CI is required. Batch 1: write-restricted token, synthetic SID, ACL and Job Object, native helper from a CI prebuild, writes in the chosen folder, rejection of `nlink>1` and reparse points before the grant, `TEMP`/`TMP` in `.plancia-tmp` inside that folder; networking stays open and is disclosed. Glauco’s decision of 30 November 2026, 15:03: M45 contains only folder protection, that is the restricted token, the session SID, the ACE on the chosen folder and the Job. MXC ProcessContainer and the Docker isolated environment are outside M45 and outside 0.5.0. The open questions are in the unnumbered “To be planned” entry. Batch 4: IT/EN documentation of the verified boundaries. Run `46420634702` on `80c1271e` passed the geometry step: the correction works; that log does not confirm the cause. Decision of 30 November 2026, 13:31: the project copy is dropped. The session writes directly in the chosen folder; the session SID’s ACE is only there and `release` removes it with the same verified helper. Startup clears only registry folders whose real path still matches. The scan runs before the grant and does not follow junctions. The installed app starts the helper from its resources after the SHA-256 check; only the portable build copies it to `%LOCALAPPDATA%\Plancia Comandi\helpers` with a protected DACL. This is an intermediate state and must not be released. Merging starts no workflow: `package-windows.yml` and `package-macos.yml` stay `workflow_dispatch`, and there is no Pages workflow. R10, R11 and R12 were open in that intermediate state: a same-name helper with a different hash remains `helper-blocked` and old executables are not deleted; the installer UAC manifest has not been checked with `mt.exe`; `.plancia-tmp` inside the user’s project is not in that project’s gitignore and is not cleaned up. In development the repository directory is not treated as the install directory. |
-| Acceptance criteria | M45 delivers only writes in the chosen folder. Isolated environment is not part of M45. The M44 write boundaries also apply to child processes. Standard sessions remain available. The `conptyHost` and orphan smokes are not relaxed. |
+| Acceptance criteria | The write boundary around the chosen folder applies to the shell and its child processes. Standard sessions are available. The `conptyHost` and orphan-process smokes check shutdown and cleanup. |
 | Required tests | On the `windows-2025` runner, when the batch allows it: denied writes, junctions, symlinks, hard links, children, pipes, Job and ConPTY. Existing smokes stay unchanged. `package-windows.yml` remains `workflow_dispatch`. |
 | Documentation | README, IT/EN manuals, quick start, security model, map, operating rules, and plan. Do not announce 0.5.0 as a published release. |
-| Status | `M45`, started on 30 November 2026 with Glauco's direct approval. On 30 November 2026, at 15:03, Glauco limited M45 to folder protection. MXC and Docker are in the unnumbered entry below. Local results and closure steps are in [4.42](#442-m45-checks-and-checklist). |
+| Status | Glauco approved commit `a673dfb25824bf4df57479382676c37310dbc489` on 2 December 2026. This local update renames the entry to `C45`. Results, limitations, and second review are in [4.42](#442-c45-checks-and-checklist). |
 
 ##### M46 — Codex and Pi in protected sessions
 
@@ -2008,7 +2011,7 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | Scope | Codex CLI and Pi in **Project-only writes**. Claude Code, Gemini CLI, Mistral Vibe, other CLIs, and **Isolated environment** require a separate decision. |
 | Required tests | Synthetic checks for IPC, paths, environment, an omitted option, and the write boundary. On every combination declared compatible, check launch, sign-in, state persistence and resume, and a CLI child command. For Codex, also verify its internal sandbox. Use synthetic credentials in automation and record which platforms and flows still need verification. |
 | Documentation | Update the README, IT/EN manuals, quick start, security model, map, and plan with paths, prerequisites, verified compatibility, and limits. |
-| Status | Planned on 2 December 2026 at Glauco’s request. Work begins after verified M45 closure and a separate request. |
+| Status | Planned on 2 December 2026 at Glauco’s request. Work begins after verified C45 closure and a separate request. |
 
 ##### To be planned — stricter isolation on Windows
 
@@ -2738,7 +2741,9 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - [x] Release [v0.4.0](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.4.0) published on 28 November 2026 at 16:16 UTC, not a draft. No `milestone/44-*` branch remains on the remote.
 - [x] On 30 November 2026 Glauco confirmed that the C44 temporary files are already cleaned up.
 
-#### 4.42 M45 checks and checklist
+#### 4.42 C45 checks and checklist
+
+**Scope and limits.** The profile applies write permissions to the selected folder and allows network access. A file moved outside by another process during the session can retain its inherited ACE until the session closes. An existing portable helper with the same name and a different hash can block startup. `.plancia-tmp` can remain in the project folder. Codex and Pi compatibility checks are part of [M46](#m46--codex-and-pi-in-protected-sessions). [English manual](INSTRUCTIONS.md#31-project-profiles-on-macos)
 
 - [x] Verified remote `main`, the M45 branch, and the `milestone/C44` checkpoint. The application code submitted for review is from `60af1b9768c1da2240456a40a612f76290ddca02`.
 - [x] On Windows x64 as a standard user, `npm test` passed 668 tests in 71 files, including the native launcher cases and 46 quoting cases each for Windows PowerShell 5.1 and PowerShell 7. Five Unix link or permission tests were skipped on Windows.
@@ -2746,7 +2751,8 @@ Glauco reported that the first fix tested with `npm run dev` works correctly. In
 - [x] Built the unsigned Windows x64 0.5.0 candidate per-user NSIS installer and portable executable, and verified their SHA-256 checksums. `mt.exe` confirmed `asInvoker` and `uiAccess=false` in the candidate installer’s UAC manifest. Verified release fuses in the unpacked and portable candidates.
 - [x] Startup and ConPTY cleanup smokes passed on the unpacked and portable candidates with synthetic profiles. Glauco’s unpacked test covers the write profile.
 - [ ] Exercise the installer under a separate Windows profile and verify the final packages. Real CLI checks move to M46.
-- [ ] First explicit approval of the local commit with the `M45` entry. Then rename it to `C45` and obtain a second approval on the new commit.
+- [x] First explicit approval from Glauco on 2 December 2026 for commit `a673dfb25824bf4df57479382676c37310dbc489` with the `M45` entry. Recorded the summary, results, limitations, version, and checkpoint under `C45`.
+- [ ] Second explicit approval of the commit with the `C45` entry.
 - [ ] Merge, remote `main` verification, final packages, `milestone/C45` checkpoint, version tag, and Windows 0.5.0 release under the closure procedure.
 - [ ] Branch removal and separate confirmation for any temporary files.
 
