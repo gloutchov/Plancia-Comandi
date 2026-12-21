@@ -78,6 +78,9 @@ h2 { margin-bottom: 20px; font-size: clamp(2rem, 3.7vw, 3.1rem); letter-spacing:
 .section-heading > p:not(.eyebrow), .split-heading > p { margin: 0; color: var(--muted); font-size: 1.06rem; line-height: 1.8; }
 .split-heading { display: grid; grid-template-columns: 1.1fr 1fr; align-items: end; gap: 70px; max-width: none; }
 .split-heading h2 { margin-bottom: 0; }
+.news-section { background: var(--soft); }
+.news-layout { align-items: start; }
+.news-layout article p { max-width: 62ch; margin-bottom: 8px; color: var(--muted); line-height: 1.75; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 54px; }
 .steps article { padding-top: 24px; border-top: 1px solid var(--line); }
 .step-number { display: block; margin-bottom: 24px; color: var(--teal); font: 500 .88rem ui-monospace, monospace; }
@@ -159,7 +162,8 @@ pre { overflow-x: auto; padding: 24px; border: 1px solid var(--line); border-rad
 @media (max-width: 540px) {
   .site-header { padding: 10px 16px 4px; }
   .site-header .brand span { display: none; }
-  .site-header nav { justify-content: space-between; gap: 10px; font-size: .8rem; }
+  .site-header nav { flex-wrap: wrap; justify-content: center; gap: 0 8px; font-size: .8rem; }
+  .site-header nav a { white-space: nowrap; }
   .header-actions { gap: 7px; }
   .gallery-tabs { border-radius: 15px; }
   .gallery-tabs button { padding-inline: 12px; font-size: .8rem; }
