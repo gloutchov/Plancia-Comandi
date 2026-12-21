@@ -128,6 +128,7 @@ export class SessionManager {
       shells: ShellChoice[]
       home: string
       notify: (title: string, body: string, sessionId: string) => void
+      onSessionLifecycleChanged?: () => void
       maxWriteChars: number
       statusPatternLimits: StatusPatternLimits
       childPollingLimits: ChildPollingLimits
@@ -172,6 +173,7 @@ export class SessionManager {
       session.screen?.dispose()
     }
     this.sessions.clear()
+    this.deps.onSessionLifecycleChanged?.()
   }
 
   list(): SessionInfo[] {
@@ -179,6 +181,13 @@ export class SessionManager {
       const session = this.sessions.get(id)
       return session ? [this.toInfo(session)] : []
     })
+  }
+
+  hasRunningSessions(): boolean {
+    for (const session of this.sessions.values()) {
+      if (!session.exited && session.pid !== null) return true
+    }
+    return false
   }
 
   ptyAvailable(): boolean {
@@ -404,7 +413,7 @@ export class SessionManager {
     this.order.push(id)
     this.deps.settings.update({ lastShellId: shell.id, lastCwd: cwd })
     this.push()
-    this.childPoller.sync()
+    this.syncSessionLifecycle()
     return { ok: true, session: this.toInfo(session) }
   }
 
@@ -457,7 +466,7 @@ export class SessionManager {
       return session.protectedClosed
     }
     session.closing = true
-    this.childPoller.sync()
+    this.syncSessionLifecycle()
     const pty = session.pty
     // IPty.pid is the console shell: WindowsTerminal copies the agent's innerPid into pid.
     void closeShellTree(process.platform, session.pid ?? pty.pid, () => {
@@ -531,7 +540,7 @@ export class SessionManager {
     session.hasActiveChild = false
     session.pid = null
     this.releaseProtected(session)
-    this.childPoller.sync()
+    this.syncSessionLifecycle()
     if (session.closing) this.remove(session.id)
     else this.push()
   }
@@ -544,7 +553,7 @@ export class SessionManager {
     session.screen?.dispose()
     this.sessions.delete(id)
     this.order = this.order.filter((item) => item !== id)
-    this.childPoller.sync()
+    this.syncSessionLifecycle()
     this.push()
   }
 
@@ -648,6 +657,11 @@ export class SessionManager {
   private displayName(session: LiveSession): string {
     if (!session.autoName) return session.name
     return translate(this.deps.settings.data.locale, 'defaultSession', { n: session.index })
+  }
+
+  private syncSessionLifecycle(): void {
+    this.childPoller.sync()
+    this.deps.onSessionLifecycleChanged?.()
   }
 
   private liveSessions(): LiveSession[] {

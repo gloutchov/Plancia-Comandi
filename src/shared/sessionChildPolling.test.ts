@@ -73,6 +73,29 @@ function create() {
   return result.session.id
 }
 
+it('tracks running sessions without a window and excludes retained output from an exited shell', async () => {
+  deps.getWindow = () => null
+  const onSessionLifecycleChanged = vi.fn(() => manager.hasRunningSessions())
+  deps.onSessionLifecycleChanged = onSessionLifecycleChanged
+
+  expect(manager.hasRunningSessions()).toBe(false)
+  vi.mocked(pty.spawn).mockImplementationOnce(() => { throw new Error('Synthetic spawn failure') })
+  expect(manager.create({ cwd: root })).toEqual({ ok: false, error: 'pty-spawn-failed' })
+  expect(onSessionLifecycleChanged).not.toHaveBeenCalled()
+
+  const first = create()
+  const second = create()
+  expect(onSessionLifecycleChanged).toHaveLastReturnedWith(true)
+  exits[0]({ exitCode: 0 })
+  expect(onSessionLifecycleChanged).toHaveLastReturnedWith(true)
+  expect(manager.list()).toContainEqual(expect.objectContaining({ id: first, phase: 'exited' }))
+
+  manager.close(second)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(onSessionLifecycleChanged).toHaveLastReturnedWith(false)
+  expect(manager.list().map(session => session.id)).toEqual([first])
+})
+
 describe('session process detection integration', () => {
   function configure(overrides: Partial<SessionLimits>) {
     manager.dispose()

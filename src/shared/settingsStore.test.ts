@@ -36,6 +36,18 @@ describe('bounded preference storage', () => {
     expect(fs.existsSync(file())).toBe(false)
   })
 
+  it('loads older or invalid Caffeine settings as disabled and persists explicit choices', () => {
+    put('{"theme":"dark"}')
+    const older = store()
+    expect(older.data.caffeine).toBe(false)
+    older.update({ caffeine: true })
+    expect(store().data).toMatchObject({ caffeine: true, theme: 'dark' })
+    store().update({ caffeine: false })
+    expect(store().data.caffeine).toBe(false)
+    put('{"caffeine":"true"}')
+    expect(store().data.caffeine).toBe(false)
+  })
+
   it('persists and reloads language, theme, status and last directory atomically', () => {
     const s = store()
     s.update({ locale: 'en', theme: 'dark', status: { quietTimeoutMs: 9876 }, lastCwd: root })

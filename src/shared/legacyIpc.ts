@@ -69,6 +69,7 @@ const SETTINGS_KEYS = new Set([
   'locale',
   'layout',
   'fontSize',
+  'caffeine',
   'notifyDesktop',
   'notifyBadge',
   'showReasons',
@@ -208,6 +209,10 @@ function settingsPatch(value: unknown): SettingsPatch | null {
   if ('fontSize' in value) {
     if (typeof value.fontSize !== 'number' || !Number.isFinite(value.fontSize)) return null
     patch.fontSize = value.fontSize
+  }
+  if ('caffeine' in value) {
+    if (typeof value.caffeine !== 'boolean') return null
+    patch.caffeine = value.caffeine
   }
   if ('notifyDesktop' in value) {
     if (typeof value.notifyDesktop !== 'boolean') return null

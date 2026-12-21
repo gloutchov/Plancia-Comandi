@@ -1,6 +1,6 @@
 # User manual — Plancia Comandi
 
-This manual describes Plancia Comandi **0.5.1** in development (Electron 45.5.0 and Fit 0.11), a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
+This manual describes Plancia Comandi **0.6.0** in development (Electron 45.5.0 and Fit 0.11), a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
 
 C14 adds quoting specific to fish sessions; the personal test and 17 native fish 4.9.3 comparisons passed. Release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) with Electron 45.3.2 is published with unsigned Windows x64 installer/portable and macOS ARM64 DMG/ZIP packages and SHA-256. C13 fixes PowerShell quoting for paths containing Unicode apostrophes. The required native comparison passed on Windows PowerShell 5.1.26100.33648 and PowerShell 7.6.9, 46 cases per engine; controls and the settings format are unchanged.
 
@@ -200,6 +200,8 @@ A tiled but inactive session may still generate alerts. Its dot clears when you 
 
 Open **Settings**: changes apply and save immediately. **Terminal size** ranges from 11 to 22, initially 14. **Show why the status was chosen** adds the reason below sessions; the indicator tooltip helps explain the selected rule. **Reset timings** resets only detection parameters, including patterns, rather than every preference.
 
+In **Settings → Power**, turn on **Caffeine mode**. The preference is off by default and your choice is saved. Plancia asks the system to prevent automatic sleep while at least one session is running, including when the terminal is idle or the window is hidden. Turn the option off to release the blocker immediately. The blocker also releases when you close the last running session, when its shell exits or when you quit the app. The display can turn off. Manual sleep and system power policies take precedence.
+
 The central user preferences file is `settings.json` in the directory Electron returns as `userData`. Use **Open the configuration file** to find the actual path. Usual locations are:
 
 | OS | Usual path |
@@ -208,7 +210,7 @@ The central user preferences file is `settings.json` in the directory Electron r
 | Windows | `%APPDATA%/Plancia Comandi/settings.json` |
 | Linux | `$XDG_CONFIG_HOME/Plancia Comandi/settings.json`, otherwise `~/.config/Plancia Comandi/settings.json` |
 
-Saved fields are `theme`, `locale`, `layout`, `fontSize`, `notifyDesktop`, `notifyBadge`, `showReasons`, `lastShellId`, `lastCwd` and `status`. Initial theme `system`, language derived from the system (`it` or `en`), layout `single`, both alerts enabled, reasons hidden. `layout` accepts `single`, `split`, `stack` or `grid`; an unknown value falls back to `single`. The last shell and folder are reused for new sessions; an unavailable shell identifier falls back to the first detected choice. Unix shells start as login shells (`-l`); the initial Windows choice is Windows PowerShell with `-NoLogo`.
+Saved fields are `theme`, `locale`, `layout`, `fontSize`, `caffeine`, `notifyDesktop`, `notifyBadge`, `showReasons`, `lastShellId`, `lastCwd` and `status`. Initial theme `system`, language derived from the system (`it` or `en`), layout `single`, both alerts enabled, reasons hidden. `layout` accepts `single`, `split`, `stack` or `grid`; an unknown value falls back to `single`. The last shell and folder are reused for new sessions; an unavailable shell identifier falls back to the first detected choice. Unix shells start as login shells (`-l`); the initial Windows choice is Windows PowerShell with `-NoLogo`.
 
 **Preference recovery from version 0.3.6**
 

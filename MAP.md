@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.5.1**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
+Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.6.0**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
 
 **Sommario**
 
@@ -40,6 +40,7 @@ Plancia-Comandi/
 |-- native/win-launch/plancia-win-launch.c  Token WRITE_RESTRICTED e Job senza breakaway; la sessione scrive nella cartella scelta, lo smoke non è pacchettizzato
 |-- electron/
 |   |-- main.ts                      Finestra, lifecycle, IPC, CSP, notifiche, demo
+|   |-- caffeine.ts                  Blocco dello standby automatico legato alle sessioni
 |   |-- permissions.ts              Negazione di controlli e richieste Chromium
 |   |-- legacyIpc.ts                 Registrazione dei canali IPC precedenti a M1
 |   |-- preload.ts                   Bridge API dedicato al renderer
@@ -109,6 +110,7 @@ Plancia-Comandi/
 |       |-- developmentOptions.test.ts Matrice sviluppo/pacchetto e alias
 |       |-- startupFailure.test.ts   Lingue, privacy e uscita anche dopo errori degli effetti
 |       |-- appConfig.test.ts        Test della configurazione, default e budget childPolling
+|       |-- caffeine.test.ts         Blocco singolo, rilascio e uscita
 |       |-- childPolling.test.ts     Timer finti: nessuna sessione, intervalli, backoff e annullamento
 |       |-- children.test.ts         Adapter con comandi simulati, errori, parsing e AbortSignal
 |       |-- sessionChildPolling.test.ts  PTY simulate, avviso, recupero e ciclo di vita
@@ -349,7 +351,7 @@ release/                          Pacchetti generati; ignorati da Git
 
 ## English
 
-This map describes Plancia Comandi **0.5.1** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
+This map describes Plancia Comandi **0.6.0** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
 
 **Contents**
 
@@ -387,6 +389,7 @@ Plancia-Comandi/
 |-- native/win-launch/plancia-win-launch.c  WRITE_RESTRICTED token and a job without breakaway; the session writes in the chosen folder, and the smoke exe is not packaged
 |-- electron/
 |   |-- main.ts                      Window, lifecycle, IPC, CSP, notifications, demo
+|   |-- caffeine.ts                  Automatic sleep blocker tied to running sessions
 |   |-- permissions.ts              Denies Chromium permission checks and requests
 |   |-- legacyIpc.ts                 Registration of the IPC channels that predate M1
 |   |-- preload.ts                   Dedicated renderer API bridge
@@ -456,6 +459,7 @@ Plancia-Comandi/
 |       |-- developmentOptions.test.ts Development/package matrix and aliases
 |       |-- startupFailure.test.ts   Locales, privacy and exit after effect failures
 |       |-- appConfig.test.ts        Configuration, default and childPolling budget tests
+|       |-- caffeine.test.ts         Single blocker, release and shutdown
 |       |-- childPolling.test.ts     Fake timers: no sessions, intervals, backoff and cancellation
 |       |-- children.test.ts         Mock commands, errors, parsing and AbortSignal
 |       |-- sessionChildPolling.test.ts  Fake PTYs, warning, recovery and lifecycle

@@ -8,7 +8,7 @@ C33, release **0.3.13**, unifica nome **Plancia Comandi**, risorsa icona Windows
 
 Dalla release 0.3.11 puoi scorrere la cronologia disponibile con rotella/trackpad o trascinando la barra, anche in vista Una. Non serve cambiare vista. Una CLI a schermo intero può usare un buffer alternativo senza cronologia: usa i suoi comandi di scorrimento.
 
-Questa guida porta dal checkout al primo terminale nei sorgenti di Plancia Comandi **0.5.1** (Electron 45.5.0 e Fit 0.11). I pacchetti pubblicati 0.4.0 sono per macOS Apple Silicon. L’installer e il portabile per Windows x64 sono nella release 0.5.0. Entrambe le release includono i checksum SHA-256. La release 0.3.19 corregge l’identità e la risorsa icona del pulsante Windows; proprietà native, icone e pacchetti sono verificati. I collegamenti personali già fissati possono conservare l’icona precedente. I pacchetti sono privi di firma di distribuzione e i pacchetti macOS sono privi di notarizzazione. Per installare i prerequisiti segui prima il capitolo [Installazione](ISTRUZIONI.md#2-installazione).
+Questa guida porta dal checkout al primo terminale nei sorgenti di Plancia Comandi **0.6.0** (Electron 45.5.0 e Fit 0.11). I pacchetti pubblicati 0.4.0 sono per macOS Apple Silicon. L’installer e il portabile per Windows x64 sono nella release 0.5.0. Entrambe le release includono i checksum SHA-256. La release 0.3.19 corregge l’identità e la risorsa icona del pulsante Windows; proprietà native, icone e pacchetti sono verificati. I collegamenti personali già fissati possono conservare l’icona precedente. I pacchetti sono privi di firma di distribuzione e i pacchetti macOS sono privi di notarizzazione. Per installare i prerequisiti segui prima il capitolo [Installazione](ISTRUZIONI.md#2-installazione).
 
 Dalla release 0.3.12, su macOS puoi spostare la finestra prendendola dal titolo della sessione o dagli spazi liberi della barra superiore, oltre che dal blocco del logo. I pulsanti delle viste e del menu laterale restano cliccabili; terminali, selezioni e finestre di dialogo non trascinano la finestra. Esci dallo schermo intero nativo prima di spostarla. Su Windows resta disponibile la barra del titolo del sistema. I menu seguono subito la lingua IT/EN scelta nell’app; i contenuti di Servizi e i dialoghi di macOS restano gestiti dal sistema. Il menu Vista offre zoom e schermo intero; Reload, Force Reload e Toggle Developer Tools e le relative scorciatoie del menu sono assenti anche durante `npm run dev`.
 
@@ -57,6 +57,8 @@ Nei sorgenti 0.3.14, se compare **Rilevamento dei processi non disponibile**, pu
 
 In **Impostazioni** scegli lingua, tema, corpo del terminale e avvisi; le preferenze sono salvate automaticamente. Usa la matita o il doppio clic sul nome per rinominare una sessione.
 
+Per tenere il computer attivo mentre una sessione è in esecuzione, scegli **Impostazioni → Energia → Modalità Caffeine**. Lo schermo può spegnersi.
+
 Per chiuderla premi **×** nella sua riga. L'app chiede conferma se la considera al lavoro o in attesa di un'azione. Termina e salva il lavoro prima di uscire dall'app: le sessioni non vengono ripristinate e l'uscita completa non ha una conferma generale per tutte le sessioni.
 
 Per errori del modulo terminale su macOS, ripeti prima `npm ci`; se serve compilare, prepara gli strumenti nativi e usa `npm run rebuild`. Su Linux usa `npm run rebuild`, poi riavvia. Su Windows, se il terminale non parte, ripeti `npm ci`. Approfondimenti nel [manuale](ISTRUZIONI.md) e nel [modello di sicurezza](SECURITY_MODEL.md).
@@ -77,7 +79,7 @@ C33, release **0.3.13**, unifies the **Plancia Comandi** name, Windows icon reso
 
 From release 0.3.11, scroll available history with the wheel/trackpad or by dragging the bar, including in One. No layout change is needed. A full-screen CLI may use an alternate buffer without history: use its own scrolling commands.
 
-This guide takes you from the checkout to your first terminal in Plancia Comandi **0.5.1** source (Electron 45.5.0 and Fit 0.11). The published 0.4.0 packages are for Apple Silicon macOS. The Windows x64 installer and portable package are in release 0.5.0. Both releases include SHA-256 checksums. Release 0.3.19 fixes the Windows button identity and icon resource; native properties, icons and packages are verified. Existing personal pinned shortcuts can retain the previous icon. The packages lack distribution signatures and the macOS packages are unnotarized. Install prerequisites first by following the [Installation](INSTRUCTIONS.md#2-installation) chapter.
+This guide takes you from the checkout to your first terminal in Plancia Comandi **0.6.0** source (Electron 45.5.0 and Fit 0.11). The published 0.4.0 packages are for Apple Silicon macOS. The Windows x64 installer and portable package are in release 0.5.0. Both releases include SHA-256 checksums. Release 0.3.19 fixes the Windows button identity and icon resource; native properties, icons and packages are verified. Existing personal pinned shortcuts can retain the previous icon. The packages lack distribution signatures and the macOS packages are unnotarized. Install prerequisites first by following the [Installation](INSTRUCTIONS.md#2-installation) chapter.
 
 From release 0.3.12, on macOS move the window by the session title or free space in the top bar, as well as the logo area. View and sidebar-menu buttons remain clickable; terminals, selections and dialogs do not drag the window. Leave native full screen before moving it. Windows retains its system title bar. Menus immediately follow the IT/EN language chosen in the app; Services contents and macOS dialogs remain managed by the system. The View menu offers zoom and full screen; Reload, Force Reload and Toggle Developer Tools and their menu shortcuts are absent even during `npm run dev`.
 
@@ -125,6 +127,8 @@ Pasting or dropping text with a line break, including a trailing one, requires *
 In 0.3.14 source, if **Process detection unavailable** appears, keep using the terminals: other status signals remain active. Detection retries automatically with increasing waits up to 60 seconds under default settings; a valid response clears the warning. Sessions do not need reopening.
 
 In **Settings**, choose language, theme, terminal size and alerts; preferences are saved automatically. Use the pencil or double-click a session name to rename it.
+
+To keep the computer awake while a session is running, choose **Settings → Power → Caffeine mode**. The display can turn off.
 
 To close a session, click **×** in its row. The app asks for confirmation when it considers it working or waiting for action. Finish and save your work before quitting the app: sessions are not restored and a full quit has no general confirmation for all sessions.
 

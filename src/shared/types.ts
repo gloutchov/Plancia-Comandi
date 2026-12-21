@@ -65,6 +65,7 @@ export interface AppSettings {
   locale: Locale
   layout: LayoutMode
   fontSize: number
+  caffeine: boolean
   notifyDesktop: boolean
   notifyBadge: boolean
   showReasons: boolean

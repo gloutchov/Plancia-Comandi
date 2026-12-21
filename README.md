@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.5.1 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.4.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Sorgenti 0.6.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.4.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -96,6 +96,8 @@ npm run dev
 ### 3. Impostazioni
 
 Apri **Impostazioni** per lingua, tema, corpo del terminale, avvisi e tempi del rilevamento. Le modifiche effettuate nell'interfaccia si applicano subito e restano sul computer in `settings.json`, nella cartella dati dell'app. **Apri il file di configurazione** mostra il file nel gestore dei file; dopo una modifica manuale riavvia l'app.
+
+In **Impostazioni → Energia**, attiva **Modalità Caffeine** per evitare lo standby automatico mentre una sessione è in esecuzione. Lo schermo può spegnersi e la sospensione automatica torna disponibile quando termina l’ultima sessione.
 
 Dalla versione 0.3.6, un avviso indica recupero delle preferenze o modifiche non salvate. I file `.bak` e i log locali sono descritti nel [manuale](ISTRUZIONI.md#6-configurazione); chiudi l’app prima di recuperare o modificare manualmente il JSON.
 
@@ -218,7 +220,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.5.1 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.4.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Source 0.6.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.4.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -298,6 +300,8 @@ npm run dev
 ### 3. Settings
 
 Open **Settings** for language, theme, terminal size, alerts and detection timings. Interface changes apply immediately and remain on this computer in `settings.json`, in the app's data directory. **Open the configuration file** reveals the file in the file manager; restart the app after editing it manually.
+
+In **Settings → Power**, enable **Caffeine mode** to prevent automatic sleep while a session is running. The display can turn off and automatic sleep is available again when the last session exits.
 
 From version 0.3.6, a warning reports preference recovery or unsaved changes. Backups and local logs are described in the [manual](INSTRUCTIONS.md#6-configuration); close the app before recovering or manually editing JSON.
 

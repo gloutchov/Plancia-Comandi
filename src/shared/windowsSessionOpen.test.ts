@@ -7,6 +7,9 @@ import { prepareWindowsProjectWrite } from '../../electron/windowsProjectLaunch'
 import { SettingsStore } from '../../electron/settings'
 import { APP_CONFIG_DEFAULTS } from './appConfig'
 
+// These tests simulate Windows even on macOS and must not spawn a real process probe.
+vi.mock('../../electron/children', () => ({ listActiveParents: vi.fn(async () => new Set<number>()) }))
+
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
 
 afterEach(() => {

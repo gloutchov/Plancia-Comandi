@@ -200,6 +200,21 @@ describe('legacy IPC channels', () => {
     expect(harness.calls).toEqual([`write:${ID}:${'x'.repeat(4)}`])
   })
 
+  it('accepts only a boolean Caffeine preference from the settings sender', () => {
+    const harness = effects()
+    for (const caffeine of [true, false, 'true', 1, null]) {
+      dispatchLegacyIpc('settings:update', { sender: app }, [{ caffeine }], app, harness.api, LIMITS)
+    }
+    dispatchLegacyIpc('settings:update', { sender: other }, [{ caffeine: true }], app, harness.api, LIMITS)
+    expect(harness.calls).toEqual([
+      'settings:{"caffeine":true}',
+      'settings:{"caffeine":false}',
+      'current-settings',
+      'current-settings',
+      'current-settings',
+    ])
+  })
+
   it('returns the current settings when a numeric field is not finite', () => {
     const harness = effects()
     const result = dispatchLegacyIpc(

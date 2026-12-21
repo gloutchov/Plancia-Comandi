@@ -1,8 +1,9 @@
-import { app, BrowserWindow, Notification, dialog, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, Notification, dialog, nativeTheme, powerSaveBlocker, session, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SessionManager } from './sessions'
+import { Caffeine } from './caffeine'
 import { ProjectIsolation } from './projectIsolation'
 import { projectIsolationSupported } from './projectIsolationCommands'
 import { windowsIsolationAvailability } from './windowsIsolationProbe'
@@ -34,6 +35,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.join(__dirname, '..')
 const RENDERER_DIST = path.join(APP_ROOT, 'dist')
 const APP_TITLE = 'Plancia Comandi'
+const caffeine = new Caffeine(powerSaveBlocker)
 const WINDOWS_APP_ID = windowsAppUserModelId(app.isPackaged)
 
 function devServerUrl(): string | undefined {
@@ -81,7 +83,12 @@ function failStartup(error: unknown): void {
     stderr: (line) => { process.stderr.write(line) },
     showErrorBox: (title, content) => dialog.showErrorBox(title, content),
     exit: (code) => {
-      try { manager?.dispose() } finally { app.exit(code) }
+      try {
+        caffeine.dispose()
+        manager?.dispose()
+      } finally {
+        app.exit(code)
+      }
     },
   })
 }
@@ -119,6 +126,10 @@ function publishSettings(): void {
     send('settings:updated', settings.data)
     send('settings:warning', settings.warning)
   }
+}
+
+function syncCaffeine(): void {
+  caffeine.update(settings?.data.caffeine === true, manager?.hasRunningSessions() ?? false)
 }
 
 function applyThemeSource(theme: ThemeSetting): void {
@@ -250,6 +261,7 @@ function registerIpc(): void {
       updateSettings: (patch) => {
         if (!settings) return null
         const next = settings.update(patch)
+        syncCaffeine()
         applyThemeSource(next.theme)
         installApplicationMenu(next.locale, currentWindow)
         manager?.retick()
@@ -469,6 +481,7 @@ function start(): void {
     shells: shellChoices,
     home,
     notify,
+    onSessionLifecycleChanged: syncCaffeine,
     maxWriteChars: appConfig.terminal.maxWriteChars,
     statusPatternLimits: appConfig.statusPatterns,
     childPollingLimits: appConfig.childPolling,
@@ -550,6 +563,7 @@ if (!gotLock) {
       })
       return
     }
+    caffeine.dispose()
     manager?.dispose()
   })
 

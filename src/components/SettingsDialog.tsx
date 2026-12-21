@@ -139,6 +139,24 @@ export function SettingsDialog({
         </section>
 
         <section>
+          <h3>{t('energy')}</h3>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.caffeine}
+              onChange={(event) => {
+                const caffeine = event.target.checked
+                patch({ caffeine }, { ...draft, caffeine })
+              }}
+            />
+            <span>
+              <strong>{t('caffeine')}</strong>
+              <small>{t('caffeineHelp')}</small>
+            </span>
+          </label>
+        </section>
+
+        <section>
           <h3>{t('alerts')}</h3>
           <label className="check">
             <input

@@ -1,6 +1,6 @@
 # Manuale utente — Plancia Comandi
 
-Questo manuale descrive Plancia Comandi **0.5.1** in sviluppo (Electron 45.5.0 e Fit 0.11), un’app desktop per usare più terminali reali e seguirne l'attività. L'app è in sviluppo iniziale; i limiti indicati qui sono parte del comportamento attuale. La traduzione completa è in [INSTRUCTIONS.md](INSTRUCTIONS.md).
+Questo manuale descrive Plancia Comandi **0.6.0** in sviluppo (Electron 45.5.0 e Fit 0.11), un’app desktop per usare più terminali reali e seguirne l'attività. L'app è in sviluppo iniziale; i limiti indicati qui sono parte del comportamento attuale. La traduzione completa è in [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 C14 aggiunge la quotatura specifica per le sessioni fish; la prova personale e 17 confronti nativi con fish 4.9.3 sono riusciti. La release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) con Electron 45.3.2 è pubblicata con installer/portable Windows x64 e DMG/ZIP macOS ARM64, non firmati e con SHA-256. C13 corregge la quotatura PowerShell dei percorsi con apostrofi Unicode. Il confronto nativo richiesto è riuscito su Windows PowerShell 5.1.26100.33648 e PowerShell 7.6.9, 46 casi per motore; non cambiano i controlli o il formato delle preferenze.
 
@@ -200,6 +200,8 @@ Una sessione affiancata ma non attiva può ancora generare avvisi. Il pallino si
 
 Apri **Impostazioni**: le modifiche si applicano e si salvano subito. **Corpo del terminale** va da 11 a 22, con valore iniziale 14. **Mostra il motivo dello stato** aggiunge il motivo sotto le sessioni; il tooltip dell'indicatore aiuta a capire la regola scelta. **Ripristina i tempi** ripristina solo i parametri del rilevamento, inclusi i pattern, non tutte le preferenze.
 
+In **Impostazioni → Energia**, spunta **Modalità Caffeine**. La preferenza è disattivata all’inizio e la scelta viene salvata. Plancia chiede al sistema di evitare lo standby automatico quando almeno una sessione è in esecuzione, anche se il terminale è in attesa o la finestra è nascosta. Disattiva l’opzione per rilasciare subito il blocco. Il blocco si rilascia anche quando chiudi l’ultima sessione in esecuzione, quando la sua shell termina o quando esci dall’app. Lo schermo può spegnersi. La sospensione manuale e le politiche di alimentazione del sistema hanno la precedenza.
+
 Il file centrale delle preferenze utente è `settings.json` nella directory restituita da Electron come `userData`. Usa **Apri il file di configurazione** per trovare il percorso effettivo. Le posizioni ordinarie sono:
 
 | Sistema | Percorso ordinario |
@@ -208,7 +210,7 @@ Il file centrale delle preferenze utente è `settings.json` nella directory rest
 | Windows | `%APPDATA%/Plancia Comandi/settings.json` |
 | Linux | `$XDG_CONFIG_HOME/Plancia Comandi/settings.json`, oppure `~/.config/Plancia Comandi/settings.json` |
 
-Sono salvati `theme`, `locale`, `layout`, `fontSize`, `notifyDesktop`, `notifyBadge`, `showReasons`, `lastShellId`, `lastCwd` e `status`. Tema iniziale `system`, lingua ricavata dal sistema (`it` oppure `en`), vista `single`, avvisi entrambi attivi, motivo nascosto. `layout` accetta `single`, `split`, `stack` o `grid`; un valore sconosciuto torna a `single`. L'ultima shell e cartella sono riutilizzate per nuove sessioni; un identificatore di shell non disponibile ripiega sulla prima scelta rilevata. Le shell Unix vengono avviate come login shell (`-l`); su Windows la scelta iniziale è Windows PowerShell con `-NoLogo`.
+Sono salvati `theme`, `locale`, `layout`, `fontSize`, `caffeine`, `notifyDesktop`, `notifyBadge`, `showReasons`, `lastShellId`, `lastCwd` e `status`. Tema iniziale `system`, lingua ricavata dal sistema (`it` oppure `en`), vista `single`, avvisi entrambi attivi, motivo nascosto. `layout` accetta `single`, `split`, `stack` o `grid`; un valore sconosciuto torna a `single`. L'ultima shell e cartella sono riutilizzate per nuove sessioni; un identificatore di shell non disponibile ripiega sulla prima scelta rilevata. Le shell Unix vengono avviate come login shell (`-l`); su Windows la scelta iniziale è Windows PowerShell con `-NoLogo`.
 
 **Recupero delle preferenze dalla versione 0.3.6**
 

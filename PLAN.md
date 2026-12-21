@@ -2,7 +2,9 @@
 
 ## Italiano
 
-**Intervento corrente — 2 dicembre 2026.** La patch candidata **0.5.1** integra Electron 45.5.0 e i tipi React 19.3.3 dalla [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Verifiche della patch](#444-aggiornamento-electron-051)
+**Intervento corrente — 21 dicembre 2026.** Glauco ha autorizzato [M47 — Modalità Caffeine](#m47--modalità-caffeine) prima di M46, con il controllo nelle Impostazioni. Sorgenti candidati 0.6.0.
+
+**Intervento precedente — 2 dicembre 2026.** La patch candidata **0.5.1** integra Electron 45.5.0 e i tipi React 19.3.3 dalla [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Verifiche della patch](#444-aggiornamento-electron-051)
 
 **Ultima milestone pubblicata.** [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows) è pubblicata con i tag `milestone/C45` e `v0.5.0` su `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. [Release Windows x64](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0)
 
@@ -47,6 +49,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [2.2 Piano esecutivo: correzioni funzionali prima](#22-piano-esecutivo-correzioni-funzionali-prima)
   - [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto)
   - [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows)
+  - [M47 — Modalità Caffeine](#m47--modalità-caffeine)
   - [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette)
   - [Da pianificare — isolamento più stretto su Windows](#da-pianificare--isolamento-più-stretto-su-windows)
 - [2.3 Proposte e parti residue](#23-proposte-e-parti-residue)
@@ -384,7 +387,7 @@ Questa patch usa `patch/0.3.1-security-roadmap`, da main `d954c2eaee23276d5c5bad
 
 Riordino richiesto da Glauco il 18 novembre 2026 dopo i test della 0.3.8 su Windows e macOS. M18 conserva numero, branch previsto e ambito perché completa C27. Seguono i tre nuovi difetti e gli altri problemi d’uso; configurazione, packaging e manutenzione del repository passano in fondo. Le voci concluse e i loro tag non cambiano. Le altre attività aperte assumono M28–M43, senza riutilizzare numeri di checkpoint storici.
 
-**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → C45 in seconda revisione → M46 pianificata.
+**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → C45 pubblicata → M47 in verifica → M46 pianificata.
 
 **Decisione del 21 novembre 2026.** Su richiesta di Glauco, M39 (già M16/PC-07) è rimossa dal piano esecutivo: la configurazione di sicurezza e manutenzione sarà ripensata insieme per tutti i suoi repository, con uno standard comune. L'esigenza resta valida, ma non viene aperta una nuova proposta o milestone locale. Nessuna impostazione GitHub viene modificata; non sono previsti branch o checkpoint C39. Le altre milestone conservano il proprio numero. La successiva richiesta di Glauco nella stessa sessione accorpa M40–M43 e le anticipa a M32 sul branch attuale: M40 segue C33, M32 segue il futuro checkpoint C40.
 
@@ -404,7 +407,8 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | 9 | C37, già M37 unificata — Limiti configurabili e installazione macOS (M38 assorbita) | M20/M24 | PC-14/PC-18 | `v0.3.16` pubblicata |
 | 10 | [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) | M44 | macOS ARM64 | `v0.4.0` confermata |
 | 11 | [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | `0.5.0` candidata |
-| 12 | [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette) | Da C45 | Windows x64 e macOS ARM64 | `0.6.0` proposta |
+| 12 | [M47 — Modalità Caffeine](#m47--modalità-caffeine) | Da C45, anticipata su richiesta | Desktop | `0.6.0` candidata |
+| 13 | [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette) | Dopo M47 | Windows x64 e macOS ARM64 | `0.7.0` indicativa |
 
 | Campo | C18, già M18 — DevTools e demo solo fuori dal pacchetto |
 | --- | --- |
@@ -621,19 +625,34 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa, regole operative e piano. Non annunciare la 0.5.0 come release pubblicata. |
 | Stato | Glauco ha approvato il commit `a673dfb25824bf4df57479382676c37310dbc489` il 2 dicembre 2026. La voce passa a `C45` con questo aggiornamento locale. Esiti, limiti e seconda revisione in [4.42](#442-verifiche-e-checklist-c45). |
 
+##### M47 — Modalità Caffeine
+
+| Campo | Pianificazione |
+| --- | --- |
+| Obiettivo | Impedire lo standby automatico durante le sessioni in esecuzione, su scelta dell’utente. |
+| Dipendenza e branch | `milestone/47-caffeine` da `main` allineato al remoto su `35cdbe0`, dopo verifica di `milestone/C45`. Anticipata a M46 su richiesta di Glauco del 21 dicembre 2026. |
+| Checkpoint e versione | `milestone/C47` e versione candidata `0.6.0` (+0.1.0); pubblicazione soggetta alla procedura di revisione. |
+| Attività | Aggiungere **Impostazioni → Energia → Modalità Caffeine**, opzione booleana persistente disattivata per default. Il main detiene un unico blocco Electron per le PTY in esecuzione. |
+| Accettazione | Abilitare l’opzione a sessioni aperte attiva subito il blocco; senza sessioni non lo attiva. Le sessioni nascoste contano. Disattivare l’opzione, terminare l’ultima sessione o uscire dall’app rilascia il blocco. Lo schermo può spegnersi. |
+| Test richiesti | Test di sessioni e preferenze, convalida IPC, build, controllo in entrambe le lingue e temi e prova del blocco sul sistema. Smoke nativo per le piattaforme della release. |
+| Documentazione | README, manuali IT/EN, quick start, modello di sicurezza, mappa e piano. |
+| Stato | Implementata e verificata in locale, in attesa di revisione. |
+
+**Verifiche locali.** Node 24, 663 test superati e 15 saltati per piattaforma o prerequisiti nativi. Build e controllo del sito riusciti. Su macOS ARM64, Electron 45.5.0 con profilo e PTY sintetici ha verificato l’asserzione di sistema con `pmset`, dalla prima sessione fino alla chiusura o all’uscita dell’ultima shell, anche a finestra nascosta. Verificati disattivazione, riattivazione, uscita dall’app, persistenza e layout IT/EN in entrambi i temi alla dimensione minima. Il test che simula l’avvio Windows usa un rilevamento processi sintetico anche su macOS. Le verifiche native su Windows e Linux e lo smoke dei pacchetti restano da eseguire.
+
 ##### M46 — Codex e Pi nelle sessioni protette
 
 | Campo | Pianificazione |
 | --- | --- |
 | Numero e obiettivo | M46 — Usare Codex CLI e Pi già installati in **Scrittura limitata al progetto** su Windows x64 e macOS ARM64, con configurazione e stato della CLI nell’area scrivibile. |
-| Dipendenza e branch | `milestone/46-protected-codex-pi` da `main` allineato al remoto dopo verifica di `milestone/C45`. |
-| Checkpoint e versione | `milestone/C46` previsto. Incremento minore `+0.1.0` e release `0.6.0` proposti, da confermare all’avvio. |
+| Dipendenza e branch | `milestone/46-protected-codex-pi` da `main` allineato al remoto dopo verifica di `milestone/C47`. |
+| Checkpoint e versione | `milestone/C46` previsto. Incremento minore `+0.1.0` e release `0.7.0` indicativi, da confermare all’avvio. |
 | Attività | In **Nuova sessione** offrire facoltativamente Codex CLI o Pi. Il main convalida la scelta sul flusso `sessions:create`, prepara la directory di stato dentro la cartella o il volume già protetto e imposta `CODEX_HOME` o `PI_CODING_AGENT_DIR` per quella sessione. Prevedere un’organizzazione con stato e repository in sottocartelle distinte dell’area scrivibile, così i dati della CLI restano fuori da Git. |
 | Criteri di accettazione | La CLI usa la directory prevista e può salvare e riaprire lo stato in ogni combinazione dichiarata compatibile. Lo stato e il repository sono scrivibili dall’agente entro il medesimo perimetro. Il main rifiuta percorsi che escono dalla radice autorizzata, anche tramite collegamenti. La sessione senza scelta usa il comportamento corrente. Le CLI gestiscono la propria autenticazione. |
 | Ambito | Codex CLI e Pi nel profilo **Scrittura limitata al progetto**. Claude Code, Gemini CLI, Mistral Vibe, altre CLI e **Ambiente isolato** richiedono una decisione distinta. |
 | Test richiesti | Verifiche sintetiche di IPC, percorso, ambiente, opzione assente e confinamento delle scritture. Per ogni combinazione dichiarata compatibile, provare avvio, login, salvataggio, ripresa e un comando figlio della CLI. Per Codex verificare anche la sua sandbox interna. Usare credenziali fittizie nelle automazioni e registrare piattaforme e flussi ancora da verificare. |
 | Documentazione | Aggiornare README, manuali IT/EN, quick start, modello di sicurezza, mappa e piano con percorsi, prerequisiti, compatibilità verificata e limiti. |
-| Stato | Pianificata il 2 dicembre 2026 su richiesta di Glauco. L’avvio segue la chiusura verificata di C45 e una richiesta separata. |
+| Stato | Pianificata il 2 dicembre 2026 su richiesta di Glauco. L’avvio segue la chiusura verificata di M47 e una richiesta separata. |
 
 ##### Da pianificare — isolamento più stretto su Windows
 
@@ -1405,7 +1424,9 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Current work — 2 December 2026.** The **0.5.1** candidate integrates Electron 45.5.0 and React types 19.3.3 from [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Patch checks](#444-electron-update-051)
+**Current work — 21 December 2026.** Glauco approved [M47 — Caffeine mode](#m47--caffeine-mode) ahead of M46, with the control in Settings. Candidate source version 0.6.0.
+
+**Previous work — 2 December 2026.** The **0.5.1** candidate integrates Electron 45.5.0 and React types 19.3.3 from [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Patch checks](#444-electron-update-051)
 
 **Latest published milestone.** [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows) was published with tags `milestone/C45` and `v0.5.0` at `b577fa5689d83faab7fb5b6ad76326bd2819f38e`. [Windows x64 release](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.5.0)
 
@@ -1450,6 +1471,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [2.2 Execution plan: functional fixes first](#22-execution-plan-functional-fixes-first)
   - [C44 — Project session isolation](#c44--project-session-isolation)
   - [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows)
+  - [M47 — Caffeine mode](#m47--caffeine-mode)
   - [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions)
   - [To be planned — stricter isolation on Windows](#to-be-planned--stricter-isolation-on-windows)
 - [2.3 Proposals and remaining work](#23-proposals-and-remaining-work)
@@ -1787,7 +1809,7 @@ This patch uses `patch/0.3.1-security-roadmap`, from main `d954c2eaee23276d5c5ba
 
 Reordering requested by Glauco on 18 November 2026 after testing 0.3.8 on Windows and macOS. M18 keeps its number, planned branch and scope because it completes C27. The three new defects and other usability problems follow; configuration, packaging and repository maintenance move to the end. Completed entries and their tags do not change. Other open work becomes M28–M43, without reusing historical checkpoint numbers.
 
-**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → C45 in second review → M46 planned.
+**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → C45 published → M47 under verification → M46 planned.
 
 **Decision of 21 November 2026.** At Glauco's request, M39 (formerly M16/PC-07) is removed from the execution plan: security and maintenance configuration will be reconsidered together for all his repositories, using one common standard. The need remains valid, but no new local proposal or milestone is opened. No GitHub setting is changed; no C39 branch or checkpoint is planned. Other milestones retain their numbers. Glauco's subsequent request in the same session combines M40–M43 and brings them forward before M32 on the current branch: M40 follows C33, M32 follows the future C40 checkpoint.
 
@@ -1807,7 +1829,8 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | 9 | C37, formerly unified M37 — Configurable limits and macOS installation (M38 absorbed) | M20/M24 | PC-14/PC-18 | `v0.3.16` published |
 | 10 | [C44 — Project session isolation](#c44--project-session-isolation) | M44 | macOS ARM64 | `v0.4.0` confirmed |
 | 11 | [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows) | From C44 | Windows x64 | `0.5.0` candidate |
-| 12 | [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions) | From C45 | Windows x64 and macOS ARM64 | `0.6.0` proposed |
+| 12 | [M47 — Caffeine mode](#m47--caffeine-mode) | From C45, moved up on request | Desktop | `0.6.0` candidate |
+| 13 | [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions) | After M47 | Windows x64 and macOS ARM64 | `0.7.0` tentative |
 
 | Field | C18, formerly M18 — DevTools and demo only outside the package |
 | --- | --- |
@@ -2024,19 +2047,34 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | Documentation | README, IT/EN manuals, quick start, security model, map, operating rules, and plan. Do not announce 0.5.0 as a published release. |
 | Status | Glauco approved commit `a673dfb25824bf4df57479382676c37310dbc489` on 2 December 2026. This local update renames the entry to `C45`. Results, limitations, and second review are in [4.42](#442-c45-checks-and-checklist). |
 
+##### M47 — Caffeine mode
+
+| Field | Plan |
+| --- | --- |
+| Goal | Let users prevent automatic sleep while sessions are running. |
+| Dependency and branch | `milestone/47-caffeine` from `main` aligned with the remote at `35cdbe0`, after verifying `milestone/C45`. Moved ahead of M46 at Glauco’s request on 21 December 2026. |
+| Checkpoint and version | `milestone/C47` and candidate version `0.6.0` (+0.1.0). Publication follows the review procedure. |
+| Tasks | Add **Settings → Power → Caffeine mode**, a persistent boolean preference off by default. The main process holds one Electron blocker for running PTYs. |
+| Acceptance | Turning the option on with an open session activates the blocker immediately. No blocker is held with no sessions. Hidden sessions count. Turning the option off, ending the last session or quitting the app releases the blocker. The display can turn off. |
+| Required tests | Session and preference tests, IPC validation, build, checks in both languages and themes, and a system sleep assertion check. Native smoke tests for release platforms. |
+| Documentation | README, IT/EN manuals, quick start, security model, repository map and plan. |
+| Status | Implemented and verified locally, awaiting review. |
+
+**Local checks.** Node 24, 663 tests passed and 15 skipped for platform or native prerequisites. Build and site check passed. On macOS ARM64, Electron 45.5.0 with a synthetic profile and PTYs verified the system assertion with `pmset`, from the first session through the close or exit of the last shell, including with the window hidden. Checked disabling, re-enabling, quitting, persistence and IT/EN layout in both themes at minimum window size. The simulated Windows startup test uses a synthetic process snapshot on macOS too. Native Windows and Linux checks and packaged smoke tests remain pending.
+
 ##### M46 — Codex and Pi in protected sessions
 
 | Field | Plan |
 | --- | --- |
 | Number and goal | M46 — Use already installed Codex CLI and Pi in **Project-only writes** on Windows x64 and macOS ARM64, with CLI configuration and state inside the writable area. |
-| Dependency and branch | `milestone/46-protected-codex-pi` from `main` synchronized with the remote after verifying `milestone/C45`. |
-| Checkpoint and version | Planned checkpoint `milestone/C46`. Proposed minor increment `+0.1.0` and `0.6.0` release, to be confirmed at kickoff. |
+| Dependency and branch | `milestone/46-protected-codex-pi` from `main` synchronized with the remote after verifying `milestone/C47`. |
+| Checkpoint and version | Planned checkpoint `milestone/C46`. Tentative minor increment `+0.1.0` and `0.7.0` release, to be confirmed at kickoff. |
 | Tasks | Offer an optional Codex CLI or Pi choice in **New session**. The main process validates the choice through `sessions:create`, prepares the state directory inside the existing protected folder or volume, and sets `CODEX_HOME` or `PI_CODING_AGENT_DIR` for that session. Support a layout with state and the repository in sibling directories within the writable area, keeping CLI data outside Git. |
 | Acceptance criteria | The CLI uses the intended directory and can save and reopen state on every combination declared compatible. The agent can write to both its state and the repository within the same boundary. The main process rejects paths outside the authorized root, including paths through links. A session with no selection uses the current behavior. Each CLI manages its own authentication. |
 | Scope | Codex CLI and Pi in **Project-only writes**. Claude Code, Gemini CLI, Mistral Vibe, other CLIs, and **Isolated environment** require a separate decision. |
 | Required tests | Synthetic checks for IPC, paths, environment, an omitted option, and the write boundary. On every combination declared compatible, check launch, sign-in, state persistence and resume, and a CLI child command. For Codex, also verify its internal sandbox. Use synthetic credentials in automation and record which platforms and flows still need verification. |
 | Documentation | Update the README, IT/EN manuals, quick start, security model, map, and plan with paths, prerequisites, verified compatibility, and limits. |
-| Status | Planned on 2 December 2026 at Glauco’s request. Work begins after verified C45 closure and a separate request. |
+| Status | Planned on 2 December 2026 at Glauco’s request. Work begins after verified M47 closure and a separate request. |
 
 ##### To be planned — stricter isolation on Windows
 

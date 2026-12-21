@@ -20,7 +20,7 @@ const sessions = Array.from({ length: sessionCount }, (_, i) => i + 1).map(index
 }))
 let settings = {
   locale: 'it', theme: 'dark', layout: 'single', fontSize: 13,
-  notifyDesktop: false, notifyBadge: false, showReasons: false,
+  caffeine: false, notifyDesktop: false, notifyBadge: false, showReasons: false,
   lastShellId: 'synthetic', lastCwd: root, status: {},
 }
 const streams = new Map(sessions.map(s => [s.id, { seq: 1, data: `READY ${s.index}\r\n${query}` }]))
