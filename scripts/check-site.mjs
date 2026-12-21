@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -54,6 +55,17 @@ for (const locale of ['it', 'en']) {
 for (const name of ['icon.png', 'icon.ico']) assert.deepEqual(fs.readFileSync(path.join(site, 'assets', name)), fs.readFileSync(path.join(root, 'build', name)))
 for (const locale of ['it', 'en']) for (const view of ['dark', 'light', 'settings']) assert(fs.statSync(path.join(site, 'screenshots', `plancia-${view}${locale === 'en' ? '-en' : ''}.png`)).isFile())
 
+const screenshotDir = path.join(site, 'screenshots')
+const capture = JSON.parse(fs.readFileSync(path.join(screenshotDir, 'capture.json'), 'utf8'))
+const caffeineFiles = ['light', 'dark'].flatMap(theme => ['', '-en'].map(suffix => `plancia-caffeine-${theme}${suffix}.png`))
+assert.deepEqual(capture.caffeine.images.map(image => image.file).sort(), caffeineFiles.sort(), 'Missing or duplicate Caffeine screenshot variants')
+for (const { file, width, height, sha256 } of capture.caffeine.images) {
+  const png = fs.readFileSync(path.join(screenshotDir, file))
+  assert.equal(png.readUInt32BE(16), width, `${file}: unexpected width`)
+  assert.equal(png.readUInt32BE(20), height, `${file}: unexpected height`)
+  assert.equal(createHash('sha256').update(png).digest('hex'), sha256, `${file}: screenshot digest differs from provenance`)
+}
+
 const release = /data-release-source="([^"]+)"/.exec(html)?.[1]
 assert.equal(release, 'github-latest')
 const latest = 'https://github.com/gloutchov/Plancia-Comandi/releases/latest'
@@ -64,4 +76,4 @@ assert.deepEqual(downloads.map(match => match[2]).sort(), ['macChecksums', 'macD
 for (const [, url] of downloads) assert.equal(url, archive, 'No-JavaScript fallback must expose releases for both platforms')
 assert(!/releases\/(?:tag|download)\/v\d/.test(html), 'Landing must not pin a release')
 assert(html.includes(`class="release-link" href="${latest}"`))
-console.log(JSON.stringify({ site: 'passed', release, publication, translationKeys: keys.length, locales: 2, localResources, screenshots: 6, downloadLinks: downloads.length, checks: ['relative Pages paths', 'anchors', 'classic script syntax and order', 'UI element references', 'local scripts/styles', 'GitHub-only metadata CSP', 'release list fallback', 'no inline handlers', 'publication metadata', 'canonical icons', 'IT/EN parity'] }))
+console.log(JSON.stringify({ site: 'passed', release, publication, translationKeys: keys.length, locales: 2, localResources, screenshots: capture.images.length + caffeineFiles.length, downloadLinks: downloads.length, checks: ['relative Pages paths', 'anchors', 'classic script syntax and order', 'UI element references', 'local scripts/styles', 'GitHub-only metadata CSP', 'release list fallback', 'no inline handlers', 'publication metadata', 'canonical icons', 'IT/EN parity'] }))

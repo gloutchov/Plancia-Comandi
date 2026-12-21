@@ -46,6 +46,9 @@
     const hero = document.querySelector('#hero-screen')
     hero.src = screenshot(theme, locale)
     hero.alt = text[`gallery.alt.${theme}`]
+    const caffeine = document.querySelector('#caffeine-image')
+    caffeine.src = screenshot(`caffeine-${theme}`, locale)
+    caffeine.alt = text['news.caffeine.alt']
     if (!galleryChosen) galleryView = theme
     renderGallery(locale)
   }

@@ -63,5 +63,48 @@
       "height": 900,
       "sha256": "b2fd9390f4e636da246644c3bafe0580673dc0a037d29f7769bd7f3aee32e82d"
     }
-  ]
+  ],
+  "caffeine": {
+    "appVersion": "0.6.0",
+    "sourceCommit": "26fe2d63456d83677c20e612e413b2455c09a985",
+    "capturedOn": "2026-12-21",
+    "platform": "macOS ARM64",
+    "electronVersion": "45.5.0",
+    "source": "Settings dialog from the packaged test twin, captured through Electron Chromium debugging on loopback. The capture stops immediately below the Caffeine control.",
+    "isolation": "Temporary HOME, appData, userData and sessionData set before application startup. Caffeine enabled with zero sessions. No personal preferences, terminal output or clipboard content.",
+    "images": [
+      {
+        "file": "plancia-caffeine-light.png",
+        "locale": "it",
+        "theme": "light",
+        "width": 1120,
+        "height": 588,
+        "sha256": "d5fb3fa49b59449b9cf1481ac7ef3302e35698de8e2355f49e5f8bef56034c18"
+      },
+      {
+        "file": "plancia-caffeine-dark.png",
+        "locale": "it",
+        "theme": "dark",
+        "width": 1120,
+        "height": 588,
+        "sha256": "b5e8fb6988999bd52ed4a3cfee7f23a56620dffffbd73d39f46257d029c87e03"
+      },
+      {
+        "file": "plancia-caffeine-light-en.png",
+        "locale": "en",
+        "theme": "light",
+        "width": 1120,
+        "height": 588,
+        "sha256": "7a1d0341244f2636ca249f60d3812fe4b4a9d8c412329bbac02d559615b2b2b9"
+      },
+      {
+        "file": "plancia-caffeine-dark-en.png",
+        "locale": "en",
+        "theme": "dark",
+        "width": 1120,
+        "height": 588,
+        "sha256": "16ef9cec9cd2394a1c078ac198523cfb074bb040d34379bf063f2d2dbb42dbec"
+      }
+    ]
+  }
 }

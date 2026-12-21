@@ -248,6 +248,10 @@ Plancia-Comandi/
         |-- plancia-dark-en.png      Vista scura in inglese
         |-- plancia-light-en.png     Vista chiara in inglese
         |-- plancia-settings-en.png  Impostazioni in inglese
+        |-- plancia-caffeine-light.png     Caffeine in italiano, tema chiaro
+        |-- plancia-caffeine-dark.png      Caffeine in italiano, tema scuro
+        |-- plancia-caffeine-light-en.png  Caffeine in inglese, tema chiaro
+        |-- plancia-caffeine-dark-en.png   Caffeine in inglese, tema scuro
         `-- capture.json            Versione, ambiente, isolamento e SHA-256 delle catture
 ```
 
@@ -597,6 +601,10 @@ Plancia-Comandi/
         |-- plancia-dark-en.png      English dark view
         |-- plancia-light-en.png     English light view
         |-- plancia-settings-en.png  English settings
+        |-- plancia-caffeine-light.png     Caffeine in Italian, light mode
+        |-- plancia-caffeine-dark.png      Caffeine in Italian, dark mode
+        |-- plancia-caffeine-light-en.png  Caffeine in English, light mode
+        |-- plancia-caffeine-dark-en.png   Caffeine in English, dark mode
         `-- capture.json            Capture version, environment, isolation and SHA-256
 ```
 
