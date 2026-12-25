@@ -89,6 +89,7 @@ Questo piano registra la base esistente di Plancia Comandi e le attività future
 - [4.42 Verifiche e checklist C45](#442-verifiche-e-checklist-c45)
 - [4.43 Revisione Dependabot 0.5.0](#443-revisione-dependabot-050)
 - [4.44 Aggiornamento Electron 0.5.1](#444-aggiornamento-electron-051)
+- [4.45 Manutenzione sicurezza toolchain DEP-02](#445-manutenzione-sicurezza-toolchain-dep-02)
 - [4.43 Revisione Dependabot 0.5.0](#443-revisione-dependabot-050)
 - [5. Versioni, CI e distribuzione](#5-versioni-ci-e-distribuzione)
 
@@ -1421,6 +1422,15 @@ Patch candidata `patch/0.5.1-electron`, dalla base `721283a4049cc8112f8e29cc8241
 - [x] Generati installer NSIS e portabile candidati e verificati i relativi SHA-256. Il payload estratto dall’installer corrisponde allo scompattato per eseguibile, ASAR e helper. `mt.exe` ha confermato `asInvoker` e `uiAccess=false`.
 - [ ] Revisione del commit locale e conferma della release. Restano la prova di installazione NSIS su un profilo separato e packaging e smoke macOS ARM64. Per macOS serve il workflow manuale esistente perché la verifica locale è su Windows.
 
+#### 4.45 Manutenzione sicurezza toolchain DEP-02
+
+Patch candidata `patch/0.6.0-dep-02` da `96b4c7c14e81dbe6157289afe36f129f4509e717`, da sottoporre a revisione. Versione 0.6.0 invariata: solo dipendenze di sviluppo e test; nessuna release, tag o workflow manuale richiesto in questa fase.
+
+- Esteso l’override esistente delle serie 7–11 a `minimatch@>=7.0.0 <11.0.10` → `11.0.10` ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)); le serie 3/5 restano invariate. Solo `app-builder-lib@26.18.0` risolve `semver@~7.7.3` alla 7.8.6 ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)), fuori dal range originale ma nella stessa major. Rigenerato il lockfile con npm 11.21.3 dal registry ufficiale, senza script: due sole voci cambiate, nessuna dipendenza runtime, Electron, tar o requisito Node modificato.
+- Audit `--package-lock-only` prima/dopo: 7 → 1 pacchetti segnalati; resta `tar` 7.5.24 (alto). `--omit=dev`: 0 → 0. Sono risultati datati, non una certificazione: Electron è distribuito anche se devDependency. L’upgrade di tar non è incluso perché richiede consumer compatibili; nessuna major della toolchain o prerelease introdotta.
+- Linux x64 cloud, Node 24.24.0: `npm ci --ignore-scripts`, `npm ls`, 9/9 test mirati sulle API reali di minimatch/semver; suite completa 666 riusciti, 14 saltati, 1 fallito. Il test loopback in `scripts/smoke-driver.test.ts` fallisce allo stesso modo anche sul main originale reinstallato separatamente (enumerazione delle interfacce impedita dall’ambiente); nessun cambiamento a quel test. TypeScript, build e `check:site` riusciti, con warning Vite/Rollup non bloccanti. Rebuild nativo Linux e packaging `--linux dir --x64 --publish never` riusciti, fuse applicati, ispezione ASAR: 7 bundle, 466 voci, 174 file sciolti e nessun minimatch/semver/tar nell’ASAR.
+- Limiti prima dell'integrazione: non sono stati eseguiti i pacchetti nativi Windows x64, macOS ARM64 o lo smoke grafico, né sono stati avviati i due workflow manuali. Richiesti collaudi delle piattaforme supportate tramite workflow manuali esistenti solo con esplicita approvazione del progettista del commit e dei run. Nessun aggiornamento del prodotto, tag o release è autorizzato dalla patch.
+
 ### 5. Versioni, CI e distribuzione
 
 Usare `+0.0.1` per patch, `+0.1.0` per funzionalità minori e `+1.0.0` per cambi principali. La pubblicazione segue la regola unica della sezione Release di `STARTUP_PREFERENCES_HOME.md`, dal 14 novembre 2026, senza eccezioni di progetto: una release solo per modifiche significative per il funzionamento dell'app. Documentazione, CI, test e refactoring senza effetti non hanno release, lasciano invariata la versione e non creano tag `vX.Y.Z`. Se l'app non è utilizzabile, una release dovuta si indica come prerelease. Non configurare firma, notarizzazione o aggiornamenti automatici senza credenziali e processo espliciti.
@@ -1516,6 +1526,7 @@ This plan records the existing Plancia Comandi baseline and future work. Latest 
 - [4.42 C45 checks and checklist](#442-c45-checks-and-checklist)
 - [4.43 Dependabot review 0.5.0](#443-dependabot-review-050)
 - [4.44 Electron update 0.5.1](#444-electron-update-051)
+- [4.45 Toolchain security maintenance DEP-02](#445-toolchain-security-maintenance-dep-02)
 - [4.43 Dependabot review 0.5.0](#443-dependabot-review-050)
 - [5. Versions, CI and distribution](#5-versions-ci-and-distribution)
 
@@ -2847,6 +2858,15 @@ Candidate patch `patch/0.5.1-electron` starts from `721283a4049cc8112f8e29cc8241
 - [x] Full smoke on the open-fuse twin. ASAR inspection, helper and fuse verification, and ConPTY smoke on the unpacked and portable candidates. The synthetic-folder check ran without elevation and verified consent, writes in the selected folder, denial in the neighboring folder, local temporary files, and removal of the session ACE on close.
 - [x] Built the candidate NSIS installer and portable executable and verified their SHA-256 checksums. The installer payload matched the unpacked executable, ASAR and helper. `mt.exe` confirmed `asInvoker` and `uiAccess=false`.
 - [ ] Local commit review and release approval. A clean-profile NSIS install and macOS ARM64 packaging and smoke remain. macOS requires the existing manual workflow because local verification runs on Windows.
+
+#### 4.45 Toolchain security maintenance DEP-02
+
+Candidate patch `patch/0.6.0-dep-02` from `96b4c7c14e81dbe6157289afe36f129f4509e717`, awaiting review. Version 0.6.0 unchanged: development dependencies and tests only; no release, tag or manual workflow requested at this stage.
+
+- Extended the existing modern-series override to `minimatch@>=7.0.0 <11.0.10` → `11.0.10` ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)); legacy 3/5 lines unchanged. Only `app-builder-lib@26.18.0` resolves `semver@~7.7.3` to 7.8.6 ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)), outside the original range but within the same major. Regenerated the lockfile with npm 11.21.3 from the official registry, without scripts: just two entries changed, no runtime dependency, Electron, tar or Node requirement changes.
+- `--package-lock-only` audit before/after: 7 → 1 flagged packages; `tar` 7.5.24 remains (high). `--omit=dev`: 0 → 0. Dated results, not a certificate: Electron is distributed despite being a devDependency. The tar upgrade is excluded because it needs compatible consumers; no major toolchain update or prerelease introduced.
+- Cloud Linux x64, Node 24.24.0: `npm ci --ignore-scripts`, `npm ls`, 9/9 targeted tests exercising actual minimatch/semver APIs; full suite 666 passed, 14 skipped, 1 failed. The loopback test in `scripts/smoke-driver.test.ts` also fails identically on a separate clean installation of original main (environment forbids network interface enumeration); no change to that test. TypeScript, build and `check:site` passed, with non-blocking Vite/Rollup warnings. Linux native rebuild and `--linux dir --x64 --publish never` packaging succeeded, fuses applied, ASAR inspection: 7 bundles, 466 entries, 174 loose files, and no minimatch/semver/tar in ASAR.
+- Limits before integration: native Windows x64 and macOS ARM64 packages and graphical smoke were not run; neither manual workflow was dispatched. Validation on supported platforms using the existing manual workflows remains required, only after the designer explicitly approves the commit and the runs. No product update, tag or release is authorized by the patch.
 
 ### 5. Versions, CI and distribution
 

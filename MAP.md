@@ -181,6 +181,7 @@ Plancia-Comandi/
 |   |-- package-windows.mjs          Opzioni Windows per electron-builder, senza shell
 |   |-- package-windows.test.ts      Test dei booleani e dei nomi degli artifact
 |   |-- packaging-globs.test.ts      API pubbliche minimatch dei due consumer di packaging
+|   |-- packaging-semver.test.ts     API e versione semver risolte da app-builder-lib
 |   |-- smoke-custom-patterns.mjs    Smoke M7 del pacchetto: timeout, avvisi, bridge e recupero
 |   |-- fixtures/                    Main/preload statici per lo smoke renderer M28
 |   |-- smoke-terminal-geometry.mjs  M29: geometria, rotella, barra, viste/font e buffer sintetici
@@ -534,6 +535,7 @@ Plancia-Comandi/
 |   |-- package-windows.mjs          Windows electron-builder options, no shell
 |   |-- package-windows.test.ts      Tests of the booleans and artifact names
 |   |-- packaging-globs.test.ts      Public minimatch APIs of both packaging consumers
+|   |-- packaging-semver.test.ts     Semver APIs and version resolved by app-builder-lib
 |   |-- smoke-custom-patterns.mjs    M7 package smoke: timeout, warnings, bridge and recovery
 |   |-- fixtures/                    Static main/preload for the M28 renderer smoke
 |   |-- smoke-terminal-geometry.mjs  M29: geometry, wheel, thumb, views/fonts and synthetic buffers
