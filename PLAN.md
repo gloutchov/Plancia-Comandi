@@ -2,7 +2,7 @@
 
 ## Italiano
 
-**Intervento corrente — 21 dicembre 2026.** Glauco ha autorizzato [C47 — Modalità Caffeine](#c47--modalità-caffeine) prima di M46, con il controllo nelle Impostazioni. Sorgenti candidati 0.6.0. Il commit di chiusura documentale attende la seconda revisione.
+**Intervento corrente — 27 dicembre 2026.** Avviata [M48 — Affidabilità dello stato delle sessioni a distanza](#m48--affidabilità-dello-stato-delle-sessioni-a-distanza) dopo il merge della PR #36 e la verifica del checkpoint C47. La prima diagnosi usa sessioni sintetiche su macOS ARM64. Sorgenti 0.6.0.
 
 **Intervento precedente — 2 dicembre 2026.** La patch candidata **0.5.1** integra Electron 45.5.0 e i tipi React 19.3.3 dalla [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Verifiche della patch](#444-aggiornamento-electron-051)
 
@@ -389,7 +389,7 @@ Questa patch usa `patch/0.3.1-security-roadmap`, da main `d954c2eaee23276d5c5bad
 
 Riordino richiesto da Glauco il 18 novembre 2026 dopo i test della 0.3.8 su Windows e macOS. M18 conserva numero, branch previsto e ambito perché completa C27. Seguono i tre nuovi difetti e gli altri problemi d’uso; configurazione, packaging e manutenzione del repository passano in fondo. Le voci concluse e i loro tag non cambiano. Le altre attività aperte assumono M28–M43, senza riutilizzare numeri di checkpoint storici.
 
-**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → C45 pubblicata → C47 in seconda revisione → M46 pianificata.
+**Ordine corrente:** C27 chiusa → C18 chiusa → C28 chiusa → C29 chiusa → C31 chiusa → C33 chiusa (M34/M35) → C40 chiusa (M41–M43) → C32 chiusa → C36 chiusa → C37 unificata chiusa (M38 assorbita) → C44 pubblicata → C45 pubblicata → C47 pubblicata → M48 avviata → M46 pianificata.
 
 **Decisione del 21 novembre 2026.** Su richiesta di Glauco, M39 (già M16/PC-07) è rimossa dal piano esecutivo: la configurazione di sicurezza e manutenzione sarà ripensata insieme per tutti i suoi repository, con uno standard comune. L'esigenza resta valida, ma non viene aperta una nuova proposta o milestone locale. Nessuna impostazione GitHub viene modificata; non sono previsti branch o checkpoint C39. Le altre milestone conservano il proprio numero. La successiva richiesta di Glauco nella stessa sessione accorpa M40–M43 e le anticipa a M32 sul branch attuale: M40 segue C33, M32 segue il futuro checkpoint C40.
 
@@ -409,8 +409,9 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | 9 | C37, già M37 unificata — Limiti configurabili e installazione macOS (M38 assorbita) | M20/M24 | PC-14/PC-18 | `v0.3.16` pubblicata |
 | 10 | [C44 — Isolamento delle sessioni di progetto](#c44--isolamento-delle-sessioni-di-progetto) | M44 | macOS ARM64 | `v0.4.0` confermata |
 | 11 | [C45 — Isolamento delle sessioni di progetto su Windows](#c45--isolamento-delle-sessioni-di-progetto-su-windows) | Da C44 | Windows x64 | `0.5.0` candidata |
-| 12 | [C47 — Modalità Caffeine](#c47--modalità-caffeine) | Da C45, anticipata su richiesta | Desktop | `0.6.0` candidata |
-| 13 | [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette) | Dopo C47 | Windows x64 e macOS ARM64 | `0.7.0` indicativa |
+| 12 | [C47 — Modalità Caffeine](#c47--modalità-caffeine) | Da C45, anticipata su richiesta | macOS ARM64 | `0.6.0` pubblicata |
+| 13 | [M48 — Affidabilità dello stato delle sessioni a distanza](#m48--affidabilità-dello-stato-delle-sessioni-a-distanza) | Dopo C47, anticipata su richiesta | Desktop | `0.6.1` indicativa |
+| 14 | [M46 — Codex e Pi nelle sessioni protette](#m46--codex-e-pi-nelle-sessioni-protette) | Dopo C48 | Windows x64 e macOS ARM64 | `0.7.0` indicativa |
 
 | Campo | C18, già M18 — DevTools e demo solo fuori dal pacchetto |
 | --- | --- |
@@ -661,7 +662,9 @@ Il precedente riordino documentale non avviava implementazioni. Con una successi
 | Test richiesti | Test deterministici per sequenze, timestamp, clock/soglia, GUI lenta, aggiornamenti tardivi/duplicati, disconnessione e recupero; stati busy/attention/idle/exited, shell silenziosa e CLI TUI in attesa, più sessioni e viste, input e notifiche esistenti, nessuna falsa notifica al recupero. Estendere lo smoke `scripts/smoke-terminal-stream.mjs`: l'attuale fixture usa `backgroundThrottling: false` e testa riquadri nascosti, non una vera finestra macOS occlusa/minimizzata. Verificare su macOS ARM64 con PTY e profilo sintetici, Caffeine on/off, finestra in primo piano/occlusa/minimizzata/ripristinata, IT/EN, tema chiaro/scuro, focus e dimensione minima. Ripetere osservazione remota autorizzata senza interazioni; se non disponibile, indicarla non verificata. `npm test`, `npm run build`, `npm run check:site`, smoke del pacchetto sulle piattaforme dichiarate; regressioni Windows su runner e su PC reale prima della relativa release; distinguere macOS, Windows e Linux realmente provati. |
 | Sicurezza e fuori ambito | Solo metadati numerici e motivi statici consentiti; nessun contenuto terminale reale, percorsi, variabili d'ambiente, segreti o screenshot privati nei log, fixture o artifact. Mantenere i budget di memoria, IPC con mittente/payload validati, isolamento, CSP e fuse, notifiche e comportamento Caffeine. Nessun server, endpoint remoto, hook di invio, telemetria, permesso aggiuntivo, auto-conferma o controllo remoto; non disabilitare globalmente il throttling senza evidenza e valutazione delle risorse. Non modificare la CLI o i progetti in esecuzione. |
 | Documentazione | Aggiornare README, manuali IT/EN, quick start, PLAN; MAP per nuovi moduli/test e SECURITY_MODEL per eventuali nuovi metadati, canali o diagnostica. Spiegare che lo stato resta una stima e che una cattura remota può essere vecchia, con limiti verificati. |
-| Stato | Pianificata il 26 dicembre 2026; il progettista ha autorizzato l'anticipazione e una prova diagnostica preliminare separata. Sviluppo non avviato; implementazione e collaudo del candidato richiedono un avvio esplicito. |
+| Stato | Avviata il 27 dicembre 2026 su richiesta del progettista, dopo il merge della PR #36. Il branch locale parte da `039b1e9960ea78f3e9d2df6810e80c0316cb4135`. I tag remoti `milestone/C47` e `v0.6.0` puntano allo stesso commit applicativo, antenato di `main`. Versione di partenza 0.6.0. |
+
+**Prima diagnosi su macOS ARM64.** Build, controllo del sito e suite della base riusciti (666 test superati e 15 saltati). Con una PTY sintetica, il classificatore reale e il renderer di produzione, la transizione finale ad attesa è apparsa senza input entro 615 ms dal relativo output. Nelle sei prove in primo piano, a finestra coperta o minimizzata, con Caffeine attiva o disattiva, le transizioni ad azione, attesa e termine sono apparse prima del ripristino, entro 12 ms dall’invio dello stato dal processo principale. Due ulteriori prove a finestra minimizzata hanno mantenuto lo stato di attesa durante 14 secondi di silenzio. In tutte le prove, nessun chunk perso al confine IPC e una sola sottoscrizione per sessione. Smoke C28 riuscito. L’arresto osservato in remoto non si è riprodotto nella prova locale. Restano da verificare la cattura remota e il caso reale di Codex CLI. La prima prova non individua ancora un livello da correggere.
 
 **Checklist M48 (da completare).**
 
@@ -1464,7 +1467,7 @@ Il workflow `package-windows.yml` si avvia manualmente per un tentativo di costr
 
 ## English
 
-**Current work — 21 December 2026.** Glauco approved [C47 — Caffeine mode](#c47--caffeine-mode) ahead of M46, with the control in Settings. Candidate source version 0.6.0. The documentation closeout commit awaits second review.
+**Current work — 27 December 2026.** [M48 — Reliable remote session status](#m48--reliable-remote-session-status) started after PR #36 merged and the C47 checkpoint was verified. The first diagnosis uses synthetic sessions on macOS ARM64. Source version 0.6.0.
 
 **Previous work — 2 December 2026.** The **0.5.1** candidate integrates Electron 45.5.0 and React types 19.3.3 from [PR #34](https://github.com/gloutchov/Plancia-Comandi/pull/34). [Patch checks](#444-electron-update-051)
 
@@ -1851,7 +1854,7 @@ This patch uses `patch/0.3.1-security-roadmap`, from main `d954c2eaee23276d5c5ba
 
 Reordering requested by Glauco on 18 November 2026 after testing 0.3.8 on Windows and macOS. M18 keeps its number, planned branch and scope because it completes C27. The three new defects and other usability problems follow; configuration, packaging and repository maintenance move to the end. Completed entries and their tags do not change. Other open work becomes M28–M43, without reusing historical checkpoint numbers.
 
-**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → C45 published → C47 in second review → M46 planned.
+**Current order:** closed C27 → closed C18 → closed C28 → closed C29 → closed C31 → closed C33 (M34/M35) → closed C40 (M41–M43) → closed C32 → closed C36 → closed unified C37 (M38 absorbed) → C44 published → C45 published → C47 published → M48 started → M46 planned.
 
 **Decision of 21 November 2026.** At Glauco's request, M39 (formerly M16/PC-07) is removed from the execution plan: security and maintenance configuration will be reconsidered together for all his repositories, using one common standard. The need remains valid, but no new local proposal or milestone is opened. No GitHub setting is changed; no C39 branch or checkpoint is planned. Other milestones retain their numbers. Glauco's subsequent request in the same session combines M40–M43 and brings them forward before M32 on the current branch: M40 follows C33, M32 follows the future C40 checkpoint.
 
@@ -1871,8 +1874,9 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | 9 | C37, formerly unified M37 — Configurable limits and macOS installation (M38 absorbed) | M20/M24 | PC-14/PC-18 | `v0.3.16` published |
 | 10 | [C44 — Project session isolation](#c44--project-session-isolation) | M44 | macOS ARM64 | `v0.4.0` confirmed |
 | 11 | [C45 — Project session isolation on Windows](#c45--project-session-isolation-on-windows) | From C44 | Windows x64 | `0.5.0` candidate |
-| 12 | [C47 — Caffeine mode](#c47--caffeine-mode) | From C45, moved up on request | Desktop | `0.6.0` candidate |
-| 13 | [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions) | After C47 | Windows x64 and macOS ARM64 | `0.7.0` tentative |
+| 12 | [C47 — Caffeine mode](#c47--caffeine-mode) | From C45, moved up on request | macOS ARM64 | `0.6.0` published |
+| 13 | [M48 — Reliable remote session status](#m48--reliable-remote-session-status) | After C47, moved up on request | Desktop | `0.6.1` tentative |
+| 14 | [M46 — Codex and Pi in protected sessions](#m46--codex-and-pi-in-protected-sessions) | After C48 | Windows x64 and macOS ARM64 | `0.7.0` tentative |
 
 | Field | C18, formerly M18 — DevTools and demo only outside the package |
 | --- | --- |
@@ -2123,7 +2127,9 @@ The earlier documentation reordering started no implementation. In a subsequent 
 | Required tests | Deterministic tests for sequences, timestamps, clock/threshold, slow UI, late/duplicate updates, disconnection and recovery; busy/attention/idle/exited states, quiet shell and waiting TUI CLI, multiple sessions and layouts, existing input and notifications, no false notification on recovery. Extend `scripts/smoke-terminal-stream.mjs`: the current fixture uses `backgroundThrottling: false` and tests hidden panes, not a real occluded/minimized macOS window. Test on macOS ARM64 with synthetic PTY/profile, Caffeine on/off, foreground/occluded/minimized/restored window, IT/EN, light/dark, focus and minimum size. Repeat authorized remote observation without interaction; if unavailable, record it as unverified. `npm test`, `npm run build`, `npm run check:site`, package smoke for declared platforms; Windows runner regressions and physical Windows PC check before its release; distinguish actual macOS, Windows and Linux coverage. |
 | Security and out of scope | Only numeric metadata and allowed static reasons; no real terminal contents, paths, environment variables, secrets or private screenshots in logs, fixtures or artifacts. Preserve memory budgets, IPC sender/payload validation, isolation, CSP and fuses, notifications and Caffeine behavior. No server, remote endpoint, sending hook, telemetry, expanded permissions, automatic approval or remote control; do not globally disable throttling without evidence and resource assessment. Do not modify the CLI or running projects. |
 | Documentation | Update README, IT/EN manuals, quick start and PLAN; MAP for new modules/tests and SECURITY_MODEL for any new metadata, channels or diagnostics. Explain that status remains an estimate and remote capture may be old, with verified limitations. |
-| Status | Planned on 26 December 2026; the designer approved priority and a separate preliminary diagnostic check. Development has not started; implementation and candidate testing require explicit kickoff. |
+| Status | Started on 27 December 2026 at the designer’s request, after PR #36 merged. The local branch starts at `039b1e9960ea78f3e9d2df6810e80c0316cb4135`. The remote `milestone/C47` and `v0.6.0` tags point to the same application commit, an ancestor of `main`. Starting version 0.6.0. |
+
+**First macOS ARM64 diagnosis.** The baseline build, site check and suite passed (666 tests passed and 15 skipped). Using a synthetic PTY, the real classifier and the production renderer, the final transition to idle appeared without input within 615 ms of the corresponding output. In six foreground, covered or minimized runs with Caffeine on or off, attention, idle and exit appeared before restoration, within 12 ms of the main process sending the status. Two additional minimized-window runs retained idle during 14 seconds of silence. In every run, no chunks were missing at the IPC boundary and there was one subscription per session. The C28 smoke passed. The freeze reported during remote observation did not reproduce locally. Remote capture and the real Codex CLI case still need checking. The first run does not yet identify a layer to fix.
 
 **M48 checklist (to be completed).**
 
