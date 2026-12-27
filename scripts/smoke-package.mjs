@@ -22,6 +22,8 @@ import { smokeTerminalProtocol } from './smoke-terminal-protocol.mjs'
 const executable = path.resolve(process.argv[2] ?? '')
 const expectedVersion = process.argv[3]
 const mode = process.argv[4] ?? 'full'
+const [major, minor, patch] = (expectedVersion ?? '').split(/[.-]/).map(Number)
+const freshnessSupported = major > 0 || minor > 6 || (minor === 6 && patch >= 1)
 assert(process.argv[2] && expectedVersion, 'Usage: node scripts/smoke-package.mjs <executable> <version> [full|release] [--development-flags]')
 assert(['full', 'release'].includes(mode), 'Smoke mode must be full or release')
 const developmentSmoke = hasDevelopmentSmoke(expectedVersion) || process.argv.slice(5).includes('--development-flags')
@@ -327,6 +329,26 @@ try {
       const created = await evaluate(`window.plancia.createSession(${JSON.stringify({ name: 'Smoke release', shellId, cwd: root })})`)
       assert.equal(created.ok, true, 'Native PTY session failed to open')
       sessions.push(created.session.id)
+      if (freshnessSupported) {
+        stageAt('release quiet status heartbeat')
+        const status = () => evaluate(`(() => {
+          const badge = document.querySelector('.toolbar-title .session-status');
+          const stamp = badge?.querySelector('time')?.dateTime;
+          return stamp && { stamp, stale: badge.dataset.stale === 'true', idle: Boolean(badge.querySelector('.is-idle')) };
+        })()`)
+        const initial = await until(async () => {
+          const current = await status()
+          return current && current.idle && !current.stale && current
+        }, 'Packaged session did not receive a valid status evaluation')
+        const id = JSON.stringify(created.session.id)
+        const before = await evaluate(`window.plancia.boot().then(b => b.sessions.find(s => s.id === ${id}).evaluation.lastOutputAt)`)
+        await delay(8500)
+        const after = await status()
+        assert(after && after.idle && !after.stale && after.stamp !== initial.stamp, 'Quiet packaged session stopped receiving evaluations')
+        assert.equal(await evaluate(`window.plancia.boot().then(b => b.sessions.find(s => s.id === ${id}).evaluation.lastOutputAt)`), before,
+          'Quiet session probe received unexpected terminal output')
+        checks.push('quiet PTY freshness beyond expiry')
+      }
       stageAt('release session close')
       await evaluate(`window.plancia.closeSession(${JSON.stringify(created.session.id)})`)
       sessions.length = 0

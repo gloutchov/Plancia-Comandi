@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.6.0**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
+Questa mappa descrive la struttura dei sorgenti di Plancia Comandi **0.6.1**, le responsabilità dei moduli e i file generati. Aggiornarla quando cambiano sorgenti, comandi, test, workflow o documentazione.
 
 **Sommario**
 
@@ -73,6 +73,7 @@ Plancia-Comandi/
 |   |-- termTheme.ts                 Palette dei terminali
 |   |-- shortcuts.ts                 Riconoscimento delle scorciatoie
 |   |-- shortcuts.test.ts            Test di copia, incolla e Ctrl+C
+|   |-- useSessionStatus.ts          Snapshot, orologio e osservazioni delle sessioni
 |   |-- terminalStream.ts            Ordine snapshot/output e deduplica per sequenza M28
 |   |-- terminalStream.test.ts       Race di parsing, query frammentate, input e chiusura
 |   |-- terminalEdit.ts              Copia, incolla/drop, limite e controllo multilinea comune
@@ -91,7 +92,9 @@ Plancia-Comandi/
 |   |-- scrollbarFit.ts             Larghezza reale della scrollbar per Fit 0.11, senza righello
 |   |-- scrollbarFit.test.ts        Calcolo della larghezza e assenza del righello
 |   |-- components/
-|   |   |-- Sidebar.tsx              Elenco sessioni, rinomina e affiancamento
+|   |   |-- Sidebar.tsx              Elenco sessioni e coordinamento della rinomina
+|   |   |-- SessionRow.tsx           Scheda compatta e apertura dei dettagli per sessione
+|   |   |-- SessionStatus.tsx        Badge, istante valido e dettaglio della stima
 |   |   |-- TerminalView.tsx         xterm, resize, scrollbar, clipboard e collegamenti
 |   |   |-- TerminalMenu.tsx         Menu contestuale Copia e Incolla
 |   |   |-- PasteConfirmationDialog.tsx Conferma IT/EN, focus confinato e Annulla iniziale
@@ -151,6 +154,8 @@ Plancia-Comandi/
 |       |-- customPatternText.test.ts Test dei limiti e dei contesti 10/12 righe
 |       |-- customPatterns.test.ts    Worker reali: regex patologiche, coda, cancellazione e recupero
 |       |-- status.ts                Logica pura di rilevamento e notifiche
+|       |-- sessionFreshness.ts      Età, revisioni e ultima valutazione valida
+|       |-- sessionFreshness.test.ts Test di ordinamento, clock, scadenza e recupero
 |       `-- status.test.ts           Test della logica pura
 |-- .github/
 |   |-- dependabot.yml              Aggiornamenti mensili npm e GitHub Actions; non è un workflow
@@ -192,7 +197,8 @@ Plancia-Comandi/
 |   |-- windows-icon-probe.test.ts   Isolamento da moduli PowerShell esterni con modulo sintetico
 |   |-- window-chrome-regions.mjs    Asserzioni CSS distinte macOS/Windows, senza input nativo
 |   |-- window-chrome-regions.test.ts Test regressione Windows e casi negativi dei controlli
-|   |-- smoke-terminal-stream.mjs    Renderer sintetico: DA/OSC, viste e avviso processi IT/EN da 0.3.14
+|   |-- smoke-terminal-stream.mjs    Renderer sintetico: DA/OSC, viste, avvisi e freschezza IT/EN
+|   |-- smoke-session-disclosure.mjs  Schede, tastiera, accessibilità e layout nella sonda del renderer
 |   |-- smoke-multiline-paste.mjs     M36: appunti sintetici, conferma, focus e renderer/ASAR
 |   |-- smoke-terminal-protocol.mjs  Query DA/OSC su PTY nativa nello smoke full da 0.3.10
 |   |-- smoke-driver.mjs             Ambiente ereditato, profilo isolato e debugger loopback
@@ -356,7 +362,7 @@ release/                          Pacchetti generati; ignorati da Git
 
 ## English
 
-This map describes Plancia Comandi **0.6.0** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
+This map describes Plancia Comandi **0.6.1** source structure, module responsibilities and generated files. Update it when sources, commands, tests, workflows or documentation change.
 
 **Contents**
 
@@ -427,6 +433,7 @@ Plancia-Comandi/
 |   |-- termTheme.ts                 Terminal palettes
 |   |-- shortcuts.ts                 Shortcut recognition
 |   |-- shortcuts.test.ts            Copy, paste and Ctrl+C tests
+|   |-- useSessionStatus.ts          Session snapshots, clock and observations
 |   |-- terminalStream.ts            M28 snapshot/output ordering and sequence deduplication
 |   |-- terminalStream.test.ts       Parsing race, fragmented queries, input and disposal
 |   |-- terminalEdit.ts              Copy, paste/drop, bounds and common multiline guard
@@ -445,7 +452,9 @@ Plancia-Comandi/
 |   |-- scrollbarFit.ts             Real scrollbar width for Fit 0.11, without a ruler
 |   |-- scrollbarFit.test.ts        Width calculation and absence of the ruler
 |   |-- components/
-|   |   |-- Sidebar.tsx              Session list, renaming and tiling
+|   |   |-- Sidebar.tsx              Session list and rename coordination
+|   |   |-- SessionRow.tsx           Compact card and per-session disclosure
+|   |   |-- SessionStatus.tsx        Badge, last valid time and estimate detail
 |   |   |-- TerminalView.tsx         xterm, resize, scrollbar, clipboard and links
 |   |   |-- TerminalMenu.tsx         Copy and Paste context menu
 |   |   |-- PasteConfirmationDialog.tsx IT/EN confirmation, focus trap and initial Cancel
@@ -505,6 +514,8 @@ Plancia-Comandi/
 |       |-- customPatternText.test.ts Bounds and 10/12-row context tests
 |       |-- customPatterns.test.ts    Real workers: pathological regexes, queue, cancellation and recovery
 |       |-- status.ts                Pure status and notification logic
+|       |-- sessionFreshness.ts      Age, revisions and last valid evaluation
+|       |-- sessionFreshness.test.ts Ordering, clock, expiry and recovery tests
 |       `-- status.test.ts           Pure-logic tests
 |-- .github/
 |   |-- dependabot.yml              Monthly npm and GitHub Actions updates; not a workflow
@@ -546,7 +557,8 @@ Plancia-Comandi/
 |   |-- windows-icon-probe.test.ts   External PowerShell module isolation with a synthetic module
 |   |-- window-chrome-regions.mjs    Separate macOS/Windows CSS assertions, no native input
 |   |-- window-chrome-regions.test.ts Windows regression and negative control-region cases
-|   |-- smoke-terminal-stream.mjs    Synthetic renderer: DA/OSC, views and process warning IT/EN from 0.3.14
+|   |-- smoke-terminal-stream.mjs    Synthetic renderer: DA/OSC, views, warnings and freshness in IT/EN
+|   |-- smoke-session-disclosure.mjs  Card, keyboard, accessibility and layout renderer checks
 |   |-- smoke-multiline-paste.mjs     M36: synthetic clipboard, confirmation, focus and renderer/ASAR
 |   |-- smoke-terminal-protocol.mjs  Native PTY DA/OSC queries in full smoke from 0.3.10
 |   |-- smoke-driver.mjs             Inherited environment, isolated profile and loopback debugger

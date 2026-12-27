@@ -1,7 +1,7 @@
 const stages = new Set([
   'launch', 'isolated before main', 'boot metadata', 'native PTY command', 'native worker readiness',
   'custom pattern regression', 'settings failure regression', 'IPC CSP and permissions', 'session close',
-  'ConPTY child', 'ConPTY close', 'loopback debugging port',
+  'ConPTY child', 'ConPTY close', 'loopback debugging port', 'release quiet status heartbeat',
   ...['it/dark', 'en/light'].flatMap(value => ['update', 'reload', 'render'].map(action => `preferences ${value} ${action}`)),
   ...[1, 2, 3].map(index => `native PTY ${index} create`),
   ...['split', 'stack', 'grid', 'single'].map(value => `layout ${value}`),

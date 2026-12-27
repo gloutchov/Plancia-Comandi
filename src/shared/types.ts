@@ -85,6 +85,13 @@ export interface ShellChoice {
   labelKey: string
 }
 
+export interface SessionEvaluation {
+  sequence: number
+  evaluatedAt: number
+  monotonicMs: number
+  lastOutputAt: number | null
+}
+
 export interface SessionInfo {
   id: string
   name: string
@@ -100,10 +107,16 @@ export interface SessionInfo {
   badge: boolean
   exitCode: number | null
   createdAt: number
+  evaluation?: SessionEvaluation
   error?: string
   patternWarning?: CustomPatternWarning
   /** Machine-wide process snapshot failed repeatedly; other status signals still work. */
   processDetectionUnavailable?: boolean
+}
+
+export interface SessionSnapshot {
+  revision: number
+  sessions: SessionInfo[]
 }
 
 export type CreateResult =
@@ -119,6 +132,9 @@ export interface BootInfo {
   settings: AppSettings
   settingsWarning?: SettingsWarning | null
   sessions: SessionInfo[]
+  sessionRevision?: number
+  statusStaleAfterMs?: number
+  statusClockMs?: number
   shells: ShellChoice[]
   projectIsolationAvailable?: boolean
   /** Windows project-write can be offered. Isolated stays off. The network stays open. */

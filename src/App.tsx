@@ -5,10 +5,12 @@ import { PasteConfirmationController } from './pasteConfirmation'
 import { NewSessionDialog } from './components/NewSessionDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { Sidebar } from './components/Sidebar'
+import { SessionStatus, sessionStatusProps } from './components/SessionStatus'
+import { useSessionStatus } from './useSessionStatus'
 import { TerminalView } from './components/TerminalView'
 import { LayoutSwitcher } from './components/LayoutSwitcher'
 import { cx } from './cx'
-import { phaseKey, reasonKey, translate, type MessageKey } from './shared/i18n'
+import { translate, type MessageKey } from './shared/i18n'
 import { preselectedShellId } from './shared/shellSelection'
 import { displayedLayout, layoutCapacity, nextLayout, selectVisibleSessions } from './shared/layout'
 import { settingsFromUpdate } from './shared/settingsForm'
@@ -27,7 +29,7 @@ import {
 import type { AppSettings, BootInfo, LayoutMode, SessionInfo, SettingsPatch, SettingsWarning } from './shared/types'
 
 export function App() {
-  const [boot, setBoot] = useState<BootInfo | null>(null)
+  const [boot, setBoot] = useState<{ info: BootInfo; requestedAt: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -35,8 +37,9 @@ export function App() {
       setError('desktop')
       return
     }
+    const requestedAt = performance.now()
     window.plancia.boot().then((info) => {
-      if (info) setBoot(info)
+      if (info) setBoot({ info, requestedAt })
       else setError('boot')
     }).catch(() => {
       setError('boot')
@@ -56,13 +59,14 @@ export function App() {
     )
   }
 
-  return <Workspace boot={boot} />
+  return <Workspace boot={boot.info} bootRequestedAt={boot.requestedAt} />
 }
 
-function Workspace({ boot }: { boot: BootInfo }) {
+function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt: number }) {
   const [settings, setSettings] = useState<AppSettings>(boot.settings)
   const [settingsWarning, setSettingsWarning] = useState<SettingsWarning | null>(boot.settingsWarning ?? null)
-  const [sessions, setSessions] = useState<SessionInfo[]>(boot.sessions)
+  const { sessions, observations } = useSessionStatus(boot, bootRequestedAt)
+  const statusOf = (session: SessionInfo) => sessionStatusProps(session, observations, boot.statusStaleAfterMs)
   const [systemDark, setSystemDark] = useState(boot.systemDark)
   const [focusedId, setFocusedId] = useState<string | null>(boot.sessions[0]?.id ?? null)
   const [viewAnchorId, setViewAnchorId] = useState<string | null>(boot.sessions[0]?.id ?? null)
@@ -72,6 +76,8 @@ function Workspace({ boot }: { boot: BootInfo }) {
   const [pendingClose, setPendingClose] = useState<SessionInfo | null>(null)
   const [pendingPasteId, setPendingPasteId] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebarPanel = useRef<HTMLDivElement>(null)
+  const sidebarMenu = useRef<HTMLButtonElement>(null)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 860px)').matches)
   const demoApplied = useRef(false)
   const pasteContext = useRef({ mounted: true, blocked: false })
@@ -119,9 +125,16 @@ function Workspace({ boot }: { boot: BootInfo }) {
   }, [])
 
   useEffect(() => {
+    if (narrow && sidebarOpen) {
+      const target = sidebarPanel.current?.querySelector<HTMLButtonElement>('.session-name[aria-current]')
+        ?? sidebarPanel.current?.querySelector<HTMLButtonElement>('.new-session')
+      target?.focus()
+    }
+  }, [narrow, sidebarOpen])
+
+  useEffect(() => {
     const bridge = window.plancia
     if (!bridge) return
-    const offSessions = bridge.onSessions(setSessions)
     const offTheme = bridge.onSystemTheme(setSystemDark)
     const offSettings = bridge.onSettings(setSettings)
     const offWarning = bridge.onSettingsWarning(setSettingsWarning)
@@ -130,7 +143,6 @@ function Workspace({ boot }: { boot: BootInfo }) {
       setSidebarOpen(false)
     })
     return () => {
-      offSessions()
       offTheme()
       offSettings()
       offWarning()
@@ -145,12 +157,14 @@ function Workspace({ boot }: { boot: BootInfo }) {
 
   useEffect(() => {
     window.plancia?.setWatching(focusedId, document.hasFocus())
-    const send = () => window.plancia?.setWatching(focusedId, document.hasFocus())
+    const send = () => window.plancia?.setWatching(focusedId, document.visibilityState === 'visible' && document.hasFocus())
     window.addEventListener('focus', send)
     window.addEventListener('blur', send)
+    document.addEventListener('visibilitychange', send)
     return () => {
       window.removeEventListener('focus', send)
       window.removeEventListener('blur', send)
+      document.removeEventListener('visibilitychange', send)
     }
   }, [focusedId])
 
@@ -336,13 +350,18 @@ function Workspace({ boot }: { boot: BootInfo }) {
 
   return (
     <div className={cx('app', boot.platform === 'darwin' && 'is-darwin')}>
-      {narrow && sidebarOpen ? <button type="button" className="scrim" aria-label={t('close')} onClick={() => setSidebarOpen(false)} /> : null}
-      <div className={cx('sidebar-slot', narrow && sidebarOpen && 'is-open')}>
+      {narrow && sidebarOpen ? <button type="button" className="scrim" aria-label={t('close')} onClick={() => {
+        setSidebarOpen(false)
+        sidebarMenu.current?.focus()
+      }} /> : null}
+      <div id="session-sidebar" ref={sidebarPanel} inert={narrow && !sidebarOpen} className={cx('sidebar-slot', narrow && sidebarOpen && 'is-open')}>
         <Sidebar
           locale={locale}
           home={boot.home}
           version={boot.version}
           sessions={sessions}
+          observations={observations}
+          statusStaleAfterMs={boot.statusStaleAfterMs}
           focusedId={focusedId}
           visibleIds={visibleIds}
           canSplit={sessions.length >= 2}
@@ -362,18 +381,17 @@ function Workspace({ boot }: { boot: BootInfo }) {
       <main className="stage">
         <header className="toolbar">
           {narrow ? (
-            <button type="button" className="icon-btn menu-btn" aria-label={t('sidebarToggle')} onClick={() => setSidebarOpen((open) => !open)}>
+            <button type="button" ref={sidebarMenu} className="icon-btn menu-btn" aria-label={t('sidebarToggle')} aria-expanded={sidebarOpen} aria-controls="session-sidebar" onClick={() => setSidebarOpen((open) => !open)}>
               ☰
             </button>
           ) : null}
           <div className="toolbar-title">
             <strong>{focused ? sessionName(focused) : t('appName')}</strong>
             {focused ? (
-              <span title={t(reasonKey(focused.reason))}>
-                <i className={cx('dot', `is-${focused.phase}`)} />
-                {t(phaseKey(focused.phase))}
+              <span>
+                <SessionStatus status={statusOf(focused)} locale={locale} showTime showReason={settings.showReasons} />
                 <span className="sep">·</span>
-                {shortenPath(focused.cwd, boot.home)}
+                <span className="status-path">{shortenPath(focused.cwd, boot.home)}</span>
               </span>
             ) : (
               <span>{t('emptyBody')}</span>
@@ -428,6 +446,7 @@ function Workspace({ boot }: { boot: BootInfo }) {
               const session = sessions.find((item) => item.id === id)
               if (!session) return null
               const active = id === focusedId
+              const status = statusOf(session)
               return (
                 <section
                   key={id}
@@ -438,9 +457,8 @@ function Workspace({ boot }: { boot: BootInfo }) {
                   onFocusCapture={() => setFocusedId(id)}
                 >
                   <header className="tile-bar">
-                    <i className={cx('dot', `is-${session.phase}`)} />
                     <strong>{sessionName(session)}</strong>
-                    <span>{t(phaseKey(session.phase))}</span>
+                    <SessionStatus status={status} locale={locale} showTime={status.stale} showReason={settings.showReasons} />
                   </header>
                   <TerminalView
                     sessionId={id}

@@ -158,7 +158,9 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-right: 2px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
 }
 
 .empty-list {
@@ -190,6 +192,12 @@ button {
 
 .session-body { min-width: 0; }
 
+.session-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .session-name,
 .rename {
   display: block;
@@ -201,6 +209,13 @@ button {
   font-weight: 620;
   font-size: 14px;
   letter-spacing: -0.01em;
+}
+
+.session-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rename {
@@ -219,13 +234,71 @@ button {
   margin-top: 3px;
 }
 
-.path, .reason {
+.session-sub .path,
+.session-shell {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.reason { color: var(--ink); }
+.session-disclosure {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 18px;
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  -webkit-app-region: no-drag;
+}
+
+.session-disclosure:hover,
+.session-disclosure[aria-expanded='true'] {
+  background: var(--bg-sunken);
+  color: var(--ink);
+}
+
+.session-disclosure span {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.session-disclosure[aria-expanded='true'] span { transform: translateY(-1px) rotate(45deg); }
+
+.session-details {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.session-details[hidden] { display: none; }
+
+.session-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.session-details .session-detail-reason { display: grid; }
+.session-detail-reason dd span { display: block; }
+.session-details dt { color: var(--ink-soft); }
+.session-details dd { margin: 0; }
+.session-details time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .pattern-warning {
   flex-shrink: 0;
@@ -250,6 +323,7 @@ button {
 .badge {
   width: 8px;
   height: 8px;
+  flex: none;
   border-radius: 99px;
   background: var(--attention);
   box-shadow: 0 0 0 3px var(--attention-soft);
@@ -334,7 +408,7 @@ button {
 }
 
 .toolbar-title strong,
-.toolbar-title span {
+.toolbar-title > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -346,13 +420,35 @@ button {
   letter-spacing: -0.02em;
 }
 
-.toolbar-title span {
+.toolbar-title > span {
   color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.session-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.session-status time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-status[data-stale] > span { font-weight: 600; }
+.dot.is-stale { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 
 .tiles {
   flex: 1;
@@ -395,6 +491,10 @@ button {
 }
 
 .tile-bar strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   letter-spacing: -0.01em;
 }
