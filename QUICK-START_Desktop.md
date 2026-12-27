@@ -49,7 +49,7 @@ Se il clone è in una cartella ordinaria, selezionala e spunta **Crea o riapri u
 
 ### 3. Regolare e chiudere
 
-Guarda l’orario accanto al badge per sapere quando Plancia ha valutato lo stato. **In attesa** può essere aggiornato anche senza output. **Non aggiornato** conserva l’ultimo orario valido. In una cattura remota ferma anche l’orario può restare fermo.
+Guarda l’orario nella barra della sessione attiva per sapere quando Plancia ha valutato lo stato. La freccia accanto al tipo di shell apre motivo, ultima valutazione valida e ultimo output. Il badge **Non aggiornato** resta visibile a dettagli chiusi. In una cattura remota ferma anche l’orario può restare fermo.
 
 Da M37/0.3.16 puoi modificare in `config/app.config.json` il gruppo `sessions` (numero di sessioni, soglia/testo conservato del backlog, intervallo di stato) e `processSnapshot` (timeout Unix/Windows), poi riavviare. I default non cambiano; il limite di sessioni mostrato dall’app segue il file. Su macOS `npm ci` prova la prebuild nel vero Electron e prepara l’helper, evitando Xcode quando compatibile; `npm run rebuild` resta la compilazione esplicita di ripiego.
 
@@ -122,7 +122,7 @@ If your clone is in an ordinary folder, select it and tick **Create or reopen an
 
 ### 3. Adjust and close
 
-Check the time beside the badge to see when Plancia evaluated the status. **Idle** can stay current even without output. **Not updated** keeps the last valid time. The time can freeze along with a remote capture.
+Check the time in the active session toolbar to see when Plancia evaluated the status. The arrow beside the shell type opens the reason, last valid evaluation and last output. The **Not updated** badge stays visible when details are collapsed. The time can freeze along with a remote capture.
 
 From M37/0.3.16, edit `sessions` (session count, backlog threshold/retained text, status interval) and `processSnapshot` (Unix/Windows timeouts) in `config/app.config.json`, then restart. Defaults are unchanged; the session-limit message follows the file. On macOS `npm ci` checks the prebuild in actual Electron and prepares its helper, avoiding Xcode when compatible; `npm run rebuild` remains the explicit compilation fallback.
 

@@ -92,7 +92,8 @@ Plancia-Comandi/
 |   |-- scrollbarFit.ts             Larghezza reale della scrollbar per Fit 0.11, senza righello
 |   |-- scrollbarFit.test.ts        Calcolo della larghezza e assenza del righello
 |   |-- components/
-|   |   |-- Sidebar.tsx              Elenco sessioni, rinomina e affiancamento
+|   |   |-- Sidebar.tsx              Elenco sessioni e coordinamento della rinomina
+|   |   |-- SessionRow.tsx           Scheda compatta e apertura dei dettagli per sessione
 |   |   |-- SessionStatus.tsx        Badge, istante valido e dettaglio della stima
 |   |   |-- TerminalView.tsx         xterm, resize, scrollbar, clipboard e collegamenti
 |   |   |-- TerminalMenu.tsx         Menu contestuale Copia e Incolla
@@ -197,6 +198,7 @@ Plancia-Comandi/
 |   |-- window-chrome-regions.mjs    Asserzioni CSS distinte macOS/Windows, senza input nativo
 |   |-- window-chrome-regions.test.ts Test regressione Windows e casi negativi dei controlli
 |   |-- smoke-terminal-stream.mjs    Renderer sintetico: DA/OSC, viste, avvisi e freschezza IT/EN
+|   |-- smoke-session-disclosure.mjs  Schede, tastiera, accessibilità e layout nella sonda del renderer
 |   |-- smoke-multiline-paste.mjs     M36: appunti sintetici, conferma, focus e renderer/ASAR
 |   |-- smoke-terminal-protocol.mjs  Query DA/OSC su PTY nativa nello smoke full da 0.3.10
 |   |-- smoke-driver.mjs             Ambiente ereditato, profilo isolato e debugger loopback
@@ -450,7 +452,8 @@ Plancia-Comandi/
 |   |-- scrollbarFit.ts             Real scrollbar width for Fit 0.11, without a ruler
 |   |-- scrollbarFit.test.ts        Width calculation and absence of the ruler
 |   |-- components/
-|   |   |-- Sidebar.tsx              Session list, renaming and tiling
+|   |   |-- Sidebar.tsx              Session list and rename coordination
+|   |   |-- SessionRow.tsx           Compact card and per-session disclosure
 |   |   |-- SessionStatus.tsx        Badge, last valid time and estimate detail
 |   |   |-- TerminalView.tsx         xterm, resize, scrollbar, clipboard and links
 |   |   |-- TerminalMenu.tsx         Copy and Paste context menu
@@ -555,6 +558,7 @@ Plancia-Comandi/
 |   |-- window-chrome-regions.mjs    Separate macOS/Windows CSS assertions, no native input
 |   |-- window-chrome-regions.test.ts Windows regression and negative control-region cases
 |   |-- smoke-terminal-stream.mjs    Synthetic renderer: DA/OSC, views, warnings and freshness in IT/EN
+|   |-- smoke-session-disclosure.mjs  Card, keyboard, accessibility and layout renderer checks
 |   |-- smoke-multiline-paste.mjs     M36: synthetic clipboard, confirmation, focus and renderer/ASAR
 |   |-- smoke-terminal-protocol.mjs  Native PTY DA/OSC queries in full smoke from 0.3.10
 |   |-- smoke-driver.mjs             Inherited environment, isolated profile and loopback debugger

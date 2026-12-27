@@ -191,7 +191,9 @@ Action requests remain visible for at least 1.8 seconds to reduce flicker. Child
 
 In **Settings → Alerts**, enable **System notification** and **Dot in the sidebar** separately. The app reports a session becoming idle after sufficiently long work or requesting action, when it is not the active session with the window focused. Work shorter than 1.6 seconds does not generate an idle-again alert; an action request can still trigger one. The initial prompt does not notify.
 
-The time next to the badge shows when the phase was evaluated. An **Idle** session can keep receiving evaluations even when the terminal produces no output. After 8 seconds without a valid evaluation at the default settings, the badge shows **Not updated** and keeps the last valid time. Enable **Show why the status was chosen** to see the last estimated phase, its reason, the evaluation time and the last output time when available. On recovery, Plancia shows the current evaluation and skips completion alerts for the interruption. An exited session remains **Exited**. If the time also stops in the remote image, the capture may be stale. Check the time in the local window to tell when the capture has stopped.
+The active session toolbar shows when the status was last evaluated. An **Idle** session can keep receiving evaluations even without output. After 8 seconds without a valid evaluation at the default settings, the badge shows **Not updated**. Open **Status details** using the arrow beside the shell type on the session card. The rows show the reason, last valid evaluation and last terminal output. For expired status the reason includes the last estimated phase. Use Tab to reach the arrow, then press Enter or Space. Details start collapsed, and periodic updates preserve the choice for each session.
+
+On recovery, Plancia shows the current evaluation and skips completion alerts for the interruption. An exited session remains **Exited**. If the time is frozen in the remote image, compare it with the local window. The capture may be showing an older frame.
 
 A tiled but inactive session may still generate alerts. Its dot clears when you watch it with the window focused; clicking a notification returns to that session. System alerts depend on OS permissions and, on Linux, the available notification service.
 
@@ -200,7 +202,7 @@ A tiled but inactive session may still generate alerts. Its dot clears when you 
 
 ### 6.1 Interface preferences
 
-Open **Settings**: changes apply and save immediately. **Terminal size** ranges from 11 to 22, initially 14. **Show why the status was chosen** adds the reason below sessions; the indicator tooltip helps explain the selected rule. **Reset timings** resets only detection parameters, including patterns, rather than every preference.
+Open **Settings** to apply and save changes immediately. **Terminal size** ranges from 11 to 22, initially 14. **Show why the status was chosen** adds the reason to the badge tooltip. Open the arrow on the card to read the reason and times directly. **Reset timings** resets the detection parameters, including patterns.
 
 In **Settings → Power**, turn on **Caffeine mode**. The preference is off by default and your choice is saved. Plancia asks the system to prevent automatic sleep while at least one session is running, including when the terminal is idle or the window is hidden. Turn the option off to release the blocker immediately. The blocker also releases when you close the last running session, when its shell exits or when you quit the app. The display can turn off. Manual sleep and system power policies take precedence.
 
@@ -395,7 +397,7 @@ The initial theme follows the system. The moon/sun control switches to the oppos
 
 **Two tasks:** open a session named “Project” in your code folder and a “Checks” session in the same folder. Select the first and click the **Side by side** icon. Use the first for an already installed CLI and the second for the project's validation commands. Click the intended tile before typing. To give an image to a CLI that accepts a path, copy and paste it into the terminal, or drag it in: the file path appears.
 
-**Understand a status:** enable **Show why the status was chosen**. If a program still appears working after stopping, check whether it continuously redraws the screen or leaves a working marker. Adjust timings or a specific pattern; do not use an estimated status to decide destructive operations automatically.
+**Understand a status.** Open **Status details** on the session card and compare the last evaluation with the last output. If a program still appears to be working, check whether it keeps redrawing the screen or leaves a working marker before adjusting timings. Treat the status as an estimate.
 
 **Try indicators without AI**, from a checkout with Bash on macOS/Linux:
 

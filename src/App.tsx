@@ -76,6 +76,8 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
   const [pendingClose, setPendingClose] = useState<SessionInfo | null>(null)
   const [pendingPasteId, setPendingPasteId] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebarPanel = useRef<HTMLDivElement>(null)
+  const sidebarMenu = useRef<HTMLButtonElement>(null)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 860px)').matches)
   const demoApplied = useRef(false)
   const pasteContext = useRef({ mounted: true, blocked: false })
@@ -121,6 +123,14 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
     media.addEventListener('change', onChange)
     return () => media.removeEventListener('change', onChange)
   }, [])
+
+  useEffect(() => {
+    if (narrow && sidebarOpen) {
+      const target = sidebarPanel.current?.querySelector<HTMLButtonElement>('.session-name[aria-current]')
+        ?? sidebarPanel.current?.querySelector<HTMLButtonElement>('.new-session')
+      target?.focus()
+    }
+  }, [narrow, sidebarOpen])
 
   useEffect(() => {
     const bridge = window.plancia
@@ -340,8 +350,11 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
 
   return (
     <div className={cx('app', boot.platform === 'darwin' && 'is-darwin')}>
-      {narrow && sidebarOpen ? <button type="button" className="scrim" aria-label={t('close')} onClick={() => setSidebarOpen(false)} /> : null}
-      <div className={cx('sidebar-slot', narrow && sidebarOpen && 'is-open')}>
+      {narrow && sidebarOpen ? <button type="button" className="scrim" aria-label={t('close')} onClick={() => {
+        setSidebarOpen(false)
+        sidebarMenu.current?.focus()
+      }} /> : null}
+      <div id="session-sidebar" ref={sidebarPanel} inert={narrow && !sidebarOpen} className={cx('sidebar-slot', narrow && sidebarOpen && 'is-open')}>
         <Sidebar
           locale={locale}
           home={boot.home}
@@ -368,7 +381,7 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
       <main className="stage">
         <header className="toolbar">
           {narrow ? (
-            <button type="button" className="icon-btn menu-btn" aria-label={t('sidebarToggle')} onClick={() => setSidebarOpen((open) => !open)}>
+            <button type="button" ref={sidebarMenu} className="icon-btn menu-btn" aria-label={t('sidebarToggle')} aria-expanded={sidebarOpen} aria-controls="session-sidebar" onClick={() => setSidebarOpen((open) => !open)}>
               ☰
             </button>
           ) : null}
@@ -376,7 +389,7 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
             <strong>{focused ? sessionName(focused) : t('appName')}</strong>
             {focused ? (
               <span>
-                <SessionStatus status={statusOf(focused)} locale={locale} showTime />
+                <SessionStatus status={statusOf(focused)} locale={locale} showTime showReason={settings.showReasons} />
                 <span className="sep">·</span>
                 <span className="status-path">{shortenPath(focused.cwd, boot.home)}</span>
               </span>
@@ -445,7 +458,7 @@ function Workspace({ boot, bootRequestedAt }: { boot: BootInfo; bootRequestedAt:
                 >
                   <header className="tile-bar">
                     <strong>{sessionName(session)}</strong>
-                    <SessionStatus status={status} locale={locale} showTime={status.stale} />
+                    <SessionStatus status={status} locale={locale} showTime={status.stale} showReason={settings.showReasons} />
                   </header>
                   <TerminalView
                     sessionId={id}

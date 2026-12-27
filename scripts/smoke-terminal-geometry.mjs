@@ -19,7 +19,7 @@ const port = server.address().port
 await new Promise(resolve => server.close(resolve))
 const electron = path.join(project, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'Electron.app/Contents/MacOS/Electron')
 const fixture = fileURLToPath(new URL('./fixtures/terminal-stream-main.cjs', import.meta.url))
-const child = spawn(electron, [fixture, renderer, root, String(port), '5'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 120000 })
+const child = spawn(electron, [fixture, renderer, root, String(port), '5', 'terminal-geometry'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 120000 })
 let exited = false
 let diagnostic = ''
 for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { diagnostic = (diagnostic + data).slice(-4000) })

@@ -191,7 +191,9 @@ La richiesta di azione resta visibile almeno 1,8 secondi per ridurre lo sfarfall
 
 In **Impostazioni → Avvisi** puoi attivare separatamente **Notifica di sistema** e **Pallino nella barra**. L'app segnala una sessione che torna in attesa dopo un lavoro abbastanza lungo o che richiede un'azione, se non è quella attiva con finestra a fuoco. Il lavoro più breve di 1,6 secondi non genera l'avviso di ritorno in attesa; una richiesta di azione può segnalarlo comunque. Il primo prompt non genera notifiche.
 
-L’orario accanto al badge indica quando è stata valutata la fase. Una sessione **In attesa** può continuare a ricevere valutazioni, anche quando il terminale non emette output. Dopo 8 secondi senza una valutazione valida, con i valori predefiniti, il badge mostra **Non aggiornato** e conserva l’ultimo orario valido. Attiva **Mostra il motivo dello stato** per leggere l’ultima fase stimata, il motivo, l’orario della valutazione e quello dell’ultimo output se disponibile. Alla ripresa, Plancia mostra la valutazione corrente e omette gli avvisi di completamento relativi al periodo di interruzione. Una sessione terminata resta **Terminata**. Se l’orario resta fermo anche nell’immagine ricevuta a distanza, la cattura potrebbe essere vecchia. Controlla l’orario nella finestra locale per distinguere una cattura ferma.
+L’orario nella barra della sessione attiva indica l’ultima valutazione. Una sessione **In attesa** può continuare a ricevere valutazioni anche senza output. Dopo 8 secondi senza una valutazione valida, con i valori predefiniti, il badge mostra **Non aggiornato**. Apri **Dettagli dello stato** con la freccia accanto al tipo di shell della scheda. Le righe mostrano motivo, ultima valutazione valida e ultimo output del terminale. Quando lo stato è scaduto, il motivo include l’ultima fase stimata. Per usare la tastiera, raggiungi la freccia con Tab e premi Invio o Spazio. I dettagli partono chiusi e gli aggiornamenti periodici conservano la scelta per ciascuna sessione.
+
+Alla ripresa, Plancia mostra la valutazione corrente e omette gli avvisi di completamento del periodo di interruzione. Una sessione terminata resta **Terminata**. Se l’orario resta fermo nell’immagine ricevuta a distanza, confrontalo con quello della finestra locale. La cattura può mostrare un fotogramma precedente.
 
 Una sessione affiancata ma non attiva può ancora generare avvisi. Il pallino si azzera quando guardi la sessione con la finestra a fuoco; cliccare una notifica riporta alla sessione. Gli avvisi di sistema dipendono dalle autorizzazioni del sistema operativo e, su Linux, dal servizio notifiche disponibile.
 
@@ -200,7 +202,7 @@ Una sessione affiancata ma non attiva può ancora generare avvisi. Il pallino si
 
 ### 6.1 Preferenze dell'interfaccia
 
-Apri **Impostazioni**: le modifiche si applicano e si salvano subito. **Corpo del terminale** va da 11 a 22, con valore iniziale 14. **Mostra il motivo dello stato** aggiunge il motivo sotto le sessioni; il tooltip dell'indicatore aiuta a capire la regola scelta. **Ripristina i tempi** ripristina solo i parametri del rilevamento, inclusi i pattern, non tutte le preferenze.
+Apri **Impostazioni** per applicare e salvare subito le modifiche. **Corpo del terminale** va da 11 a 22, con valore iniziale 14. **Mostra il motivo dello stato** aggiunge il motivo al suggerimento del badge. Per leggere motivo e orari direttamente, apri la freccia della scheda. **Ripristina i tempi** ripristina i parametri del rilevamento, inclusi i pattern.
 
 In **Impostazioni → Energia**, spunta **Modalità Caffeine**. La preferenza è disattivata all’inizio e la scelta viene salvata. Plancia chiede al sistema di evitare lo standby automatico quando almeno una sessione è in esecuzione, anche se il terminale è in attesa o la finestra è nascosta. Disattiva l’opzione per rilasciare subito il blocco. Il blocco si rilascia anche quando chiudi l’ultima sessione in esecuzione, quando la sua shell termina o quando esci dall’app. Lo schermo può spegnersi. La sospensione manuale e le politiche di alimentazione del sistema hanno la precedenza.
 
@@ -395,7 +397,7 @@ Il tema iniziale segue il sistema. Il comando con luna/sole passa al tema oppost
 
 **Due attività:** apri una sessione chiamata “Progetto” nella cartella del tuo codice e una “Controlli” nella stessa cartella. Seleziona la prima e premi l'icona **Affiancate**. Usa la prima per una CLI già installata e la seconda per i comandi di verifica del progetto. Clicca ogni volta nella tessera a cui vuoi inviare i tasti. Per mettere un'immagine in una CLI che accetta un percorso, copiala e incollala nel terminale, oppure trascinala: compare il percorso del file.
 
-**Capire uno stato:** attiva **Mostra il motivo dello stato**. Se un programma appare al lavoro anche dopo essersi fermato, controlla se ridisegna continuamente lo schermo o lascia un indicatore di lavoro. Regola i tempi o un pattern specifico; non usare lo stato stimato per decidere automaticamente operazioni distruttive.
+**Capire uno stato.** Apri **Dettagli dello stato** dalla scheda della sessione e confronta l’ultima valutazione con l’ultimo output. Se un programma appare ancora al lavoro, controlla se ridisegna continuamente lo schermo o lascia un indicatore di lavoro prima di regolare i tempi. Usa lo stato come stima.
 
 **Provare gli indicatori senza AI**, da un checkout con Bash su macOS/Linux:
 

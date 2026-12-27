@@ -95,7 +95,7 @@ npm run dev
 
 ### 3. Impostazioni
 
-Nel candidato 0.6.1, l’orario accanto allo stato indica l’ultima valutazione. Una sessione quieta può ricevere valutazioni aggiornate anche senza output. Se le valutazioni si interrompono compare **Non aggiornato** con l’ultimo orario valido. **Mostra il motivo dello stato** mostra anche l’ultima fase stimata e, quando disponibile, l’ultimo output. Una cattura remota può restare ferma.
+Nel candidato 0.6.1, l’orario nella barra della sessione attiva indica l’ultima valutazione. La scheda mostra la fase stimata e il badge **Non aggiornato** quando le valutazioni scadono. Apri la freccia accanto al tipo di shell per leggere motivo, ultima valutazione valida e ultimo output. Una cattura remota può restare ferma anche mentre le valutazioni locali proseguono.
 
 Apri **Impostazioni** per lingua, tema, corpo del terminale, avvisi e tempi del rilevamento. Le modifiche effettuate nell'interfaccia si applicano subito e restano sul computer in `settings.json`, nella cartella dati dell'app. **Apri il file di configurazione** mostra il file nel gestore dei file; dopo una modifica manuale riavvia l'app.
 
@@ -301,7 +301,7 @@ npm run dev
 
 ### 3. Settings
 
-In the 0.6.1 candidate, the time next to the status marks the latest evaluation. A quiet session can receive current evaluations even without output. If evaluations stop, the badge shows **Not updated** with the last valid time. **Show why the status was chosen** also shows the last estimated phase and, when available, the last output. A remote capture may remain frozen.
+In the 0.6.1 candidate, the active session toolbar shows the latest evaluation time. The card shows the estimated phase and the **Not updated** badge when evaluations expire. Open the arrow beside the shell type to read the reason, last valid evaluation and last output. A remote capture can freeze while local evaluations continue.
 
 Open **Settings** for language, theme, terminal size, alerts and detection timings. Interface changes apply immediately and remain on this computer in `settings.json`, in the app's data directory. **Open the configuration file** reveals the file in the file manager; restart the app after editing it manually.
 

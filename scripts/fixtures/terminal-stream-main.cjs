@@ -16,14 +16,17 @@ const windowChrome = ['window-chrome', 'window-chrome-hidden'].includes(process.
 const [major, minor, patch] = JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8')).version.split(/[.-]/).map(Number)
 const orderedSnapshots = major > 0 || minor > 6 || (minor === 6 && patch >= 1)
 const statusFreshness = orderedSnapshots && process.argv[6] === 'status-freshness'
+const showWithoutActivation = statusFreshness || process.argv[6] === 'terminal-geometry'
 let revision = 0
 let evaluationSequence = 0
 let heartbeat
 let savedSnapshot
+const firstOutputAt = Date.now() - 1500
 
 const sessions = Array.from({ length: sessionCount }, (_, i) => i + 1).map(index => ({
   id: `00000000-0000-4000-8000-00000000000${index}`, index, name: `Synthetic ${index}`,
-  autoName: false, shellId: 'synthetic', labelKey: 'shellPowerShell', cwd: root,
+  autoName: false, shellId: 'synthetic', labelKey: process.platform === 'win32' ? 'shellPowershell' : 'shellZsh',
+  cwd: statusFreshness && index === 2 ? path.join(root, 'synthetic', 'long-workspace-folder', 'project-with-a-long-name') : root,
   pid: null, phase: 'idle', reason: 'quiet', badge: false, exitCode: null, createdAt: 0,
 }))
 let settings = {
@@ -50,7 +53,7 @@ function evaluateSessions(ageMs = 0, phase = 'idle') {
     session.phase = phase
     session.reason = phase === 'busy' ? 'title-busy' : 'quiet'
     session.evaluation = { sequence: ++evaluationSequence, evaluatedAt: Date.now() - ageMs,
-      monotonicMs: Math.max(0, performance.now() - ageMs), lastOutputAt: null }
+      monotonicMs: Math.max(0, performance.now() - ageMs), lastOutputAt: session.index === 1 ? firstOutputAt : null }
   }
   return publishSessions()
 }
@@ -128,9 +131,9 @@ ipcMain.handle('probe:remove', (_event, id) => {
   publishSessions()
 })
 app.whenReady().then(async () => {
-  if (statusFreshness && process.platform === 'darwin') app.dock.hide()
+  if (showWithoutActivation && process.platform === 'darwin') app.dock.hide()
   win = new BrowserWindow({
-    width: 1280, height: 820, show: !statusFreshness && process.argv[6] !== 'window-chrome-hidden',
+    width: 1280, height: 820, show: !showWithoutActivation && process.argv[6] !== 'window-chrome-hidden',
     ...(windowChrome ? { minWidth: 860, minHeight: 560 } : {}),
     ...(windowChrome && process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 18 } } : {}),
     webPreferences: {
@@ -152,6 +155,6 @@ app.whenReady().then(async () => {
     record()
   }
   await win.loadFile(path.join(project, 'dist', 'index.html'))
-  if (statusFreshness) win.showInactive()
+  if (showWithoutActivation) win.showInactive()
 })
 app.on('window-all-closed', () => app.quit())
