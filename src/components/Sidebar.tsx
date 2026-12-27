@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { phaseKey, reasonKey, shellLabel, translate, type MessageKey } from '../shared/i18n'
+import { shellLabel, translate, type MessageKey } from '../shared/i18n'
 import { shortenPath } from '../shared/paths'
 import type { Locale, SessionInfo } from '../shared/types'
 import { cx } from '../cx'
+import type { SessionObservation } from '../shared/sessionFreshness'
+import { SessionStatus, sessionStatusProps } from './SessionStatus'
 
 export function Sidebar({
   locale,
   home,
   version,
   sessions,
+  observations,
+  statusStaleAfterMs,
   focusedId,
   visibleIds,
   canSplit,
@@ -25,6 +29,8 @@ export function Sidebar({
   home: string
   version: string
   sessions: SessionInfo[]
+  observations: ReadonlyMap<string, SessionObservation>
+  statusStaleAfterMs?: number
   focusedId: string | null
   visibleIds: Set<string>
   canSplit: boolean
@@ -61,8 +67,7 @@ export function Sidebar({
         {sessions.length === 0 ? <p className="empty-list">{t('noSessions')}</p> : null}
         {sessions.map((session) => {
           const name = session.autoName ? t('defaultSession', { n: session.index }) : session.name
-          const phase = t(phaseKey(session.phase))
-          const reason = t(reasonKey(session.reason))
+          const status = sessionStatusProps(session, observations, statusStaleAfterMs)
           return (
             <div
               key={session.id}
@@ -114,8 +119,7 @@ export function Sidebar({
                   </button>
                 )}
                 <div className="session-sub">
-                  <i className={cx('dot', `is-${session.phase}`)} title={reason} />
-                  <span>{phase}</span>
+                  <SessionStatus status={status} locale={locale} showTime={status.stale} />
                   <span className="sep">·</span>
                   <span className="path" title={session.cwd}>
                     {shortenPath(session.cwd, home)}
@@ -124,10 +128,10 @@ export function Sidebar({
                 <div className="session-meta">
                   {session.mode === 'isolated' ? t('sessionIsolated') : shellLabel(locale, session.labelKey)}
                   {session.mode === 'project-write' ? <span className="reason">{t('sessionProjectWrite')}</span> : null}
-                  {showReasons ? <span className="reason">{reason}</span> : null}
+                  {showReasons ? <SessionStatus status={status} locale={locale} detail /> : null}
                 </div>
               </div>
-              {session.badge ? <span className="badge" title={t('badge')} /> : null}
+              {session.badge && !status.stale ? <span className="badge" title={t('badge')} /> : null}
               <div className="session-actions">
                 <button
                   type="button"

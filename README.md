@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.6.0 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.4.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Sorgenti 0.6.1 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.6.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -94,6 +94,8 @@ npm run dev
 4. Il pacchetto Linux ha uno script: `npm run dist:linux`. Produce un AppImage e un DEB in `release/`, con nomi `PlanciaComandi-linux-<versione>-<arch>.AppImage` e `.deb`. Va eseguito dopo test e build, sul sistema Linux di destinazione. Su Linux non è stata testata di persona.
 
 ### 3. Impostazioni
+
+Nel candidato 0.6.1, l’orario accanto allo stato indica l’ultima valutazione. Una sessione quieta può ricevere valutazioni aggiornate anche senza output. Se le valutazioni si interrompono compare **Non aggiornato** con l’ultimo orario valido. **Mostra il motivo dello stato** mostra anche l’ultima fase stimata e, quando disponibile, l’ultimo output. Una cattura remota può restare ferma.
 
 Apri **Impostazioni** per lingua, tema, corpo del terminale, avvisi e tempi del rilevamento. Le modifiche effettuate nell'interfaccia si applicano subito e restano sul computer in `settings.json`, nella cartella dati dell'app. **Apri il file di configurazione** mostra il file nel gestore dei file; dopo una modifica manuale riavvia l'app.
 
@@ -220,7 +222,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.6.0 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.4.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Source 0.6.1 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.6.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -298,6 +300,8 @@ npm run dev
 4. The Linux package has a script: `npm run dist:linux`. It produces an AppImage and a DEB in `release/`, named `PlanciaComandi-linux-<version>-<arch>.AppImage` and `.deb`. Run it after the tests and the build, on the target Linux system. It has not been tested in person on Linux.
 
 ### 3. Settings
+
+In the 0.6.1 candidate, the time next to the status marks the latest evaluation. A quiet session can receive current evaluations even without output. If evaluations stop, the badge shows **Not updated** with the last valid time. **Show why the status was chosen** also shows the last estimated phase and, when available, the last output. A remote capture may remain frozen.
 
 Open **Settings** for language, theme, terminal size, alerts and detection timings. Interface changes apply immediately and remain on this computer in `settings.json`, in the app's data directory. **Open the configuration file** reveals the file in the file manager; restart the app after editing it manually.
 

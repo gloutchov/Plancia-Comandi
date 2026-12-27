@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.6.0** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
+Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.6.1** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
 
 **Sommario**
 
@@ -96,6 +96,8 @@ Non è configurato un servizio di invio crash report nei sorgenti. Questo non es
 Le catture documentali di M3 usano HOME, appData e userData temporanei impostati da un lanciatore di prova prima del caricamento del main, ambiente filtrato e un terminale dimostrativo generato su PTY nativa. Non avviano shell utente, CLI AI né letture degli appunti. I PNG sono catture reali del renderer di produzione, senza ritocchi; provenienza e SHA-256 sono in [capture.json](docs/screenshots/capture.json).
 
 ### 4. Electron e IPC
+
+**M48, sorgenti 0.6.1.** Il boot e l’evento locale `sessions:updated` includono una revisione dello snapshot e, per sessione, sequenza e orari della valutazione e dell’ultimo output. Il renderer considera soltanto valutazioni valide e riconosce eventi duplicati, tardivi e scaduti. Il main riusa il timer di valutazione e pubblica gli stati invariati anche in assenza di output. La valutazione periodica si ferma senza sessioni in esecuzione. Il ritorno della finestra e la ripresa del sistema riconciliano lo stato, con avvisi di completamento sospesi per il periodo non osservato. Questi metadati numerici restano in memoria e attraversano il bridge locale esistente. L’app non li salva e non aggiunge payload di contenuto, logging o rete. Un servizio di cattura esterno può mostrare un fotogramma vecchio, compreso l’orario.
 
 **M47, sorgenti 0.6.0.** La modalità Caffeine è una preferenza locale booleana, disattivata per default e salvata in `settings.json`. Il main convalida il valore nel canale esistente `settings:update` e decide l’attivazione usando lo stato delle sessioni PTY. Richiede un unico blocco `prevent-app-suspension` e lo rilascia quando l’opzione viene disattivata, termina l’ultima sessione o l’app esce. Lo schermo può spegnersi. Il sistema conserva il controllo della sospensione manuale e delle proprie politiche. [API Electron](https://www.electronjs.org/docs/latest/api/power-save-blocker)
 
@@ -287,7 +289,7 @@ Questi esiti sono la base del [piano M5–M9](PLAN.md#21-milestone-di-sicurezza-
 
 ## English
 
-This document describes controls observable in Plancia Comandi **0.6.0** source and remaining limitations. It documents implemented behavior rather than certifying security.
+This document describes controls observable in Plancia Comandi **0.6.1** source and remaining limitations. It documents implemented behavior rather than certifying security.
 
 **Contents**
 
@@ -381,6 +383,8 @@ No crash-report upload service is configured in the source. This does not exclud
 M3 documentation captures use temporary HOME, appData and userData paths set by a test launcher before loading main, a filtered environment and a generated demonstration terminal over a native PTY. They do not launch user shells or AI CLIs, or read the clipboard. The PNGs are unmodified captures of the production renderer; provenance and SHA-256 are in [capture.json](docs/screenshots/capture.json).
 
 ### 4. Electron and IPC
+
+**M48, 0.6.1 source.** Boot and the local `sessions:updated` event carry a snapshot revision and a per-session evaluation sequence, evaluation time and last output time. The renderer uses valid evaluations and recognizes duplicate, delayed and expired events. Main reuses the evaluation timer and publishes unchanged states even without output. Periodic evaluation stops when no sessions are running. Window return and system resume reconcile status and skip completion alerts for the unobserved period. These numeric metadata stay in memory and use the existing local bridge. The app does not save them or add content payloads, logging or networking. An external capture service may display an old frame, including its timestamp.
 
 **M47, 0.6.0 source.** Caffeine mode is a local boolean preference, off by default and saved in `settings.json`. The main process validates it through the existing `settings:update` channel and uses PTY session state to decide when to activate it. It requests a single `prevent-app-suspension` blocker and releases it when the option is turned off, the last session exits or the app quits. The display can turn off. The system retains control over manual sleep and its own policies. [Electron API](https://www.electronjs.org/docs/latest/api/power-save-blocker)
 

@@ -1,6 +1,6 @@
 # User manual — Plancia Comandi
 
-This manual describes Plancia Comandi **0.6.0** in development (Electron 45.5.0 and Fit 0.11), a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
+This manual describes Plancia Comandi **0.6.1** in development (Electron 45.5.0 and Fit 0.11), a desktop app for using multiple real terminals and following their activity. The app is in early development; the limitations listed here describe current behavior. The complete Italian version is [ISTRUZIONI.md](ISTRUZIONI.md).
 
 C14 adds quoting specific to fish sessions; the personal test and 17 native fish 4.9.3 comparisons passed. Release [0.3.6](https://github.com/gloutchov/Plancia-Comandi/releases/tag/v0.3.6) with Electron 45.3.2 is published with unsigned Windows x64 installer/portable and macOS ARM64 DMG/ZIP packages and SHA-256. C13 fixes PowerShell quoting for paths containing Unicode apostrophes. The required native comparison passed on Windows PowerShell 5.1.26100.33648 and PowerShell 7.6.9, 46 cases per engine; controls and the settings format are unchanged.
 
@@ -63,7 +63,7 @@ The desktop window opens. Vite also serves `http://127.0.0.1:47231/`, but the br
 
 ### 2.3 Prebuilt packages
 
-Release **0.4.0** provides a DMG and ZIP for Apple Silicon macOS. Release **0.5.0** provides an NSIS installer and portable executable for Windows x64 and includes **Project-only writes** on Windows 11. Both releases include an SHA-256 manifest. Linux AppImage and DEB remain targets for building from source. The portable runs without an installer. Preferences stay in the app data folder.
+Release **0.6.0** provides a DMG and ZIP for Apple Silicon macOS. Release **0.5.0** provides an NSIS installer and portable executable for Windows x64 and includes **Project-only writes** on Windows 11. Both releases include an SHA-256 manifest. Linux AppImage and DEB remain targets for building from source. The portable runs without an installer. Preferences stay in the app data folder.
 
 After verifying the file for your OS and architecture, follow release notes: on macOS open the DMG and copy the app to Applications, or extract the app from the ZIP; on Windows run the installer and choose a folder, or use the portable executable; on Linux open the DEB with the package manager, or grant execution permission to the AppImage through file properties and launch it. Windows installer and portable packages were tested on the GitHub runner, DMG and ZIP on macOS ARM64 with isolated profiles; Linux procedures remain unverified.
 
@@ -191,6 +191,8 @@ Action requests remain visible for at least 1.8 seconds to reduce flicker. Child
 
 In **Settings → Alerts**, enable **System notification** and **Dot in the sidebar** separately. The app reports a session becoming idle after sufficiently long work or requesting action, when it is not the active session with the window focused. Work shorter than 1.6 seconds does not generate an idle-again alert; an action request can still trigger one. The initial prompt does not notify.
 
+The time next to the badge shows when the phase was evaluated. An **Idle** session can keep receiving evaluations even when the terminal produces no output. After 8 seconds without a valid evaluation at the default settings, the badge shows **Not updated** and keeps the last valid time. Enable **Show why the status was chosen** to see the last estimated phase, its reason, the evaluation time and the last output time when available. On recovery, Plancia shows the current evaluation and skips completion alerts for the interruption. An exited session remains **Exited**. If the time also stops in the remote image, the capture may be stale. Check the time in the local window to tell when the capture has stopped.
+
 A tiled but inactive session may still generate alerts. Its dot clears when you watch it with the window focused; clicking a notification returns to that session. System alerts depend on OS permissions and, on Linux, the available notification service.
 
 
@@ -279,7 +281,9 @@ After the third consecutive error, **Process detection unavailable. Other status
 | `sessions.maxSessions` | 12 | 1–32 | Maximum sessions, including exited sessions not removed; also the pending matching-request capacity. |
 | `sessions.maxBacklogChars` | 300000 | 1000–2000000 | Per-session backlog threshold, in JavaScript string units. |
 | `sessions.retainedBacklogChars` | 250000 | 1000–maxBacklogChars | Text retained after exceeding the threshold; never above the threshold, including when missing. |
-| `sessions.statusIntervalMs` | 400 | 100–5000 | Status update interval, in ms. |
+| `sessions.statusIntervalMs` | 400 | 100–5000 | Phase evaluation interval, in ms. |
+| `sessions.statusHeartbeatMs` | 2000 | 1000–20000, at least the evaluation interval | Periodic publication of unchanged evaluations, in ms. |
+| `sessions.statusStaleAfterMs` | 8000 | 3000–120000, at least three publication intervals | Age at which an evaluation is **Not updated**, in ms. |
 | `processSnapshot.unixTimeoutMs` | 4000 | 500–60000 | `ps` timeout, in ms. |
 | `processSnapshot.windowsTimeoutMs` | 8000 | 500–60000 | PowerShell snapshot-command timeout, in ms. |
 | `clipboardImages.directoryName` | `clipboard-images` | one path segment: lowercase letters, digits and hyphens | Folder created inside the user-data directory, not an absolute path. |
@@ -339,7 +343,9 @@ Example without secrets:
     "maxSessions": 12,
     "maxBacklogChars": 300000,
     "retainedBacklogChars": 250000,
-    "statusIntervalMs": 400
+    "statusIntervalMs": 400,
+    "statusHeartbeatMs": 2000,
+    "statusStaleAfterMs": 8000
   },
   "processSnapshot": {
     "unixTimeoutMs": 4000,

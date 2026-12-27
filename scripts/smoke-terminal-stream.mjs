@@ -13,6 +13,7 @@ import { connectProtocol, prepareIsolatedSmokeRoot } from './smoke-driver.mjs'
 const project = path.resolve(process.argv[2] ?? '.')
 const root = await mkdtemp(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'plancia-terminal-stream-'))
 const [major, minor, patch] = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version.split(/[.-]/).map(Number)
+const freshnessSupported = major > 0 || minor > 6 || (minor === 6 && patch >= 1)
 const processWarningSupported = major > 0 || minor > 3 || (minor === 3 && patch >= 14)
 const { env } = await prepareIsolatedSmokeRoot(root)
 const server = net.createServer()
@@ -21,7 +22,7 @@ const port = server.address().port
 await new Promise(resolve => server.close(resolve))
 const electron = path.join(project, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'Electron.app/Contents/MacOS/Electron')
 const fixture = fileURLToPath(new URL('./fixtures/terminal-stream-main.cjs', import.meta.url))
-const child = spawn(electron, [fixture, project, root, String(port)], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(electron, [fixture, project, root, String(port), '3', ...(freshnessSupported ? ['status-freshness'] : [])], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 let exited = false
 let diagnostic = ''
 let code
@@ -54,6 +55,47 @@ try {
   assert((await report()).resizes.every(r => r.id.endsWith('1')), 'Hidden panes resized a PTY')
   const id = '00000000-0000-4000-8000-000000000001'
   await evaluate('globalThis.originalTerminal = document.querySelector(".xterm")')
+  if (freshnessSupported) {
+    const toolbar = '.toolbar-title .session-status'
+    const stamp = () => evaluate(`document.querySelector('${toolbar} time')?.dateTime`)
+    const stale = () => evaluate(`document.querySelector('${toolbar}')?.dataset.stale === 'true'`)
+    const action = value => evaluate(`terminalProbe.freshness(${JSON.stringify(value)})`)
+    await action('resume')
+    const first = await until(stamp, 'first quiet evaluation')
+    await until(async () => !(await stale()) && (await stamp()) !== first, 'quiet heartbeat with no PTY output')
+    await action('pause')
+    await until(stale, 'heartbeat timeout')
+    const lastValid = await stamp()
+    await action('duplicate-evaluation')
+    await action('expired')
+    await action('late')
+    assert(await stale(), 'Duplicate, expired or late evaluation made the badge fresh')
+    assert.equal(await stamp(), lastValid, 'A stale event replaced the last valid time')
+    assert(await evaluate(`document.querySelector('${toolbar}').textContent.includes('Non aggiornato')`))
+    assert(await evaluate(`document.querySelector('${toolbar}').title.includes('In attesa')`), 'Last known phase was lost')
+    await driver.request('Emulation.setDeviceMetricsOverride', { width: 860, height: 560, deviceScaleFactor: 1, mobile: false })
+    await delay(300)
+    const staleIt = await driver.request('Page.captureScreenshot')
+    await writeFile(path.join(root, 'm48-stale-it.png'), Buffer.from(staleIt.data, 'base64'))
+    await evaluate(`plancia.updateSettings({locale:'en',theme:'light',showReasons:true})`)
+    await until(() => evaluate(`document.querySelector('${toolbar}').textContent.includes('Not updated')`), 'translated stale status')
+    assert(await evaluate(`document.querySelector('.status-detail').textContent.includes('Last evaluation')`))
+    const staleEn = await driver.request('Page.captureScreenshot')
+    await writeFile(path.join(root, 'm48-stale-en.png'), Buffer.from(staleEn.data, 'base64'))
+    assert(await evaluate(`(() => {
+      const badge = document.querySelector('${toolbar}');
+      const time = badge.querySelector('time');
+      return time.getBoundingClientRect().right <= innerWidth && badge.scrollWidth <= badge.clientWidth + 1;
+    })()`), 'Stale badge or time overflowed the minimum desktop viewport')
+    await driver.request('Emulation.clearDeviceMetricsOverride')
+    await action('resume')
+    await until(async () => !(await stale()) && (await stamp()) !== lastValid, 'fresh evaluation recovery')
+    await action('late')
+    assert(!(await stale()), 'Out-of-order status regressed recovery')
+    assert(await evaluate('originalTerminal === document.querySelector(".xterm")'), 'Freshness recovery replaced the terminal')
+    assert.equal((await report()).subscriptions.length, 3, 'Freshness recovery resubscribed a terminal')
+    await evaluate(`plancia.updateSettings({locale:'it',theme:'dark',showReasons:false})`)
+  }
   await click('.session:nth-child(2)')
   await until(() => evaluate('document.querySelector(".tile-bar strong").textContent === "Synthetic 2"'), 'second session')
   await delay(250)
@@ -134,7 +176,7 @@ try {
   await until(async () => (await report()).writes.some(w => w.data === 'synthetic paste'), 'paste')
   await evaluate(`terminalProbe.remove(${JSON.stringify(id)})`)
   await until(() => evaluate('document.querySelectorAll(".xterm").length === 2'), 'session disposal')
-  const result = { smoke: 'terminal-stream-passed', platform: process.platform, root, processWarningSupported, checks: ['DA/OSC', 'hidden sessions', 'four layouts', 'fragmented output', 'IT/EN', 'theme colors', 'three desktop sizes', 'input', 'arrows', 'paste', 'disposal', ...(processWarningSupported ? ['process warning', 'warning in four layouts', 'warning recovery', 'terminal persistence'] : [])] }
+  const result = { smoke: 'terminal-stream-passed', platform: process.platform, root, processWarningSupported, checks: ['DA/OSC', 'hidden sessions', 'four layouts', 'fragmented output', 'IT/EN', 'theme colors', 'three desktop sizes', 'input', 'arrows', 'paste', 'disposal', ...(freshnessSupported ? ['quiet heartbeat', 'stale and last valid time', 'duplicate/expired/late evaluation', 'freshness recovery', 'translated freshness'] : []), ...(processWarningSupported ? ['process warning', 'warning in four layouts', 'warning recovery', 'terminal persistence'] : [])] }
   await writeFile(path.join(root, 'report.json'), JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result))
 } finally {

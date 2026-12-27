@@ -37,7 +37,9 @@
     "maxSessions": 12,
     "maxBacklogChars": 300000,
     "retainedBacklogChars": 250000,
-    "statusIntervalMs": 400
+    "statusIntervalMs": 400,
+    "statusHeartbeatMs": 2000,
+    "statusStaleAfterMs": 8000
   },
   "processSnapshot": {
     "unixTimeoutMs": 4000,

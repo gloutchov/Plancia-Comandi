@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Notification, dialog, nativeTheme, powerSaveBlocker, session, shell } from 'electron'
+import { app, BrowserWindow, Notification, dialog, nativeTheme, powerMonitor, powerSaveBlocker, session, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -196,6 +196,7 @@ function windowsProjectWriteAvailable(): boolean {
 
 function bootInfo(): BootInfo {
   if (!settings) throw new Error('Settings are not ready')
+  const snapshot = manager?.snapshot()
   return {
     platform: process.platform,
     home: app.getPath('home'),
@@ -204,7 +205,10 @@ function bootInfo(): BootInfo {
     systemDark: nativeTheme.shouldUseDarkColors,
     settings: settings.data,
     settingsWarning: settings.warning,
-    sessions: manager?.list() ?? [],
+    sessions: snapshot?.sessions ?? [],
+    sessionRevision: snapshot?.revision ?? 0,
+    statusStaleAfterMs: appConfig.sessions.statusStaleAfterMs,
+    statusClockMs: performance.now(),
     shells: shellChoices,
     ...(projectIsolationSupported() ? { projectIsolationAvailable: true } : {}),
     ...(process.platform === 'win32' ? { windowsProjectWriteRoots: windowsProjectRoots() } : {}),
@@ -512,12 +516,17 @@ function start(): void {
   denyRendererPermissions(session.defaultSession)
   startupStep = 'csp'
   installContentSecurityPolicy()
+  powerMonitor.on('resume', resumeSessionStatus)
   startupStep = 'ipc'
   registerIpc()
   startupStep = 'menu'
   installMenu()
   startupStep = 'window'
   createWindow()
+}
+
+function resumeSessionStatus(): void {
+  manager?.resumeStatus()
 }
 
 app.setName(APP_TITLE)
@@ -563,6 +572,7 @@ if (!gotLock) {
       })
       return
     }
+    powerMonitor.removeListener('resume', resumeSessionStatus)
     caffeine.dispose()
     manager?.dispose()
   })

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { validSettingsWarning } from '../src/shared/diagnosticMessages'
 import type { SettingsWarning } from '../src/shared/types'
-import type { AppSettings, BootInfo, CreateResult, CreateSessionInput, SessionInfo, SettingsPatch, TerminalChunk, TerminalSnapshot } from '../src/shared/types'
+import type { AppSettings, BootInfo, CreateResult, CreateSessionInput, SessionInfo, SettingsPatch, SessionSnapshot, TerminalChunk, TerminalSnapshot } from '../src/shared/types'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   const listener = (_event: unknown, payload: T) => callback(payload)
@@ -62,7 +62,16 @@ const api = {
     ipcRenderer.on('edit:command', listener)
     return () => ipcRenderer.removeListener('edit:command', listener)
   },
-  onSessions: (callback: (sessions: SessionInfo[]) => void): (() => void) => subscribe('sessions:updated', callback),
+  onSessions: (callback: (snapshot: SessionSnapshot) => void): (() => void) => {
+    const channel = 'sessions:updated'
+    const listener = (_event: unknown, sessions: SessionInfo[], revision: number) => {
+      if (Array.isArray(sessions) && sessions.length <= 32 && Number.isSafeInteger(revision) && revision > 0) {
+        callback({ sessions, revision })
+      }
+    }
+    ipcRenderer.on(channel, listener)
+    return () => ipcRenderer.removeListener(channel, listener)
+  },
   onData: (callback: (chunk: TerminalChunk) => void): (() => void) => subscribe('terminal:data', callback),
   onFocus: (callback: (id: string) => void): (() => void) => subscribe('session:focus', callback),
   onSystemTheme: (callback: (dark: boolean) => void): (() => void) => subscribe('theme:system', callback),

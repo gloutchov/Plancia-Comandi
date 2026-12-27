@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('plancia', {
 })
 contextBridge.exposeInMainWorld('terminalProbe', {
   report: () => ipcRenderer.invoke('probe:report'),
+  freshness: action => ipcRenderer.invoke('probe:freshness', action),
   emit: (id, data) => ipcRenderer.invoke('probe:emit', id, data),
   remove: id => ipcRenderer.invoke('probe:remove', id),
   processWarning: value => ipcRenderer.invoke('probe:process-warning', value),

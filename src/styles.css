@@ -334,7 +334,7 @@ button {
 }
 
 .toolbar-title strong,
-.toolbar-title span {
+.toolbar-title > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -346,13 +346,36 @@ button {
   letter-spacing: -0.02em;
 }
 
-.toolbar-title span {
+.toolbar-title > span {
   color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.session-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.session-status time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-status[data-stale] > span { font-weight: 600; }
+.status-detail { white-space: normal; }
+.dot.is-stale { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 
 .tiles {
   flex: 1;
@@ -395,6 +418,10 @@ button {
 }
 
 .tile-bar strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   letter-spacing: -0.01em;
 }

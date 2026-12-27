@@ -8,6 +8,8 @@ const parameters = [
   ['sessions', 'maxBacklogChars', 1000, 2_000_000, 300_000],
   ['sessions', 'retainedBacklogChars', 1000, 300_000, 250_000],
   ['sessions', 'statusIntervalMs', 100, 5000, 400],
+  ['sessions', 'statusHeartbeatMs', 1000, 20_000, 2000],
+  ['sessions', 'statusStaleAfterMs', 6000, 120_000, 8000],
   ['processSnapshot', 'unixTimeoutMs', 500, 60_000, 4000],
   ['processSnapshot', 'windowsTimeoutMs', 500, 60_000, 8000],
 ] as const
@@ -25,6 +27,11 @@ describe('central session and snapshot limits', () => {
     expect(validateAppConfig({ sessions: { maxBacklogChars: 2000 } }).sessions).toMatchObject({ maxBacklogChars: 2000, retainedBacklogChars: 2000 })
     expect(validateAppConfig({ sessions: { maxBacklogChars: 4000, retainedBacklogChars: 9000 } }).sessions.retainedBacklogChars).toBe(4000)
     expect(validateAppConfig({ sessions: { maxBacklogChars: 9000, retainedBacklogChars: 3000 } }).sessions.retainedBacklogChars).toBe(3000)
+  })
+  it('bounds the heartbeat and stale deadline relative to the configured evaluation cadence', () => {
+    expect(validateAppConfig({ sessions: { statusIntervalMs: 5000, statusHeartbeatMs: 1, statusStaleAfterMs: 1 } }).sessions)
+      .toMatchObject({ statusIntervalMs: 5000, statusHeartbeatMs: 5000, statusStaleAfterMs: 15_000 })
+    expect(validateAppConfig({ sessions: { statusHeartbeatMs: 20_000 } }).sessions.statusStaleAfterMs).toBe(60_000)
   })
   it('preserves existing budgets and exposes the configured session cap without extra privileges', () => {
     const config = validateAppConfig({ sessions: { maxSessions: 3 }, processSnapshot: { unixTimeoutMs: 2500 } })

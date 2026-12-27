@@ -42,6 +42,8 @@ export interface SessionLimits {
   maxBacklogChars: number
   retainedBacklogChars: number
   statusIntervalMs: number
+  statusHeartbeatMs: number
+  statusStaleAfterMs: number
 }
 
 export interface ProcessSnapshotLimits {
@@ -112,6 +114,8 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
     maxBacklogChars: 300_000,
     retainedBacklogChars: 250_000,
     statusIntervalMs: 400,
+    statusHeartbeatMs: 2000,
+    statusStaleAfterMs: 8000,
   },
   processSnapshot: { unixTimeoutMs: 4000, windowsTimeoutMs: 8000 },
   projectIsolation: { imageSizeMiB: 8192, commandTimeoutMs: 15000, gitTimeoutMs: 120000, dockerImage: 'alpine/git:2.52.0' },
@@ -158,6 +162,10 @@ export function validateAppConfig(input: unknown): AppConfig {
   const strictNumber = (value: unknown, min: number, max: number, fallback: number) =>
     clamp(typeof value === 'number' ? value : undefined, min, max, fallback)
   const maxBacklogChars = strictNumber(sessions.maxBacklogChars, 1000, 2_000_000, defaults.sessions.maxBacklogChars)
+  const statusIntervalMs = strictNumber(sessions.statusIntervalMs, 100, 5000, defaults.sessions.statusIntervalMs)
+  const minHeartbeatMs = Math.max(1000, statusIntervalMs)
+  const statusHeartbeatMs = strictNumber(sessions.statusHeartbeatMs, minHeartbeatMs, 20_000, Math.max(minHeartbeatMs, defaults.sessions.statusHeartbeatMs))
+  const minStaleAfterMs = statusHeartbeatMs * 3
   return {
     clipboardImages: {
       directoryName: asDirectoryName(images.directoryName, defaults.clipboardImages.directoryName),
@@ -192,7 +200,9 @@ export function validateAppConfig(input: unknown): AppConfig {
       maxSessions: strictNumber(sessions.maxSessions, 1, 32, defaults.sessions.maxSessions),
       maxBacklogChars,
       retainedBacklogChars: strictNumber(sessions.retainedBacklogChars, 1000, maxBacklogChars, Math.min(defaults.sessions.retainedBacklogChars, maxBacklogChars)),
-      statusIntervalMs: strictNumber(sessions.statusIntervalMs, 100, 5000, defaults.sessions.statusIntervalMs),
+      statusIntervalMs,
+      statusHeartbeatMs,
+      statusStaleAfterMs: strictNumber(sessions.statusStaleAfterMs, minStaleAfterMs, 120_000, Math.max(minStaleAfterMs, defaults.sessions.statusStaleAfterMs)),
     },
     processSnapshot: {
       unixTimeoutMs: strictNumber(snapshot.unixTimeoutMs, 500, 60_000, defaults.processSnapshot.unixTimeoutMs),

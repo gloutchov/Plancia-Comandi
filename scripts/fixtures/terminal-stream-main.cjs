@@ -13,6 +13,14 @@ const query = '\x1b[c\x1b]10;?\x07\x1b]11;?\x1b\\'
 const sessionCount = process.argv[5] === '5' ? 5 : 3
 // External M31 fixture only: native chrome and position evidence, never packaged.
 const windowChrome = ['window-chrome', 'window-chrome-hidden'].includes(process.argv[6])
+const [major, minor, patch] = JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8')).version.split(/[.-]/).map(Number)
+const orderedSnapshots = major > 0 || minor > 6 || (minor === 6 && patch >= 1)
+const statusFreshness = orderedSnapshots && process.argv[6] === 'status-freshness'
+let revision = 0
+let evaluationSequence = 0
+let heartbeat
+let savedSnapshot
+
 const sessions = Array.from({ length: sessionCount }, (_, i) => i + 1).map(index => ({
   id: `00000000-0000-4000-8000-00000000000${index}`, index, name: `Synthetic ${index}`,
   autoName: false, shellId: 'synthetic', labelKey: 'shellPowerShell', cwd: root,
@@ -32,9 +40,41 @@ const clipboardReads = { text: 0, image: 0, returned: 0 }
 const editResults = []
 const editStarted = new Map()
 let win
+function publishSessions() {
+  const snapshot = { revision: ++revision, sessions }
+  win.webContents.send('probe:sessions', orderedSnapshots ? snapshot : sessions)
+  return structuredClone(snapshot)
+}
+function evaluateSessions(ageMs = 0, phase = 'idle') {
+  for (const session of sessions) {
+    session.phase = phase
+    session.reason = phase === 'busy' ? 'title-busy' : 'quiet'
+    session.evaluation = { sequence: ++evaluationSequence, evaluatedAt: Date.now() - ageMs,
+      monotonicMs: Math.max(0, performance.now() - ageMs), lastOutputAt: null }
+  }
+  return publishSessions()
+}
+ipcMain.handle('probe:freshness', (_event, action) => {
+  if (!statusFreshness) return
+  if (action === 'resume') {
+    clearInterval(heartbeat)
+    evaluateSessions()
+    heartbeat = setInterval(evaluateSessions, 250)
+  } else if (action === 'pause') {
+    clearInterval(heartbeat)
+    savedSnapshot = publishSessions()
+  } else if (action === 'duplicate-evaluation') {
+    publishSessions()
+  } else if (action === 'expired') {
+    evaluateSessions(5000, 'busy')
+  } else if (action === 'late' && savedSnapshot) {
+    win.webContents.send('probe:sessions', savedSnapshot)
+  }
+})
 ipcMain.handle('probe:boot', () => ({
   platform: process.platform, home: root, version: 'fixture', demo: false, systemDark: true,
-  settings, sessions, shells: [], limits: { maxSessions: 12, maxPasteChars: 200000, maxDroppedFiles: 100, maxPathChars: 32768 },
+  settings, sessions, sessionRevision: revision, ...(statusFreshness ? { statusStaleAfterMs: 1800, statusClockMs: performance.now() } : {}),
+  shells: [], limits: { maxSessions: 12, maxPasteChars: 200000, maxDroppedFiles: 100, maxPathChars: 32768 },
 }))
 ipcMain.handle('probe:subscribe', (_event, id) => {
   subscriptions.push(id)
@@ -70,11 +110,11 @@ ipcMain.on('probe:edit-result', (_event, value) => {
 ipcMain.handle('probe:name', (_event, id, name) => {
   const session = sessions.find(session => session.id === id)
   if (session) session.name = String(name).slice(0, 80)
-  win.webContents.send('probe:sessions', sessions)
+  publishSessions()
 })
 ipcMain.handle('probe:process-warning', (_event, value) => {
   for (const session of sessions) session.processDetectionUnavailable = value === true
-  win.webContents.send('probe:sessions', sessions)
+  publishSessions()
 })
 ipcMain.handle('probe:emit', (_event, id, data) => {
   const stream = streams.get(id)
@@ -85,11 +125,12 @@ ipcMain.handle('probe:emit', (_event, id, data) => {
 ipcMain.handle('probe:remove', (_event, id) => {
   const index = sessions.findIndex(s => s.id === id)
   if (index >= 0) sessions.splice(index, 1)
-  win.webContents.send('probe:sessions', sessions)
+  publishSessions()
 })
 app.whenReady().then(async () => {
+  if (statusFreshness && process.platform === 'darwin') app.dock.hide()
   win = new BrowserWindow({
-    width: 1280, height: 820, show: process.argv[6] !== 'window-chrome-hidden',
+    width: 1280, height: 820, show: !statusFreshness && process.argv[6] !== 'window-chrome-hidden',
     ...(windowChrome ? { minWidth: 860, minHeight: 560 } : {}),
     ...(windowChrome && process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 18 } } : {}),
     webPreferences: {
@@ -111,5 +152,6 @@ app.whenReady().then(async () => {
     record()
   }
   await win.loadFile(path.join(project, 'dist', 'index.html'))
+  if (statusFreshness) win.showInactive()
 })
 app.on('window-all-closed', () => app.quit())

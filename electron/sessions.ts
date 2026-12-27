@@ -35,7 +35,9 @@ import type {
   CustomPatternWarning,
   Phase,
   ScreenMode,
+  SessionEvaluation,
   SessionInfo,
+  SessionSnapshot,
   ShellChoice,
   TerminalSnapshot,
 } from '../src/shared/types'
@@ -79,6 +81,7 @@ interface LiveSession {
   badge: boolean
   exitCode: number | null
   createdAt: number
+  evaluation: SessionEvaluation
   exited: boolean
   busySince: number | null
   closing: boolean
@@ -111,7 +114,12 @@ export class SessionManager {
   private watchingId: string | null = null
   private windowFocused = true
   private pty: PtyModule | null
-  private statusTimer: NodeJS.Timeout
+  private statusTimer: NodeJS.Timeout | undefined
+  private statusRevision = 0
+  private evaluationSequence = 0
+  private lastEvaluationClock: { wall: number; monotonic: number } | null = null
+  private lastStatusPublish = Number.NEGATIVE_INFINITY
+  private disposed = false
   private childPoller: ChildProcessPoller
   private processDetectionUnavailable = false
   private patternMatcher: CustomPatternMatcher
@@ -149,7 +157,6 @@ export class SessionManager {
   ) {
     this.pty = ptyModule
     this.patternMatcher = new CustomPatternMatcher(deps.statusPatternLimits, deps.sessionLimits.maxSessions, () => this.tick())
-    this.statusTimer = setInterval(() => this.tick(), deps.sessionLimits.statusIntervalMs)
     this.childPoller = new ChildProcessPoller({
       limits: deps.childPollingLimits,
       hasLiveSessions: () => this.liveSessions().length > 0,
@@ -160,7 +167,9 @@ export class SessionManager {
   }
 
   dispose(): void {
+    this.disposed = true
     clearInterval(this.statusTimer)
+    this.statusTimer = undefined
     this.childPoller.dispose()
     void this.patternMatcher.dispose()
     for (const session of this.sessions.values()) {
@@ -181,6 +190,10 @@ export class SessionManager {
       const session = this.sessions.get(id)
       return session ? [this.toInfo(session)] : []
     })
+  }
+
+  snapshot(): SessionSnapshot {
+    return { revision: ++this.statusRevision, sessions: this.list() }
   }
 
   hasRunningSessions(): boolean {
@@ -344,6 +357,7 @@ export class SessionManager {
     const id = randomUUID()
     const index = this.nextIndex++
     const customName = input.name?.trim().slice(0, 80) ?? ''
+    const createdAt = Date.now()
     const session: LiveSession = {
       id,
       name: customName || `Terminal ${index}`,
@@ -369,7 +383,8 @@ export class SessionManager {
       reason: 'startup-grace',
       badge: false,
       exitCode: null,
-      createdAt: Date.now(),
+      createdAt,
+      evaluation: { sequence: ++this.evaluationSequence, evaluatedAt: createdAt, monotonicMs: performance.now(), lastOutputAt: null },
       exited: false,
       busySince: null,
       closing: false,
@@ -487,18 +502,22 @@ export class SessionManager {
   }
 
   setWatching(id: string | null, windowFocused: boolean): void {
+    const regainedFocus = windowFocused && !this.windowFocused
     this.watchingId = id
     this.windowFocused = windowFocused
-    if (!id) return
-    const session = this.sessions.get(id)
-    if (session?.badge && windowFocused) {
-      session.badge = false
-      this.push()
-    }
+    const session = id ? this.sessions.get(id) : undefined
+    const clearBadge = session?.badge === true && windowFocused
+    if (session && clearBadge) session.badge = false
+    if (regainedFocus) this.tick({ publish: true })
+    else if (clearBadge) this.push()
   }
 
   retick(): void {
     this.tick()
+  }
+
+  resumeStatus(): void {
+    this.tick({ publish: true, resume: true })
   }
 
   private onData(session: LiveSession, data: string): void {
@@ -537,6 +556,7 @@ export class SessionManager {
     }
     session.phase = 'exited'
     session.reason = 'process-exited'
+    session.evaluation = this.evaluateAt(Date.now(), session)
     session.hasActiveChild = false
     session.pid = null
     this.releaseProtected(session)
@@ -573,14 +593,36 @@ export class SessionManager {
     })
   }
 
-  private tick(): void {
+  private evaluateAt(now: number, session: LiveSession, monotonicMs = performance.now()): SessionEvaluation {
+    return { sequence: ++this.evaluationSequence, evaluatedAt: now, monotonicMs, lastOutputAt: session.tracker.lastOutputAt }
+  }
+
+  private tick({ publish = false, resume = false } = {}): void {
+    if (this.disposed) return
+    const live = this.liveSessions()
+    if (live.length === 0) {
+      if (publish) this.push()
+      return
+    }
     const now = Date.now()
+    const monotonic = performance.now()
+    const previousClock = this.lastEvaluationClock
+    const staleAfter = this.deps.sessionLimits.statusStaleAfterMs
+    const recovery = resume || (previousClock !== null && (
+      now < previousClock.wall || now - previousClock.wall >= staleAfter || monotonic - previousClock.monotonic >= staleAfter
+    ))
+    this.lastEvaluationClock = { wall: now, monotonic }
     const settings = this.deps.settings.data
     const config = settings.status
     this.patternMatcher.setPatterns(config)
     let changed = false
-    for (const session of this.sessions.values()) {
-      if (session.exited || session.closing) continue
+    for (const session of live) {
+      if (recovery) {
+        changed ||= session.badge
+        session.badge = false
+        session.busySince = null
+        session.attentionUntil = 0
+      }
       if (session.screen) {
         try {
           const snap = readScreen(session.screen)
@@ -613,14 +655,15 @@ export class SessionManager {
       )
       const stable = stabilizePhase(detected, session.attentionUntil, now, config.attentionHoldMs)
       session.attentionUntil = stable.attentionUntil
+      session.evaluation = this.evaluateAt(now, session, monotonic)
       if (stable.result.phase === session.phase && stable.result.reason === session.reason) continue
 
       const previous = session.phase
       const next = stable.result.phase
-      if (previous !== 'busy' && next === 'busy') session.busySince = now
+      if (!recovery && previous !== 'busy' && next === 'busy') session.busySince = now
       const watching = this.windowFocused && this.watchingId === session.id
       if (
-        shouldNotify({
+        !recovery && (next !== 'idle' || session.busySince !== null) && shouldNotify({
           previous,
           next,
           watching,
@@ -637,7 +680,7 @@ export class SessionManager {
       session.reason = stable.result.reason
       changed = true
     }
-    if (changed) this.push()
+    if (publish || changed || monotonic - this.lastStatusPublish >= this.deps.sessionLimits.statusHeartbeatMs) this.push()
   }
 
   private notify(session: LiveSession, phase: Phase): void {
@@ -660,6 +703,14 @@ export class SessionManager {
   }
 
   private syncSessionLifecycle(): void {
+    const running = !this.disposed && this.liveSessions().length > 0
+    if (running) {
+      this.statusTimer ??= setInterval(() => this.tick(), this.deps.sessionLimits.statusIntervalMs)
+    } else {
+      clearInterval(this.statusTimer)
+      this.statusTimer = undefined
+      this.lastEvaluationClock = null
+    }
     this.childPoller.sync()
     this.deps.onSessionLifecycleChanged?.()
   }
@@ -676,16 +727,15 @@ export class SessionManager {
       if (session.hasActiveChild !== hasChild) changed = true
       session.hasActiveChild = hasChild
     }
-    if (changed) {
-      this.tick()
-      this.push()
-    }
+    if (changed) this.tick({ publish: true })
   }
 
   private push(): void {
     const win = this.deps.getWindow()
     if (!win || win.isDestroyed()) return
-    win.webContents.send('sessions:updated', this.list())
+    const snapshot = this.snapshot()
+    this.lastStatusPublish = performance.now()
+    win.webContents.send('sessions:updated', snapshot.sessions, snapshot.revision)
   }
 
   private toInfo(session: LiveSession): SessionInfo {
@@ -704,6 +754,7 @@ export class SessionManager {
       badge: session.badge,
       exitCode: session.exitCode,
       createdAt: session.createdAt,
+      evaluation: session.evaluation,
       error: session.error,
       patternWarning: session.patternWarning,
       processDetectionUnavailable: this.processDetectionUnavailable && !session.exited && !session.closing,
