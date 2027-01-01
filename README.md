@@ -16,7 +16,7 @@ Sono mantenuti il trascinamento della barra superiore macOS, i pulsanti delle vi
 
 Plancia Comandi riunisce più terminali reali in una finestra desktop. Puoi lavorare con shell e CLI per programmare con l'AI, vedere quali sessioni stanno lavorando o attendono un intervento e affiancare i terminali che ti servono.
 
-**Sorgenti 0.6.1 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.0 per Windows x64 e la 0.6.0 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.5.0**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Sorgenti 0.6.2 · sviluppo iniziale · target macOS, Windows e Linux · Apache-2.0.** I pacchetti pubblicati sono la 0.5.1 per Windows x64 e la 0.6.1 per macOS Apple Silicon. Il runtime dei sorgenti è Electron **45.8.2**, con pin esatto e fuse C27. Fit 0.11 usa la larghezza reale della scrollbar. I tool eseguiti nei terminali si installano separatamente. [Elenco delle release](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Icona aggiornata e due terminali affiancati nel tema scuro](docs/screenshots/plancia-dark.png)
 
@@ -51,7 +51,7 @@ Nei sorgenti 0.3.5, se i pattern personalizzati sono troppo lenti o non disponib
 
 ### 2. Installazione e primo utilizzo
 
-Per l'avvio dai sorgenti servono Git e Node.js 22.12+ della serie 22, 24.x oppure 26+ con npm, secondo i requisiti della toolchain. Electron 45.5.0 richiede almeno Node.js 22.12. Su Windows non serve compilare e non servono diritti di amministratore: `node-pty` 1.1.0 include prebuild N-API. Su macOS gli strumenti di compilazione servono solo come ripiego se la prebuild non è compatibile/preparabile; Linux li richiede. Le istruzioni complete sono nel capitolo [Installazione](ISTRUZIONI.md#2-installazione). Le verifiche locali di questa documentazione usano Node.js 24.
+Per l'avvio dai sorgenti servono Git e Node.js 22.22.2+ della serie 22, 24.15.0+ della serie 24 oppure 26+ con npm, secondo i requisiti della toolchain. Electron 45.8.2 richiede almeno Node.js 22.12. Su Windows non serve compilare e non servono diritti di amministratore: `node-pty` 1.1.0 include prebuild N-API. Su macOS gli strumenti di compilazione servono solo come ripiego se la prebuild non è compatibile/preparabile; Linux li richiede. Le istruzioni complete sono nel capitolo [Installazione](ISTRUZIONI.md#2-installazione). Le verifiche locali di questa documentazione usano Node.js 24.
 
 ```bash
 git clone https://github.com/gloutchov/Plancia-Comandi.git
@@ -72,7 +72,7 @@ Vedi il [quick start desktop](QUICK-START_Desktop.md) e il [manuale italiano](IS
 
 Su Linux non è stata testata di persona.
 
-1. Installa Git e Node.js 22.12+ della serie 22, 24.x oppure 26+ con npm, secondo i requisiti della toolchain. I controlli descritti in questi documenti usano Node.js 24.
+1. Installa Git e Node.js 22.22.2+ della serie 22, 24.15.0+ della serie 24 oppure 26+ con npm, secondo i requisiti della toolchain. I controlli descritti in questi documenti usano Node.js 24.
 2. Installa gli strumenti per compilare `node-pty`. La versione 1.1.0 non ha una prebuild Linux e `npm ci` la ricompila per Electron con node-gyp. Il README di `node-pty` chiede `make`, `python` e `build-essential`. Su Debian e Ubuntu `build-essential` include già `make`, `gcc` e `g++`; il pacchetto Python da installare è `python3`.
 
 ```bash
@@ -95,7 +95,7 @@ npm run dev
 
 ### 3. Impostazioni
 
-Nel candidato 0.6.1, l’orario nella barra della sessione attiva indica l’ultima valutazione. La scheda mostra la fase stimata e il badge **Non aggiornato** quando le valutazioni scadono. Apri la freccia accanto al tipo di shell per leggere motivo, ultima valutazione valida e ultimo output. Una cattura remota può restare ferma anche mentre le valutazioni locali proseguono.
+Dalla 0.6.1, l’orario nella barra della sessione attiva indica l’ultima valutazione. La scheda mostra la fase stimata e il badge **Non aggiornato** quando le valutazioni scadono. Apri la freccia accanto al tipo di shell per leggere motivo, ultima valutazione valida e ultimo output. Una cattura remota può restare ferma anche mentre le valutazioni locali proseguono.
 
 Apri **Impostazioni** per lingua, tema, corpo del terminale, avvisi e tempi del rilevamento. Le modifiche effettuate nell'interfaccia si applicano subito e restano sul computer in `settings.json`, nella cartella dati dell'app. **Apri il file di configurazione** mostra il file nel gestore dei file; dopo una modifica manuale riavvia l'app.
 
@@ -222,7 +222,7 @@ Draggable macOS top bar, clickable view buttons and menus matching the app IT/EN
 
 Plancia Comandi brings several real terminals into one desktop window. Work with shells and AI coding CLIs, see which sessions are working or waiting for input, and tile the terminals you need.
 
-**Source 0.6.1 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.0 for Windows x64 and 0.6.0 for Apple Silicon macOS. Source uses an exact pin to Electron **45.5.0** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
+**Source 0.6.2 · early development · macOS, Windows and Linux targets · Apache-2.0.** The published packages are 0.5.1 for Windows x64 and 0.6.1 for Apple Silicon macOS. Source uses an exact pin to Electron **45.8.2** with C27 fuses. Fit 0.11 uses the real scrollbar width. Install terminal tools separately. [Release list](https://github.com/gloutchov/Plancia-Comandi/releases)
 
 ![Updated icon and two side-by-side terminals in the dark theme](docs/screenshots/plancia-dark-en.png)
 
@@ -257,7 +257,7 @@ In version 0.3.5 source, a warning explains when slow or unavailable custom patt
 
 ### 2. Installation and first use
 
-Running from source requires Git and Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm, as required by the toolchain. Electron 45.5.0 requires at least Node.js 22.12. On Windows, compiling is not required and administrator rights are not required: `node-pty` 1.1.0 includes N-API prebuilds. macOS needs build tools only as fallback without a compatible/preparable prebuild; Linux requires them. Complete installation steps are in the [Installation](INSTRUCTIONS.md#2-installation) chapter. This documentation's local checks use Node.js 24.
+Running from source requires Git and Node.js 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+ with npm, as required by the toolchain. Electron 45.8.2 requires at least Node.js 22.12. On Windows, compiling is not required and administrator rights are not required: `node-pty` 1.1.0 includes N-API prebuilds. macOS needs build tools only as fallback without a compatible/preparable prebuild; Linux requires them. Complete installation steps are in the [Installation](INSTRUCTIONS.md#2-installation) chapter. This documentation's local checks use Node.js 24.
 
 ```bash
 git clone https://github.com/gloutchov/Plancia-Comandi.git
@@ -278,7 +278,7 @@ See the [desktop quick start](QUICK-START_Desktop.md) and [English manual](INSTR
 
 It has not been tested in person on Linux.
 
-1. Install Git and Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm, as required by the toolchain. The checks described in these documents use Node.js 24.
+1. Install Git and Node.js 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+ with npm, as required by the toolchain. The checks described in these documents use Node.js 24.
 2. Install the tools that compile `node-pty`. Version 1.1.0 has no Linux prebuild, and `npm ci` rebuilds it for Electron with node-gyp. The `node-pty` README asks for `make`, `python` and `build-essential`. On Debian and Ubuntu, `build-essential` already includes `make`, `gcc` and `g++`; the Python package to install is `python3`.
 
 ```bash
@@ -301,7 +301,7 @@ npm run dev
 
 ### 3. Settings
 
-In the 0.6.1 candidate, the active session toolbar shows the latest evaluation time. The card shows the estimated phase and the **Not updated** badge when evaluations expire. Open the arrow beside the shell type to read the reason, last valid evaluation and last output. A remote capture can freeze while local evaluations continue.
+Since 0.6.1, the active session toolbar shows the latest evaluation time. The card shows the estimated phase and the **Not updated** badge when evaluations expire. Open the arrow beside the shell type to read the reason, last valid evaluation and last output. A remote capture can freeze while local evaluations continue.
 
 Open **Settings** for language, theme, terminal size, alerts and detection timings. Interface changes apply immediately and remain on this computer in `settings.json`, in the app's data directory. **Open the configuration file** reveals the file in the file manager; restart the app after editing it manually.
 
