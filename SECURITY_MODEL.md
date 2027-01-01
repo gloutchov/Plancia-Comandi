@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.6.1** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
+Questo documento descrive i controlli osservabili nei sorgenti di Plancia Comandi **0.6.2** e i limiti residui. È una descrizione del comportamento implementato, non una certificazione di sicurezza.
 
 **Sommario**
 
@@ -218,6 +218,8 @@ Il lockfile fissa le dipendenze; installazione e rebuild possono eseguire script
 
 **Dependabot — 23 novembre 2026.** `.github/dependabot.yml` abilita solo gli aggiornamenti di versione, con cadenza mensile, per npm nella radice e per le GitHub Actions dei due workflow di packaging. Quella patch non cambia `package.json`, il lockfile né Electron **45.3.2**. Le major di Electron sono escluse; una minor o una patch proposta resta un pin esatto, perché la strategia predefinita per questa app privata è `increase`. Il file non accende gli alert Dependabot né le security updates e non aggiunge un workflow. Versione 0.3.16 invariata in quella patch, nessuna release.
 
+**Candidato 0.6.2 — 1 gennaio 2027.** Electron **45.8.2**, Chromium **156.0.8078.159**, Node.js incorporato **24.24.0** verificati dal runtime, fuse C27 invariati. Il requisito per compilare dai sorgenti sale a Node.js 22.22.2+ della serie 22, 24.15.0+ della serie 24 oppure 26+ per compatibilità con node-gyp 13.2.0 e tar 8.2.2 (nuova API di estrazione); l'utente dei pacchetti non deve installare Node separatamente. Gli override circoscritti aggiornano minimatch 7–11 a 11.0.31, js-yaml 4 a 4.3.3, tar 7–8 a 8.2.2 e node-gyp 12 a 13.2.0; resta l'override semver già mirato ad app-builder-lib, e non cambiano xterm/ASAR o le serie legacy minimatch 3/5. Audit npm completo e di produzione: zero segnalazioni alla data della prova; non è una certificazione e non sostituisce le verifiche di Electron distribuito. Download e convalida effettivi degli header Node 24.15.0 con node-gyp; il postinstall ha verificato la prebuild node-pty N-API su macOS ARM64. Nessuna prova fisica Windows o modifica a sessioni personali. Vedi [PLAN.md](PLAN.md) per i risultati del candidato.
+
 **Runtime 0.6.0.** Manifest e lockfile fissano Electron **45.5.0**. Il runtime incorpora Chromium **156.0.8078.109** e Node.js **24.22.3**. L’installazione dai sorgenti con npm richiede Node.js >= 22.12 per Electron. [Note Electron 45.5.0](https://releases.electronjs.org/release/v45.5.0)
 
 **Runtime 0.3.17 — 23 novembre 2026.** I sorgenti fissano Electron **45.4.1** nel manifest e nel lockfile, ancora senza `^` o `~`. Le [note 45.4.1](https://releases.electronjs.org/release/v45.4.1) riportano Chromium **156.0.8078.100**, Node.js incorporato **24.22.3** e V8 **15.6.75.57-electron.c2a1644ee688c616**. Rispetto a 45.3.2 il requisito npm resta Node.js >= 22.12. Il binario di sviluppo ha gli stessi nove fuse di default letti per C27; `node-pty` 1.1.0 è stato ricompilato per l’ABI 150 di Electron 45. Non sono state assorbite le major di Vite 6→8 né di `@types/node` 22→26. La PR Dependabot #19, che proponeva 45.3.4, è chiusa come superata. Il merge è approvato da Glauco il 23 novembre 2026 come PR #24. Resta il residuo minimatch, corretto solo in 11.0.1 e solo nella toolchain di sviluppo. La release 0.3.17 è pubblicata.
@@ -289,7 +291,7 @@ Questi esiti sono la base del [piano M5–M9](PLAN.md#21-milestone-di-sicurezza-
 
 ## English
 
-This document describes controls observable in Plancia Comandi **0.6.1** source and remaining limitations. It documents implemented behavior rather than certifying security.
+This document describes controls observable in Plancia Comandi **0.6.2** source and remaining limitations. It documents implemented behavior rather than certifying security.
 
 **Contents**
 
@@ -504,6 +506,8 @@ Zero npm findings does not certify Electron/Chromium vulnerability absence or re
 The lockfile pins dependencies; installation and rebuild may execute scripts and compile native code. Electron, `node-pty` and terminal parsers are part of the trusted surface. Do not introduce dependency changes without justification and checks.
 
 **Dependabot — 23 November 2026.** `.github/dependabot.yml` enables version updates only, on a monthly schedule, for npm at the repository root and for the GitHub Actions used by the two packaging workflows. That patch does not change `package.json`, the lockfile or Electron **45.3.2**. Electron major updates are excluded; a proposed minor or patch stays an exact pin, because the default strategy for this private app is `increase`. The file does not turn on Dependabot alerts or security updates and does not add a workflow. Version 0.3.16 is unchanged in that patch, and there is no release.
+
+**0.6.2 candidate — 1 January 2027.** Electron **45.8.2**, Chromium **156.0.8078.159**, embedded Node.js **24.24.0** verified from the runtime; C27 fuses unchanged. Building from source now requires Node.js 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+ for compatibility with node-gyp 13.2.0 and tar 8.2.2 (new extraction API); package users do not need a separate Node installation. Scoped overrides update minimatch 7–11 to 11.0.31, js-yaml 4 to 4.3.3, tar 7–8 to 8.2.2 and node-gyp 12 to 13.2.0; the existing app-builder-lib-specific semver override remains, xterm/ASAR and legacy minimatch 3/5 lines are unchanged. Full and production npm audit: zero findings as of the check; this is not a certificate and does not replace checking shipped Electron. Node 24.15.0 headers were actually downloaded and validated with node-gyp; postinstall verified the node-pty N-API prebuild on macOS ARM64. No physical Windows test or change to personal sessions. See [PLAN.md](PLAN.md) for candidate results.
 
 **0.6.0 runtime.** The manifest and lockfile pin Electron **45.5.0**. The runtime embeds Chromium **156.0.8078.109** and Node.js **24.22.3**. Installing the Electron npm package requires Node.js >= 22.12. [Electron 45.5.0 release notes](https://releases.electronjs.org/release/v45.5.0)
 
